@@ -195,6 +195,26 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+@keyframes canelito-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+.canelito-float {
+  animation: canelito-float 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canelito-float {
+    animation: none;
+  }
+}
+
 @layer components {
 
   /* Custom scrollbar for compare table horizontal scrolling */
