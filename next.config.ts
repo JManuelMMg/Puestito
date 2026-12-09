@@ -40,8 +40,11 @@ const nextConfig: NextConfig = {
   experimental: {
     useCache: true,
     optimizePackageImports: [
+      "@heroui/react",
+      "framer-motion",
+      "@apollo/client",
+      "@reduxjs/toolkit",
       "lucide-react",
-      "recharts",
     ],
     serverActions: {
       bodySizeLimit: "2mb",
