@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, fmtMXN, inputCls, Field, EmptyState } from "@/components/puestito/ui";
+import { apiFetch } from "@/lib/fetch";
 
 interface Product {
   id: string; name: string; price: string; promoPrice: string | null; costPrice: string | null; sku: string | null; unit: string;
@@ -24,14 +25,14 @@ export default function ProductosPage() {
 
   async function load(sid: string) {
     setLoading(true);
-    const res = await fetch(`/api/v1/products?stallId=${sid}`);
+    const res = await apiFetch(`/api/v1/products?stallId=${sid}`);
     const j = await res.json();
     if (j.ok) setProducts(j.data.products);
     setLoading(false);
   }
 
   useEffect(() => {
-    fetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
+    apiFetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
       if (j.ok) {
         setStalls(j.data.stalls);
         if (j.data.stalls.length === 1) {
@@ -45,7 +46,7 @@ export default function ProductosPage() {
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true); setError("");
-    const res = await fetch("/api/v1/products", {
+    const res = await apiFetch("/api/v1/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

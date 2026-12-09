@@ -30,6 +30,12 @@
   por cookies requieren header `x-csrf-token` válido.
 - **Prevención de open redirects**: `redirectToCheckout` valida que las URLs
   sean internas antes de redirigir.
+- **Emisión del token**: `GET /api/v1/csrf` devuelve el token de la sesión;
+  el cliente lo adjunta automáticamente vía `src/lib/fetch.ts` (`apiFetch`),
+  con reintento único si el token expiró.
+- **Chatbot**: `POST /api/v1/chat` es público solo en contexto `storefront`
+  (rate limit 25 msg/min por IP); los contextos `seller`/`admin` exigen
+  sesión + CSRF y devuelven únicamente datos del scope del usuario.
 
 ## Headers de seguridad
 

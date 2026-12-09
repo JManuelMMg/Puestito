@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, fmtMXN, Badge, EmptyState, Btn } from "@/components/puestito/ui";
+import { apiFetch } from "@/lib/fetch";
 
 interface OrderItem {
   id: string;
@@ -57,7 +58,7 @@ export default function PedidosPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/v1/orders")
+    apiFetch("/api/v1/orders")
       .then((r) => r.json())
       .then((j) => { if (j.ok) setOrders(j.data.orders); })
       .finally(() => setLoading(false));
@@ -72,7 +73,7 @@ export default function PedidosPage() {
   async function changeStatus(id: string, status: string) {
     setBusy(id + status);
     try {
-      const res = await fetch(`/api/v1/orders/${id}`, {
+      const res = await apiFetch(`/api/v1/orders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),

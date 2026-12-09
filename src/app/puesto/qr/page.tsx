@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { Card, PageHeader, Btn, Spinner } from "@/components/puestito/ui";
+import { apiFetch } from "@/lib/fetch";
 
 interface PermQr { id: string; qrString: string | null; codiQrId: string | null; status: string }
 
@@ -14,7 +15,7 @@ export default function QrPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/v1/dashboard")
+    apiFetch("/api/v1/dashboard")
       .then((r) => r.json())
       .then((j) => {
         if (j.ok) {
@@ -27,7 +28,7 @@ export default function QrPage() {
   async function generate() {
     if (!stallId) return;
     setLoading(true); setError("");
-    const res = await fetch("/api/v1/codi/qr", {
+    const res = await apiFetch("/api/v1/codi/qr", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stallId, amount: 0, permanent: true }),

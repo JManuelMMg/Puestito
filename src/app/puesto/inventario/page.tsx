@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, inputCls, EmptyState, fmtMXN } from "@/components/puestito/ui";
+import { apiFetch } from "@/lib/fetch";
 
 interface InvItem {
   id: string; quantity: string;
@@ -18,14 +19,14 @@ export default function InventarioPage() {
 
   async function load(sid?: string) {
     setLoading(true);
-    const res = await fetch(`/api/v1/inventory${sid ? `?stallId=${sid}` : ""}`);
+    const res = await apiFetch(`/api/v1/inventory${sid ? `?stallId=${sid}` : ""}`);
     const j = await res.json();
     if (j.ok) setItems(j.data.items);
     setLoading(false);
   }
 
   useEffect(() => {
-    fetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
+    apiFetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
       if (j.ok) {
         setStalls(j.data.stalls);
         if (j.data.stalls.length === 1) { setStallId(j.data.stalls[0].id); load(j.data.stalls[0].id); }
@@ -35,7 +36,7 @@ export default function InventarioPage() {
   }, []);
 
   async function submitMove(productId: string) {
-    const res = await fetch("/api/v1/inventory", {
+    const res = await apiFetch("/api/v1/inventory", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ productId, type: move.type, quantity: Number(move.quantity), reason: move.reason || undefined }),

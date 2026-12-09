@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, fmtMXN, inputCls, Field } from "@/components/puestito/ui";
+import { apiFetch } from "@/lib/fetch";
 
 interface Session {
   id: string; status: string; openedAt: string; openingFloat: string;
@@ -25,13 +26,13 @@ export default function CajaPage() {
   const [error, setError] = useState("");
 
   async function load(sid?: string) {
-    const res = await fetch(`/api/v1/cash/sessions${sid ? `?stallId=${sid}` : ""}`);
+    const res = await apiFetch(`/api/v1/cash/sessions${sid ? `?stallId=${sid}` : ""}`);
     const j = await res.json();
     if (j.ok) setSessions(j.data.sessions);
   }
 
   useEffect(() => {
-    fetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
+    apiFetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
       if (j.ok) {
         setStalls(j.data.stalls);
         if (j.data.stalls.length === 1) { setStallId(j.data.stalls[0].id); load(j.data.stalls[0].id); }
@@ -45,7 +46,7 @@ export default function CajaPage() {
   async function open() {
     if (!stallId) return;
     setBusy(true); setError("");
-    const res = await fetch("/api/v1/cash/sessions", {
+    const res = await apiFetch("/api/v1/cash/sessions", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stallId, openingFloat: Number(float || 0) }),
     });
@@ -57,7 +58,7 @@ export default function CajaPage() {
   async function close() {
     if (!openSession) return;
     setBusy(true); setError("");
-    const res = await fetch(`/api/v1/cash/sessions/${openSession.id}/close`, {
+    const res = await apiFetch(`/api/v1/cash/sessions/${openSession.id}/close`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ countedCash: Number(counted || 0), closingNotes: notes || undefined }),
     });
@@ -68,7 +69,7 @@ export default function CajaPage() {
 
   async function addMove() {
     if (!openSession || !move.amount) return;
-    const res = await fetch("/api/v1/cash/movements", {
+    const res = await apiFetch("/api/v1/cash/movements", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cashSessionId: openSession.id, type: move.type, amount: Number(move.amount), description: move.description || undefined }),
     });

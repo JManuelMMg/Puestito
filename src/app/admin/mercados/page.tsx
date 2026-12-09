@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
+import { apiFetch } from "@/lib/fetch";
 
 interface Org { id: string; name: string; slug: string }
 interface Market {
@@ -22,8 +23,8 @@ export default function MercadosPage() {
 
   async function load() {
     const [o, m] = await Promise.all([
-      fetch("/api/v1/organizations").then((r) => r.json()),
-      fetch("/api/v1/markets").then((r) => r.json()),
+      apiFetch("/api/v1/organizations").then((r) => r.json()),
+      apiFetch("/api/v1/markets").then((r) => r.json()),
     ]);
     if (o.ok) setOrgs(o.data.organizations);
     if (m.ok) setMarkets(m.data.markets);
@@ -34,7 +35,7 @@ export default function MercadosPage() {
 
   async function createOrg(e: React.FormEvent) {
     e.preventDefault(); setError("");
-    const res = await fetch("/api/v1/organizations", {
+    const res = await apiFetch("/api/v1/organizations", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(orgForm),
     });
@@ -45,7 +46,7 @@ export default function MercadosPage() {
 
   async function createMarket(e: React.FormEvent) {
     e.preventDefault(); setError("");
-    const res = await fetch("/api/v1/markets", {
+    const res = await apiFetch("/api/v1/markets", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...marketForm, address: marketForm.address || undefined }),
     });

@@ -10,6 +10,7 @@ import {
   Wallet, QrCode, BarChart3, Settings, LogOut, Menu, X, ClipboardList, UserRound,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
+import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
 
 interface NavItem { href: string; label: string; icon: ReactNode }
 
@@ -195,6 +196,8 @@ export function StaffShell({
       <main className={clsx("px-4 py-6 md:ml-60 md:px-8", mode === "merchant" && "pb-28")}>
         {children}
       </main>
+
+      <ChatWidget context={mode === "admin" ? "admin" : "seller"} />
 
       {/* Bottom nav merchant (mobile) — COBRAR elevado al centro */}
       {mode === "merchant" && (

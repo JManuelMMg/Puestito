@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
 import { Megaphone, Trash2, MapPin } from "lucide-react";
+import { apiFetch } from "@/lib/fetch";
 
 interface Stall {
   id: string; number: string; name: string; status: string;
@@ -39,12 +40,12 @@ export default function MercadoDetailPage() {
 
   async function load() {
     const [m, s] = await Promise.all([
-      fetch(`/api/v1/markets/${id}`).then((r) => r.json()),
-      fetch(`/api/v1/markets/${id}/stalls`).then((r) => r.json()),
+      apiFetch(`/api/v1/markets/${id}`).then((r) => r.json()),
+      apiFetch(`/api/v1/markets/${id}/stalls`).then((r) => r.json()),
     ]);
     if (m.ok) setMarket(m.data.market);
     if (s.ok) setStalls(s.data.stalls);
-    const a = await fetch(`/api/v1/markets/${id}/announcements`).then((r) => r.json());
+    const a = await apiFetch(`/api/v1/markets/${id}/announcements`).then((r) => r.json());
     if (a.ok) setAnnouncements(a.data.announcements);
     setLoading(false);
   }
@@ -53,7 +54,7 @@ export default function MercadoDetailPage() {
 
   async function createStall(e: React.FormEvent) {
     e.preventDefault(); setError("");
-    const res = await fetch(`/api/v1/markets/${id}/stalls`, {
+    const res = await apiFetch(`/api/v1/markets/${id}/stalls`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ number: form.number, name: form.name, merchantEmail: form.merchantEmail || undefined }),
     });
@@ -74,7 +75,7 @@ export default function MercadoDetailPage() {
 
   async function saveGeo(stallId: string) {
     setGeoBusy(true);
-    await fetch(`/api/v1/stalls/${stallId}`, {
+    await apiFetch(`/api/v1/stalls/${stallId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -90,7 +91,7 @@ export default function MercadoDetailPage() {
   }
 
   async function setStatus(stallId: string, status: string) {
-    await fetch(`/api/v1/stalls/${stallId}`, {
+    await apiFetch(`/api/v1/stalls/${stallId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
@@ -99,7 +100,7 @@ export default function MercadoDetailPage() {
 
   async function createAnnouncement(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch(`/api/v1/markets/${id}/announcements`, {
+    const res = await apiFetch(`/api/v1/markets/${id}/announcements`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(annForm),
     });
@@ -111,7 +112,7 @@ export default function MercadoDetailPage() {
   }
 
   async function deleteAnnouncement(annId: string) {
-    await fetch(`/api/v1/announcements/${annId}`, { method: "DELETE" });
+    await apiFetch(`/api/v1/announcements/${annId}`, { method: "DELETE" });
     load();
   }
 

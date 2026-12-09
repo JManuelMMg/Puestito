@@ -5,6 +5,7 @@ import { QRCode } from "react-qr-code";
 import { Card, Btn, PageHeader, fmtMXN, inputCls, EmptyState } from "@/components/puestito/ui";
 import { speak, phrases } from "@/modules/voice/client";
 import { Zap, Share2, Copy, Printer, CheckCircle2, Banknote, QrCode, Layers, Clock3 } from "lucide-react";
+import { apiFetch } from "@/lib/fetch";
 
 interface Product {
   id: string; name: string; price: string; unit: string;
@@ -45,7 +46,7 @@ export default function CobrarPage() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    fetch("/api/v1/dashboard")
+    apiFetch("/api/v1/dashboard")
       .then((r) => r.json())
       .then((j) => {
         if (j.ok) {
@@ -57,10 +58,10 @@ export default function CobrarPage() {
 
   useEffect(() => {
     if (!stallId) return;
-    fetch(`/api/v1/products?stallId=${stallId}`)
+    apiFetch(`/api/v1/products?stallId=${stallId}`)
       .then((r) => r.json())
       .then((j) => j.ok && setProducts(j.data.products));
-    fetch(`/api/v1/customers?stallId=${stallId}`)
+    apiFetch(`/api/v1/customers?stallId=${stallId}`)
       .then((r) => r.json())
       .then((j) => j.ok && setCustomers(j.data.customers));
   }, [stallId]);
@@ -126,7 +127,7 @@ export default function CobrarPage() {
     const isQuick = quickAmount != null;
     if ((!cart.length && !isQuick) || !stallId) return;
     setBusy(true); setError("");
-    const res = await fetch("/api/v1/sales", {
+    const res = await apiFetch("/api/v1/sales", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -157,7 +158,7 @@ export default function CobrarPage() {
     }
 
     // CoDi: generar QR dinámico ligado a la venta y esperar webhook
-    const qrRes = await fetch("/api/v1/codi/qr", {
+    const qrRes = await apiFetch("/api/v1/codi/qr", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -169,7 +170,7 @@ export default function CobrarPage() {
     if (qrJson.ok) setQr(qrJson.data.qr);
 
     pollRef.current = setInterval(async () => {
-      const s = await fetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then((r) => r.json());
+      const s = await apiFetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then((r) => r.json());
       if (s.ok && s.data.isPaid) {
         if (pollRef.current) clearInterval(pollRef.current);
         setReceipt(buildReceipt(sale));

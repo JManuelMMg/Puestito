@@ -42,6 +42,10 @@ simula una confirmación bancaria real.
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram (de @BotFather). Habilita notificaciones de pago y los comandos `/ventas`, `/caja`, `/inventario`, `/productos`, `/ganancias`, `/reporte`, `/pagos`, `/ayuda` |
 | `TELEGRAM_WEBHOOK_SECRET` | Secreto que Telegram envía en `x-telegram-bot-api-secret-token` para validar el webhook `/api/webhooks/telegram` |
 | `TELEGRAM_BOT_USERNAME` | Username del bot (sin @), usado para generar el deep link de vinculación |
+| `NVIDIA_API_KEY` | Key de NVIDIA NIM (build.nvidia.com) para el chatbot IA. Sin ella el chatbot responde solo con reglas. |
+| `AI_BASE_URL` | Opcional. Default `https://integrate.api.nvidia.com/v1` (API compatible con OpenAI) |
+| `AI_MODEL` | Opcional. Default `nvidia/nemotron-3.5-lightning-30b-a3b` |
+| `AI_API_KEY` | Alternativa genérica a `NVIDIA_API_KEY` si se cambia de proveedor |
 
 ## Notas
 

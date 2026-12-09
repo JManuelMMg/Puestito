@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { configureVoice, speak } from "@/modules/voice/client";
 import { Send, TicketPercent } from "lucide-react";
+import { apiFetch } from "@/lib/fetch";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -34,7 +35,7 @@ export default function AjustesPage() {
   useEffect(() => { loadTelegram(); loadStall(); }, []);
 
   async function loadStall() {
-    const r = await fetch("/api/v1/dashboard");
+    const r = await apiFetch("/api/v1/dashboard");
     const j = await r.json();
     if (j.ok && j.data.stalls?.length) {
       const s = j.data.stalls[0];
@@ -47,7 +48,7 @@ export default function AjustesPage() {
   async function savePromotion() {
     if (!stallId) return;
     setPromoBusy(true);
-    await fetch(`/api/v1/stalls/${stallId}`, {
+    await apiFetch(`/api/v1/stalls/${stallId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ promotion: promotion.trim() || null }),
@@ -69,14 +70,14 @@ export default function AjustesPage() {
   }
 
   async function loadTelegram() {
-    const r = await fetch("/api/v1/telegram");
+    const r = await apiFetch("/api/v1/telegram");
     const j = await r.json();
     if (j.ok) setTg({ linked: j.data.linked, configured: j.data.configured, deepLink: null, code: null });
   }
 
   async function linkTelegram() {
     setTgBusy(true);
-    const r = await fetch("/api/v1/telegram", { method: "POST" });
+    const r = await apiFetch("/api/v1/telegram", { method: "POST" });
     const j = await r.json();
     setTgBusy(false);
     if (j.ok) setTg((t) => t ? { ...t, deepLink: j.data.deepLink, code: j.data.code } : t);
@@ -84,7 +85,7 @@ export default function AjustesPage() {
 
   async function unlinkTelegram() {
     setTgBusy(true);
-    await fetch("/api/v1/telegram", { method: "DELETE" });
+    await apiFetch("/api/v1/telegram", { method: "DELETE" });
     setTgBusy(false);
     loadTelegram();
   }

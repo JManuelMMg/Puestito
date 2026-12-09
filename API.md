@@ -79,6 +79,13 @@ Estados: `PENDING → CONFIRMED → READY → COMPLETED` (o `REJECTED`/`CANCELLE
 | POST | `/api/v1/cash/sessions/[id]/close` | Cierre con arqueo y diferencias |
 | GET/POST | `/api/v1/cash/movements` | Movimientos manuales (retiros, gastos, ajustes) |
 
+## Chatbot
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/v1/chat` | Chatbot híbrido. Body: `{ message, context: "storefront" \| "seller" \| "admin", marketId?, history? }`. Reglas con datos reales primero; NVIDIA NIM (LLM) como fallback si `NVIDIA_API_KEY` está configurada. `storefront` es público (rate limit 25 msg/min por IP); `seller`/`admin` requieren sesión + CSRF (`x-csrf-token`) y scope de puesto/rol. |
+| GET | `/api/v1/csrf` | Emite el token CSRF de la sesión actual para requests de escritura. |
+
 ## Bancos, analítica y notificaciones
 
 | Método | Ruta | Descripción |

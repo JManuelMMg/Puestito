@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UserRound, Search, Home, Map as MapIcon } from "lucide-react";
+import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
 
 export const metadata = {
   title: { default: "Puestito Mercados", template: "%s · Puestito Mercados" },
@@ -60,6 +61,8 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
       </header>
 
       <main className="flex-1 pb-20 md:pb-0">{children}</main>
+
+      <ChatWidget context="storefront" />
 
       {/* Bottom nav móvil estilo app de compras */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#E4E9E6]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>

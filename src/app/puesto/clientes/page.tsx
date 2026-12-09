@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, EmptyState, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { Search, UserRound, Phone } from "lucide-react";
+import { apiFetch } from "@/lib/fetch";
 
 interface Customer {
   id: string; name: string; phone: string | null; notes: string | null; createdAt: string;
@@ -23,14 +24,14 @@ export default function ClientesPage() {
 
   async function load(sid = stallId) {
     if (!sid) return;
-    const res = await fetch(`/api/v1/customers?stallId=${sid}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+    const res = await apiFetch(`/api/v1/customers?stallId=${sid}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
     const j = await res.json();
     if (j.ok) setCustomers(j.data.customers);
     setLoading(false);
   }
 
   useEffect(() => {
-    fetch("/api/v1/dashboard")
+    apiFetch("/api/v1/dashboard")
       .then((r) => r.json())
       .then((j) => {
         if (j.ok) {
@@ -49,7 +50,7 @@ export default function ClientesPage() {
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError("");
-    const res = await fetch("/api/v1/customers", {
+    const res = await apiFetch("/api/v1/customers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stallId, name: form.name, phone: form.phone || undefined, notes: form.notes || undefined }),

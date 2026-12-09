@@ -1,0 +1,263 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { MessageCircle, X, Send, Bot } from "lucide-react";
+import { apiFetch } from "@/lib/fetch";
+
+export type ChatContext = "storefront" | "seller" | "admin";
+
+interface ChatAction {
+  label: string;
+  href: string;
+}
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  suggestions?: string[];
+  actions?: ChatAction[];
+}
+
+const WELCOME: Record<ChatContext, { text: string; suggestions: string[] }> = {
+  storefront: {
+    text: "¡Hola! Soy el asistente de Puestito 🛒 Busca productos, compara precios, ve promociones y cómo llegar a los puestos. ¿Qué se te antoja?",
+    suggestions: ["¿Qué promociones hay?", "Buscar aguacate", "¿Qué mercados hay?", "¿A qué hora abren?"],
+  },
+  seller: {
+    text: "¡Hola! Soy tu asistente de Puestito. Puedo decirte cómo van tus ventas, qué se te está acabando, tu caja y tus pedidos. ¿Qué necesitas?",
+    suggestions: ["¿Cuánto vendí hoy?", "¿Qué se me está acabando?", "¿Cómo va mi caja?", "¿Tengo pedidos nuevos?"],
+  },
+  admin: {
+    text: "¡Hola! Soy el asistente de Puestito para administradores. Puedo darte el resumen general, mercados, puestos y ventas. ¿Qué necesitas?",
+    suggestions: ["Resumen general", "¿Qué mercados hay?", "¿Cuánto se vendió hoy?"],
+  },
+};
+
+const TITLES: Record<ChatContext, string> = {
+  storefront: "Asistente Puestito",
+  seller: "Asistente de tu puesto",
+  admin: "Asistente de administración",
+};
+
+function renderInline(text: string): React.ReactNode[] {
+  // Markdown-lite: **negrita** y [texto](url)
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  let last = 0;
+  let key = 0;
+  for (const m of text.matchAll(regex)) {
+    const idx = m.index ?? 0;
+    if (idx > last) parts.push(text.slice(last, idx));
+    const token = m[0];
+    if (token.startsWith("**")) {
+      parts.push(<strong key={key++} className="font-semibold">{token.slice(2, -2)}</strong>);
+    } else {
+      const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
+      if (linkMatch) {
+        parts.push(
+          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#168653] underline underline-offset-2">
+            {linkMatch[1]}
+          </a>,
+        );
+      }
+    }
+    last = idx + token.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+function BotText({ text }: { text: string }) {
+  const blocks = text.split("\n");
+  return (
+    <div className="space-y-1">
+      {blocks.map((line, i) => (
+        <p key={i} className={i === 0 ? "" : ""}>{renderInline(line) || "\u00A0"}</p>
+      ))}
+    </div>
+  );
+}
+
+export function ChatWidget({ context }: { context: ChatContext }) {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function openChat() {
+    setOpen(true);
+    if (messages.length === 0) {
+      setMessages([{ role: "assistant", content: WELCOME[context].text, suggestions: WELCOME[context].suggestions }]);
+    }
+  }
+
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 100);
+  }, [open]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, busy]);
+
+  async function send(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    setInput("");
+    const userMsg: ChatMessage = { role: "user", content: trimmed };
+    setMessages((m) => [...m, userMsg]);
+    setBusy(true);
+
+    const history = messages
+      .filter((m) => m.role !== "assistant" || m.content)
+      .slice(-6)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    try {
+      const res = await apiFetch("/api/v1/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: trimmed, context, history }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setMessages((m) => [...m, {
+          role: "assistant",
+          content: json.data.reply,
+          suggestions: json.data.suggestions,
+          actions: json.data.actions,
+        }]);
+      } else {
+        setMessages((m) => [...m, {
+          role: "assistant",
+          content: json.error ?? "No pude responder. Intenta de nuevo.",
+        }]);
+      }
+    } catch {
+      setMessages((m) => [...m, { role: "assistant", content: "Error de conexión. Revisa tu internet e intenta de nuevo." }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {/* Botón flotante */}
+      {!open && (
+        <button
+          type="button"
+          onClick={openChat}
+          aria-label="Abrir asistente de Puestito"
+          className="fixed bottom-20 md:bottom-6 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#168653] text-white shadow-lg shadow-[#168653]/30 transition hover:bg-[#105C3B] active:scale-95"
+        >
+          <MessageCircle size={24} strokeWidth={2} />
+        </button>
+      )}
+
+      {/* Panel */}
+      {open && (
+        <div className="fixed bottom-20 md:bottom-6 right-4 z-50 flex h-[min(75vh,600px)] w-[min(94vw,400px)] flex-col overflow-hidden rounded-3xl border border-[#E4E9E6] bg-white shadow-2xl">
+          {/* Header */}
+          <div className="flex items-center gap-3 bg-[#105C3B] px-4 py-3 text-white">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15">
+              <Bot size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold">{TITLES[context]}</p>
+              <p className="text-[11px] text-white/70">En línea · responde al instante</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Cerrar asistente"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Mensajes */}
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F9F7] px-4 py-4">
+            {messages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+                    m.role === "user"
+                      ? "rounded-br-md bg-[#168653] text-white"
+                      : "rounded-bl-md border border-[#E4E9E6] bg-white text-[#17221C]"
+                  }`}
+                >
+                  {m.role === "user" ? m.content : <BotText text={m.content} />}
+
+                  {m.role === "assistant" && (m.suggestions?.length || m.actions?.length) ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {m.suggestions?.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => send(s)}
+                          disabled={busy}
+                          className="rounded-full border border-[#168653]/30 bg-[#E8F5EE] px-2.5 py-1 text-[11px] font-medium text-[#105C3B] transition hover:bg-[#168653]/10 disabled:opacity-50"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                      {m.actions?.map((a) => (
+                        <Link
+                          key={a.href}
+                          href={a.href}
+                          className="rounded-full bg-[#168653] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#105C3B]"
+                        >
+                          {a.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+
+            {busy && (
+              <div className="flex justify-start">
+                <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#E4E9E6] bg-white px-4 py-3 shadow-sm">
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#168653]"
+                      style={{ animationDelay: `${d * 120}ms` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Input */}
+          <form
+            className="flex items-center gap-2 border-t border-[#E4E9E6] bg-white p-3"
+            onSubmit={(e) => { e.preventDefault(); send(input); }}
+          >
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Escribe tu pregunta…"
+              maxLength={500}
+              className="flex-1 rounded-full border border-[#E4E9E6] bg-[#F7F9F7] px-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:border-[#168653] focus:outline-none focus:ring-2 focus:ring-[#168653]/20"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || busy}
+              aria-label="Enviar mensaje"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#168653] text-white transition hover:bg-[#105C3B] disabled:opacity-40 active:scale-95"
+            >
+              <Send size={16} />
+            </button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
