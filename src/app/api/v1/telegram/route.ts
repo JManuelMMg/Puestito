@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, requirePrincipal } from "@/lib/api";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +22,14 @@ export async function GET() {
 }
 
 /** POST /api/v1/telegram — genera código de vinculación (10 min). */
-export async function POST() {
+export async function POST(req: Request) {
   const auth = await requirePrincipal();
   if ("response" in auth) return auth.response;
   if (!process.env.TELEGRAM_BOT_TOKEN) return fail("Telegram no está configurado en el servidor", 503);
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
 
   const code = randomBytes(4).toString("hex").toUpperCase();
   await prisma.user.update({
@@ -44,9 +49,14 @@ export async function POST() {
 }
 
 /** DELETE /api/v1/telegram — desvincular chat. */
-export async function DELETE() {
+export async function DELETE(req: Request) {
   const auth = await requirePrincipal();
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   await prisma.user.update({
     where: { id: auth.principal.userId },
     data: { telegramChatId: null, telegramLinkCode: null, telegramLinkExpires: null },

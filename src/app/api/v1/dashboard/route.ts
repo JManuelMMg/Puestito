@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, requirePrincipal } from "@/lib/api";
+import { ok, fail, requirePrincipal, canAccessStall } from "@/lib/api";
 import { Prisma, SaleStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const stallId = req.nextUrl.searchParams.get("stallId");
   let effectiveStallIds = auth.principal.stallIds;
   if (stallId) {
-    if (!auth.principal.isSuperAdmin && !effectiveStallIds.includes(stallId)) {
+    if (!canAccessStall(auth.principal, stallId)) {
       return fail("Sin acceso a ese puesto", 403);
     }
     effectiveStallIds = [stallId];

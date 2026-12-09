@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePermission, canAccessStall } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { verifyCsrf } from "@/lib/security";
 import { Unit, ProductStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -29,10 +30,21 @@ export async function GET(req: NextRequest) {
 
   const stallId = req.nextUrl.searchParams.get("stallId");
   const q = req.nextUrl.searchParams.get("q");
+
+  // Validar acceso al stallId si se proporciona
+  if (stallId && !canAccessStall(auth.principal, stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
+
   const products = await prisma.product.findMany({
     where: {
       ...(stallId ? { stallId } : {}),
       ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
+      // Scoping: merchants solo ven sus productos
+      ...(!auth.principal.isSuperAdmin &&
+      !auth.principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))
+        ? { stallId: { in: auth.principal.stallIds } }
+        : {}),
     },
     include: {
       category: { select: { id: true, name: true } },
@@ -48,8 +60,18 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requirePermission("product:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { data, error } = await parseBody(req, productSchema);
   if (error) return error;
+
+  // Validar acceso al stallId
+  if (!canAccessStall(auth.principal, data.stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
 
   const product = await prisma.$transaction(async (tx) => {
     const created = await tx.product.create({

@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePermission, canAccessStall } from "@/lib/api";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,21 @@ export async function GET(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   const stallId = req.nextUrl.searchParams.get("stallId");
+
+  // Validar acceso al stallId si se proporciona
+  if (stallId && !canAccessStall(auth.principal, stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
+
   const items = await prisma.inventory.findMany({
-    where: { product: stallId ? { stallId } : {} },
+    where: {
+      product: stallId ? { stallId } : {},
+      // Scoping: merchants solo ven su inventario
+      ...(!auth.principal.isSuperAdmin &&
+      !auth.principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))
+        ? { product: { stallId: { in: auth.principal.stallIds } } }
+        : {}),
+    },
     include: {
       product: {
         select: {
@@ -36,11 +50,24 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requirePermission("inventory:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { data, error } = await parseBody(req, movementSchema);
   if (error) return error;
 
-  const product = await prisma.product.findUnique({ where: { id: data.productId } });
+  const product = await prisma.product.findUnique({ 
+    where: { id: data.productId },
+    select: { id: true, stallId: true },
+  });
   if (!product) return fail("Producto no encontrado", 404);
+
+  // Validar acceso al stall del producto
+  if (!canAccessStall(auth.principal, product.stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
 
   const sign = data.type === "ENTRY" ? 1 : -1;
   const qty = Math.abs(data.quantity) * sign;

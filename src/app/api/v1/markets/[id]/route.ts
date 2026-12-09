@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody, requirePermission } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { verifyCsrf } from "@/lib/security";
 import { MarketStatus, Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,11 @@ export async function PATCH(
 ) {
   const auth = await requirePermission("market:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { id } = await params;
   const { data, error } = await parseBody(req, patchSchema);
   if (error) return error;

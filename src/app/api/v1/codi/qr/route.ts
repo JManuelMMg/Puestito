@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ok, fail, parseBody, requirePermission } from "@/lib/api";
 import { createStallQr, getOrCreatePermanentQr } from "@/modules/payments/pey/qr";
 import { prisma } from "@/lib/prisma";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,10 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest) {
   const auth = await requirePermission("payment:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
 
   const { data, error } = await parseBody(req, bodySchema);
   if (error) return error;

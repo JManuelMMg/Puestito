@@ -45,6 +45,18 @@ interface RecoverLoginResult {
 
 export async function redirectToCheckout(formData: FormData) {
   const url = formData.get("url") as string;
+
+  // Validar que la URL sea interna para prevenir open redirects
+  const isInternalUrl =
+    url.startsWith("/") ||
+    url.startsWith("http://localhost") ||
+    url.startsWith("https://puestito-psi.vercel.app") ||
+    url.startsWith("https://puestito.vercel.app");
+
+  if (!isInternalUrl) {
+    throw new Error("URL inválida para redirección");
+  }
+
   redirect(url);
 }
 

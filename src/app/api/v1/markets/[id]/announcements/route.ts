@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody, requirePermission, requirePrincipal } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,11 @@ export async function POST(
 ) {
   const auth = await requirePermission("market:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { id } = await params;
 
   const isAdmin = auth.principal.roles.some((r) =>

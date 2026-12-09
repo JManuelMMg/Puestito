@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePermission, canAccessStall } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { verifyCsrf } from "@/lib/security";
 import { CashSessionStatus, Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +20,21 @@ export async function GET(req: NextRequest) {
 
   const stallId = req.nextUrl.searchParams.get("stallId");
   const status = req.nextUrl.searchParams.get("status");
+
+  // Validar acceso al stallId si se proporciona
+  if (stallId && !canAccessStall(auth.principal, stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
+
   const sessions = await prisma.cashSession.findMany({
     where: {
       ...(stallId ? { stallId } : {}),
       ...(status ? { status: status as CashSessionStatus } : {}),
+      // Scoping: merchants solo ven su caja
+      ...(!auth.principal.isSuperAdmin &&
+      !auth.principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))
+        ? { stallId: { in: auth.principal.stallIds } }
+        : {}),
     },
     include: {
       cashRegister: { select: { id: true, name: true } },
@@ -39,8 +51,18 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requirePermission("cash:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { data, error } = await parseBody(req, openSchema);
   if (error) return error;
+
+  // Validar acceso al stallId
+  if (!canAccessStall(auth.principal, data.stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
 
   const open = await prisma.cashSession.findFirst({
     where: { stallId: data.stallId, status: "OPEN" },

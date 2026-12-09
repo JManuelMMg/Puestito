@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody, requirePermission } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { verifyCsrf } from "@/lib/security";
 import { StallStatus, Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,11 @@ export async function POST(
 ) {
   const auth = await requirePermission("stall:write");
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { id: marketId } = await params;
   const { data, error } = await parseBody(req, stallSchema);
   if (error) return error;

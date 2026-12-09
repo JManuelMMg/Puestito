@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePermission, canAccessStall } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +20,21 @@ export async function GET(req: NextRequest) {
 
   const stallId = req.nextUrl.searchParams.get("stallId");
   const q = req.nextUrl.searchParams.get("q");
-  const isScoped = !auth.principal.isSuperAdmin &&
-    !auth.principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r));
+
+  // Validar acceso al stallId si se proporciona
+  if (stallId && !canAccessStall(auth.principal, stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
 
   const customers = await prisma.customer.findMany({
     where: {
       ...(stallId ? { stallId } : {}),
       ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }] } : {}),
-      ...(isScoped ? { stallId: { in: auth.principal.stallIds } } : {}),
+      // Scoping: merchants solo ven sus clientes
+      ...(!auth.principal.isSuperAdmin &&
+      !auth.principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))
+        ? { stallId: { in: auth.principal.stallIds } }
+        : {}),
     },
     include: { _count: { select: { sales: true } } },
     orderBy: { name: "asc" },
@@ -39,15 +47,16 @@ export async function POST(req: NextRequest) {
   const auth = await requirePermission("sale:write");
   if ("response" in auth) return auth.response;
 
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { data, error } = await parseBody(req, schema);
   if (error) return error;
 
-  if (
-    !auth.principal.isSuperAdmin &&
-    auth.principal.stallIds.length > 0 &&
-    !auth.principal.stallIds.includes(data.stallId)
-  ) {
-    return fail("No tienes acceso a ese puesto", 403);
+  // Validar acceso al stallId
+  if (!canAccessStall(auth.principal, data.stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
   }
 
   const customer = await prisma.customer.create({

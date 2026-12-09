@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, parseBody, requirePrincipal } from "@/lib/api";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,11 @@ const readSchema = z.object({ ids: z.array(z.string()).optional() });
 export async function POST(req: NextRequest) {
   const auth = await requirePrincipal();
   if ("response" in auth) return auth.response;
+
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { data, error } = await parseBody(req, readSchema);
   if (error) return error;
 

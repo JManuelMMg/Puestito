@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePermission, canAccessStall } from "@/lib/api";
 import { createSale, CreateSaleInput } from "@/modules/sales/service";
+import { verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,11 @@ export async function GET(req: NextRequest) {
   const to = params.get("to");
   const take = Math.min(Number(params.get("take") ?? 50), 200);
 
+  // Validar acceso al stallId si se proporciona
+  if (stallId && !canAccessStall(auth.principal, stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
+  }
+
   const sales = await prisma.sale.findMany({
     where: {
       ...(stallId ? { stallId } : {}),
@@ -51,7 +57,7 @@ export async function GET(req: NextRequest) {
             },
           }
         : {}),
-      // Scoping: merchants solo ven sus puestos
+      // Scoping: merchants solo ven sus ventas
       ...(!auth.principal.isSuperAdmin &&
       !auth.principal.roles.some((r) =>
         ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r),
@@ -74,16 +80,16 @@ export async function POST(req: NextRequest) {
   const auth = await requirePermission("sale:write");
   if ("response" in auth) return auth.response;
 
+  // Verificar CSRF token
+  const csrfError = verifyCsrf(req, auth.principal.userId);
+  if (csrfError) return csrfError;
+
   const { data, error } = await parseBody(req, saleSchema);
   if (error) return error;
 
-  // Merchant/cashier solo puede vender en sus puestos
-  if (
-    !auth.principal.isSuperAdmin &&
-    auth.principal.stallIds.length > 0 &&
-    !auth.principal.stallIds.includes(data.stallId)
-  ) {
-    return fail("No tienes acceso a ese puesto", 403);
+  // Validar acceso al stallId
+  if (!canAccessStall(auth.principal, data.stallId)) {
+    return fail("Sin acceso a ese puesto", 403);
   }
 
   try {

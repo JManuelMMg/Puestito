@@ -10,16 +10,30 @@
 - Toda ruta `/api/v1/*` verifica sesión **y** permiso en backend; el scope de
   datos se filtra por organización/mercado del usuario (los merchants solo ven
   su puesto).
+- **Validación de acceso granular**: funciones `canAccessStall`, `canAccessMarket`
+  y `filterAccessibleStalls` en `src/lib/api.ts` verifican que el usuario tenga
+  acceso al recurso específico, no solo al permiso general.
 - Contraseñas: bcrypt (cost 10+). Nunca se guardan ni se loguean secretos.
 - **Protección contra brute force**: `src/lib/rate-limit.ts` limita intentos
   de login a 5 por cada 15 minutos por email/IP; después se bloquea por 15 min.
+- **Rate limiting en registro**: endpoint `/api/v1/auth/register` tiene
+  rate limiting por IP para prevenir registro masivo.
 - **Cookies seguras**: `httpOnly`, `secure` en producción, `sameSite=lax`,
   nombre `__Secure-next-auth.session-token` en prod.
 - **Duración de sesión**: 30 días con renovación automática.
 
+## Protección CSRF
+
+- **Token CSRF**: `src/lib/security.ts` genera tokens HMAC-SHA256 basados en
+  el ID del usuario y el secreto de sesión.
+- **Endpoints protegidos**: todos los POST/PATCH/DELETE que usan autenticación
+  por cookies requieren header `x-csrf-token` válido.
+- **Prevención de open redirects**: `redirectToCheckout` valida que las URLs
+  sean internas antes de redirigir.
+
 ## Headers de seguridad
 
-Configurados en `src/utils/constants.ts` y `src/middleware.ts`:
+Configurados en `src/utils/constants.ts` y `src/proxy.ts`:
 
 - **CSP mejorada**: `default-src 'self'`, dominios específicos para imágenes
   (CARTO, OpenStreetMap), `upgrade-insecure-requests`, `frame-ancestors 'none'`.
@@ -33,10 +47,12 @@ Configurados en `src/utils/constants.ts` y `src/middleware.ts`:
 
 ## Rate limiting
 
-- **Middleware `src/middleware.ts`**: rate limiting en memoria (100 req/min general,
+- **Proxy `src/proxy.ts`**: rate limiting en memoria (100 req/min general,
   10 req/min para endpoints sensibles).
 - Endpoints sensibles: `/api/auth`, `/api/v1/auth`, `/api/v1/payments`,
   `/api/v1/cash`, `/api/v1/webhooks`.
+- **Login**: 5 intentos fallidos → bloqueo 15 minutos.
+- **Registro**: rate limiting por IP.
 - Para producción: migrar a Redis/Upstash con `redis-rate-limit`.
 
 ## Validación de inputs
@@ -54,6 +70,7 @@ Configurados en `src/utils/constants.ts` y `src/middleware.ts`:
   procesamiento; eventos sin firma válida se rechazan (401).
 - Idempotencia por `webhook-id` (inbox `WebhookDelivery`) y `transactionId`
   (Payment). Reintentos de PEY no duplican ventas ni pagos.
+- Telegram webhook verifica `x-telegram-bot-api-secret-token`.
 
 ## Datos financieros
 
@@ -85,3 +102,4 @@ Configurados en `src/utils/constants.ts` y `src/middleware.ts`:
 - Implementar monitoreo de intentos de login fallidos.
 - Configurar backups automatizados de la base de datos con encriptación.
 - Usar observabilidad (Sentry) para detectar anomalías de seguridad.
+- Migrar rate limiting a Redis/Upstash para producción multi-instancia.

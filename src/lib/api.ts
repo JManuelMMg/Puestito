@@ -124,3 +124,37 @@ export async function roleInMarket(userId: string, marketId: string): Promise<Ro
   });
   return om?.role ?? null;
 }
+
+/**
+ * Verifica si el principal tiene acceso a un stall específico.
+ * Los admins (SUPER_ADMIN, ORGANIZATION_ADMIN, MARKET_ADMIN) tienen acceso total.
+ * Los demás roles solo ven sus propios stalls.
+ */
+export function canAccessStall(principal: PuestitoPrincipal, stallId: string): boolean {
+  if (principal.isSuperAdmin) return true;
+  if (principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))) {
+    return true;
+  }
+  return principal.stallIds.includes(stallId);
+}
+
+/**
+ * Verifica si el principal tiene acceso a un market específico.
+ */
+export function canAccessMarket(principal: PuestitoPrincipal, marketId: string): boolean {
+  if (principal.isSuperAdmin) return true;
+  if (principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))) {
+    return true;
+  }
+  return principal.marketIds.includes(marketId);
+}
+
+/**
+ * Filtra una lista de stallIds para que solo incluya los que el principal puede acceder.
+ */
+export function filterAccessibleStalls(principal: PuestitoPrincipal, stallIds: string[]): string[] {
+  if (principal.isSuperAdmin || principal.roles.some((r) => ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r))) {
+    return stallIds;
+  }
+  return stallIds.filter((id) => principal.stallIds.includes(id));
+}
