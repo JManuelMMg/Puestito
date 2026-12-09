@@ -32,7 +32,7 @@ Reglas PEY aplicadas:
 permanente** (importe abierto): asociado al puesto, NUNCA a una sola venta;
 cada `payment_received` crea su propio Payment + movimiento comercial.
 
-## Webhook (`POST /api/webhooks/pey`)
+## Webhook (`POST /api/v1/webhooks/pey`)
 
 1. Se lee el body **crudo** (`request.text()`) — nunca re-serializar antes de verificar.
 2. `PeySignatureValidator` valida `webhook-signature` (estándar Standard Webhooks) con `PEY_WEBHOOK_SECRET` (`whsec_...`).

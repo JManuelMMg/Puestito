@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         const rows = await prisma.$queryRaw<{ hour: number; total: Prisma.Decimal }[]>`
           SELECT EXTRACT(HOUR FROM "createdAt" AT TIME ZONE 'America/Mexico_City')::int AS hour,
                  SUM("total")::numeric AS total
-          FROM "sales"
+          FROM "Sale"
           WHERE "status" IN ('PAID','PARTIALLY_REFUNDED')
             ${data.stallId ? Prisma.sql`AND "stallId" = ${data.stallId}` : Prisma.empty}
             ${data.marketId ? Prisma.sql`AND "marketId" = ${data.marketId}` : Prisma.empty}

@@ -46,14 +46,14 @@ SENTRY_DSN=             # opcional
 4. Deploy: push a `main` → Production; PRs → Preview deployments.
 5. Dominio: asignar en Project → Domains; actualizar `NEXTAUTH_URL` y
    `NEXT_PUBLIC_APP_URL`.
-6. Webhook PEY: registrar `https://<dominio>/api/webhooks/pey` en el portal de
+6. Webhook PEY: registrar `https://<dominio>/api/v1/webhooks/pey` en el portal de
    PEY con el secreto correspondiente.
 
 ## Post-despliegue
 
 - Smoke test: login admin (`admin@puestito.mx` si se corrió seed) → crear
   mercado → puesto → vendedor → producto → abrir caja → venta → QR demo.
-- Verificar que `/api/webhooks/pey` responde 401 sin firma (correcto).
+- Verificar que `/api/v1/webhooks/pey` responde 401 sin firma (correcto).
 - Logs: Vercel → Logs / Runtime Logs; errores a Sentry si `SENTRY_DSN`.
 
 ## Rollback

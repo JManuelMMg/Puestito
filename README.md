@@ -41,7 +41,7 @@ en Vercel.
 - **Storefront Bagisto** — Experiencia de compra existente (requiere backend
   Bagisto opcional; sin él funciona en modo degradado).
 - **`/api/v1/*`** — API de negocio (ventas, CoDi, caja, inventario, bancos).
-- **`/api/webhooks/pey`** — Webhooks PEY firmados (Standard Webhooks).
+- **`/api/v1/webhooks/pey`** — Webhooks PEY firmados (Standard Webhooks).
 
 ## Stack
 

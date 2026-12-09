@@ -65,7 +65,7 @@ apropiado (400 validación, 401 sin sesión, 403 sin permiso, 404, 409 conflicto
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/webhooks/pey` | Webhook PEY. Valida firma Standard Webhooks sobre el body crudo, persiste en inbox antes de procesar, idempotente por `webhook-id`/`transactionId`. |
+| POST | `/api/v1/webhooks/pey` | Webhook PEY. Valida firma Standard Webhooks sobre el body crudo, persiste en inbox antes de procesar, idempotente por `webhook-id`/`transactionId`. |
 
 Eventos soportados: `codi.qr.payment_received`, `codi.pn.payment_received`,
 `bank.account.updated`. Responde 200 rápido; el procesamiento es síncrono pero

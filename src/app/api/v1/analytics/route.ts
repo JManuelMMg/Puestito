@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     prisma.$queryRaw<{ day: string; total: Prisma.Decimal; count: bigint }[]>`
       SELECT to_char("createdAt" AT TIME ZONE 'America/Mexico_City', 'YYYY-MM-DD') AS day,
              SUM("total")::numeric AS total, COUNT(*)::bigint AS count
-      FROM "sales"
+      FROM "Sale"
       WHERE "createdAt" >= ${from} AND "createdAt" <= ${to}
         AND "status" IN ('PAID','PARTIALLY_REFUNDED')
         ${marketId ? Prisma.sql`AND "marketId" = ${marketId}` : Prisma.empty}

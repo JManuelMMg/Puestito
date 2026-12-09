@@ -2,15 +2,17 @@ import { cache as reactCache } from "react";
 import { GRAPHQL_URL } from "@/utils/constants";
 import {
   ApolloClient,
+  ApolloLink,
   HttpLink,
   InMemoryCache,
+  Observable,
   from,
 } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 import { getSession } from "next-auth/react";
 import { getCartToken, getNativeCookie } from "@/utils/getCartToken";
 import { BagistoSession } from "@/types/types";
-import { NEXTAUTH_TOKEN, NEXTAUTH_SECURE_TOKEN } from "@/utils/constants";
+import { BAGISTO_CONFIGURED, NEXTAUTH_TOKEN, NEXTAUTH_SECURE_TOKEN } from "@/utils/constants";
 
 
 let sessionCache: { session: BagistoSession | null; timestamp: number } | null =
@@ -106,7 +108,16 @@ function createApolloClient() {
     };
   });
 
-  const link = from([authLink, httpLink]);
+  // Sin backend Bagisto configurado, el storefront opera en modo degradado:
+  // las queries devuelven data vacía en lugar de fallar por URL inválida.
+  const emptyLink = new ApolloLink(
+    () =>
+      new Observable((observer) => {
+        observer.next({ data: {} });
+        observer.complete();
+      }),
+  );
+  const link = ssrMode && !BAGISTO_CONFIGURED ? emptyLink : from([authLink, httpLink]);
 
   return new ApolloClient({
     ssrMode,
