@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone } from "lucide-react";
+import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone, Navigation } from "lucide-react";
 import { fmtMXN } from "@/lib/format";
+import MarketMap from "@/components/puestito/marketplace/MarketMap";
 
 export const dynamic = "force-dynamic";
 
@@ -81,12 +82,8 @@ export default async function MercadoDetailPage({
   const today = hoursToday(market.hours);
   const week = hoursWeek(market.hours);
   const coords = await resolveCoords(market);
-  const delta = 0.006;
-  const osmEmbed = coords
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - delta}%2C${coords.lat - delta}%2C${coords.lng + delta}%2C${coords.lat + delta}&layer=mapnik&marker=${coords.lat}%2C${coords.lng}`
-    : null;
-  const osmLink = coords
-    ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}#map=17/${coords.lat}/${coords.lng}`
+  const directionsUrl = coords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`
     : null;
 
   return (
@@ -110,8 +107,8 @@ export default async function MercadoDetailPage({
             <div>
               <p className="font-semibold text-[#202923]">Ubicación</p>
               <p className="text-stone-500">{market.address ?? "Por confirmar"}</p>
-              {osmLink && (
-                <a href={osmLink} target="_blank" rel="noreferrer" className="text-[#159B67] font-medium text-xs hover:underline">
+              {directionsUrl && (
+                <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-[#159B67] font-medium text-xs hover:underline">
                   Cómo llegar →
                 </a>
               )}
@@ -235,24 +232,34 @@ export default async function MercadoDetailPage({
         </div>
       )}
 
-      {/* Mapa OpenStreetMap */}
-      {osmEmbed && (
+      {/* Mapa interactivo (Leaflet + OpenStreetMap) */}
+      {coords && (
         <div className="mt-10">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-bold text-[#202923]">Ubicación en el mapa</h2>
-            <a href={osmLink ?? "#"} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#159B67] hover:underline">
-              Abrir en OpenStreetMap ↗
+            <a
+              href={directionsUrl ?? "#"}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#159B67] hover:underline"
+            >
+              <Navigation size={12} /> Cómo llegar
             </a>
           </div>
-          <div className="rounded-2xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
-            <iframe
-              title={`Mapa de ${market.name} (OpenStreetMap)`}
-              src={osmEmbed}
-              className="w-full h-80 border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
+          <div className="rounded-3xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
+            <div className="h-[380px] sm:h-[440px] relative">
+              <MarketMap
+                lat={coords.lat}
+                lng={coords.lng}
+                title={market.name}
+                subtitle={market.address ?? undefined}
+                directionsUrl={directionsUrl}
+              />
+              <div className="absolute bottom-3 left-3 z-[500] rounded-full bg-white/95 backdrop-blur px-3.5 py-1.5 text-[11px] font-semibold text-[#202923] shadow-md border border-[#e7ded0] pointer-events-none">
+                <MapPin size={11} className="inline -mt-0.5 mr-1 text-[#159B67]" />
+                {market.name}
+              </div>
+            </div>
           </div>
         </div>
       )}

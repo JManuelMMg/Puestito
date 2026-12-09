@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, MapPin } from "lucide-react";
 import StallCatalog, { type CatalogProduct } from "@/components/puestito/marketplace/StallCatalog";
+import MarketMap from "@/components/puestito/marketplace/MarketMap";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +99,7 @@ export default async function StallPage({
         products={products}
       />
 
-      {/* Mapa del puesto (OpenStreetMap) */}
+      {/* Mapa del puesto (Leaflet + OpenStreetMap) */}
       {stall.location?.latitude != null && stall.location?.longitude != null && (
         <div className="mt-10">
           <h2 className="text-lg font-bold text-[#202923] mb-3">
@@ -106,19 +107,20 @@ export default async function StallPage({
             {stall.location.name ? ` — ${stall.location.name}` : ""}
           </h2>
           {(() => {
-            const lat = Number(stall.location.latitude);
-            const lng = Number(stall.location.longitude);
-            const d = 0.004;
+            const lat = Number(stall.location!.latitude);
+            const lng = Number(stall.location!.longitude);
             return (
-              <div className="rounded-2xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
-                <iframe
-                  title={`Mapa del puesto ${stall.number} (OpenStreetMap)`}
-                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - d}%2C${lat - d}%2C${lng + d}%2C${lat + d}&layer=mapnik&marker=${lat}%2C${lng}`}
-                  className="w-full h-72 border-0"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
+              <div className="rounded-3xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
+                <div className="h-[320px] sm:h-[400px]">
+                  <MarketMap
+                    lat={lat}
+                    lng={lng}
+                    title={`Puesto ${stall.number} — ${stall.name}`}
+                    subtitle={stall.market.address ?? undefined}
+                    zoom={18}
+                    directionsUrl={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+                  />
+                </div>
               </div>
             );
           })()}
