@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { MapPin, Clock, Store, ArrowRight } from "lucide-react";
-import { fmtMXN } from "@/components/puestito/ui";
+import { fmtMXN } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
