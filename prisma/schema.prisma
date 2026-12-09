@@ -254,6 +254,7 @@ model Market {
   locations   MarketLocation[]
   stalls      Stall[]
   sales       Sale[]
+  orders      MarketplaceOrder[]
   invitations Invitation[]
 
   @@index([organizationId])
@@ -323,6 +324,7 @@ model Stall {
   merchant      Merchant?
   products      Product[]
   sales         Sale[]
+  orders        MarketplaceOrder[]
   cashRegisters CashRegister[]
   invitations   Invitation[]
   payments      Payment[]
@@ -401,6 +403,7 @@ model Product {
   variants   ProductVariant[]
   inventory  Inventory?
   saleItems  SaleItem[]
+  orderItems MarketplaceOrderItem[]
 
   @@index([stallId])
   @@index([categoryId])
@@ -767,4 +770,53 @@ model IdempotencyKey {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+// ─── MARKETPLACE ORDERS (pedidos anticipados, separados de ventas POS) ───
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  READY
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+model MarketplaceOrder {
+  id            String      @id @default(cuid())
+  number        String      // folio legible P-000001
+  marketId      String
+  market        Market      @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  stallId       String
+  stall         Stall       @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  status        OrderStatus @default(PENDING)
+  customerName  String?
+  customerPhone String?
+  notes         String?
+  subtotal      Decimal     @db.Decimal(12, 2)
+  total         Decimal     @db.Decimal(12, 2)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  items MarketplaceOrderItem[]
+
+  @@unique([stallId, number])
+  @@index([marketId, createdAt])
+  @@index([stallId, status])
+}
+
+model MarketplaceOrderItem {
+  id        String           @id @default(cuid())
+  orderId   String
+  order     MarketplaceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product?         @relation(fields: [productId], references: [id])
+  name      String           // snapshot
+  quantity  Decimal          @db.Decimal(12, 3)
+  unitPrice Decimal          @db.Decimal(12, 2)
+  total     Decimal          @db.Decimal(12, 2)
+  notes     String?
+
+  @@index([orderId])
 }

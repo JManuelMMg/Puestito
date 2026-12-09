@@ -43,6 +43,20 @@ apropiado (400 validación, 401 sin sesión, 403 sin permiso, 404, 409 conflicto
 | POST | `/api/v1/codi/qr` | Generar QR CoDi (dinámico por venta u abierto por puesto) |
 | GET | `/api/v1/codi/status` | Estado de un QR/venta (polling del POS) |
 
+## Pedidos de marketplace
+
+Pedidos anticipados de clientes (recoger en el puesto). Separados de las ventas POS;
+el pago se realiza en el mercado al recoger — no hay cobro en línea.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/v1/orders` | Crear pedido (público). Body: `{ stallId, items: [{productId, quantity}], customerName?, customerPhone?, notes? }`. Valida puesto activo, productos activos y stock disponible; los precios se calculan en servidor. |
+| GET | `/api/v1/orders` | Listar pedidos visibles para el principal (`?stallId=`, `?marketId=`, `?status=`). |
+| GET | `/api/v1/orders/[id]` | Detalle del pedido. |
+| PATCH | `/api/v1/orders/[id]` | Cambiar estado: `PENDING → CONFIRMED/REJECTED`, `CONFIRMED → READY/CANCELLED`, `READY → COMPLETED/CANCELLED`. Requiere `order:write` y scope del puesto/mercado. |
+
+Estados: `PENDING → CONFIRMED → READY → COMPLETED` (o `REJECTED`/`CANCELLED`).
+
 ## Caja
 
 | Método | Ruta | Descripción |

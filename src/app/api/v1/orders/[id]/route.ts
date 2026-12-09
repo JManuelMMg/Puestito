@@ -1,0 +1,81 @@
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { ok, fail, parseBody, requirePermission, getPrincipal } from "@/lib/api";
+import { OrderStatus } from "@prisma/client";
+
+const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["CONFIRMED", "REJECTED", "CANCELLED"],
+  CONFIRMED: ["READY", "CANCELLED"],
+  READY: ["COMPLETED", "CANCELLED"],
+  COMPLETED: [],
+  CANCELLED: [],
+  REJECTED: [],
+};
+
+const patchSchema = z.object({
+  status: z.enum(["CONFIRMED", "READY", "COMPLETED", "CANCELLED", "REJECTED"]),
+});
+
+/** PATCH /api/v1/orders/[id] — cambio de estado del pedido (comerciante/admin). */
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requirePermission("order:write");
+  if ("response" in auth) return auth.response;
+  const { principal } = auth;
+
+  const { id } = await params;
+  const { data, error } = await parseBody(req, patchSchema);
+  if (error) return error;
+
+  const order = await prisma.marketplaceOrder.findUnique({ where: { id } });
+  if (!order) return fail("Pedido no encontrado", 404);
+
+  const isAdmin = principal.roles.some((r) =>
+    ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR"].includes(r),
+  );
+  const inScope =
+    isAdmin ||
+    principal.stallIds.includes(order.stallId) ||
+    principal.marketIds.includes(order.marketId);
+  if (!inScope) return fail("Sin acceso a este pedido", 403);
+
+  const next = data.status as OrderStatus;
+  if (!TRANSITIONS[order.status].includes(next)) {
+    return fail(`No se puede pasar de ${order.status} a ${next}`, 422);
+  }
+
+  const updated = await prisma.marketplaceOrder.update({
+    where: { id },
+    data: { status: next },
+    include: { items: true, stall: { select: { number: true, name: true } } },
+  });
+
+  return ok(updated);
+}
+
+/** GET /api/v1/orders/[id] — detalle del pedido. */
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const principal = await getPrincipal();
+  if (!principal) return fail("No autenticado", 401);
+
+  const { id } = await params;
+  const order = await prisma.marketplaceOrder.findUnique({
+    where: { id },
+    include: {
+      items: true,
+      stall: { select: { id: true, number: true, name: true, marketId: true } },
+      market: { select: { id: true, name: true } },
+    },
+  });
+  if (!order) return fail("Pedido no encontrado", 404);
+
+  const isAdmin = principal.roles.some((r) =>
+    ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"].includes(r),
+  );
+  const inScope =
+    isAdmin ||
+    principal.stallIds.includes(order.stallId) ||
+    principal.marketIds.includes(order.marketId);
+  if (!inScope) return fail("Sin acceso a este pedido", 403);
+
+  return ok(order);
+}
