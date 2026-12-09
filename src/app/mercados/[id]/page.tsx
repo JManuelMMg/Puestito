@@ -11,6 +11,16 @@ export const dynamic = "force-dynamic";
 const DAY_NAMES = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const DAY_FULL = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
+// Pasteles rotativos para las bandas de categoría de cada puesto
+const PASTELS = [
+  "bg-[#E8F5EE] text-[#105C3B]",
+  "bg-[#FDF3DC] text-[#8a5a00]",
+  "bg-[#EAF1FB] text-[#1d4ed8]",
+  "bg-[#FCE8EC] text-[#b4233c]",
+  "bg-[#EFE9FB] text-[#5b3fb8]",
+  "bg-[#E5F4F1] text-[#0f6b5c]",
+];
+
 function hoursToday(hours: unknown): string | null {
   if (!hours || typeof hours !== "object") return null;
   const day = DAY_NAMES[new Date().getDay()];
@@ -239,22 +249,36 @@ export default async function MercadoDetailPage({
           Este mercado aún no tiene puestos publicados.
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {market.stalls.map((s) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {market.stalls.map((s, idx) => {
+            const pastel = PASTELS[(market.categories.findIndex((c) => c.id === s.categoryId) + idx) % PASTELS.length];
+            const [pastelBg, pastelText] = pastel.split(" ");
+            return (
             <Link
               key={s.id}
               href={`/mercados/${market.id}/puestos/${s.id}`}
-              className="group bg-white rounded-2xl border border-[#E4E9E6] p-4 shadow-sm hover:shadow-md hover:border-[#168653]/40 transition flex flex-col"
+              className="group bg-white rounded-3xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#168653]/30 transition-all duration-200 flex flex-col"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#168653]/10 text-[#168653] font-bold text-lg">
-                    {s.number}
+              {/* Banda de categoría — zona "imagen" de la card */}
+              <div className={`h-28 ${pastelBg} relative flex items-end p-4`}>
+                <span className={`grid h-14 w-14 place-items-center rounded-2xl bg-white/80 backdrop-blur ${pastelText} font-extrabold text-2xl shadow-sm`}>
+                  {s.number}
+                </span>
+                <span className="absolute top-3 right-3 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-bold text-[#17221C]">
+                  {s.category?.name ?? "Varios"}
+                </span>
+                {s.promotion && (
+                  <span className="absolute bottom-3 left-3 rounded-full bg-[#F2B544] text-[#17221C] text-[10px] font-extrabold px-2.5 py-1 shadow-sm">
+                    {s.promotion}
                   </span>
+                )}
+              </div>
+              <div className="p-4 flex flex-col flex-1">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-bold text-[#17221C] truncate group-hover:text-[#168653] transition">{s.name}</p>
                     <p className="text-xs text-stone-400 truncate">
-                      {s.category?.name ?? "Varios"} · {s.merchant?.user?.name ?? "Comerciante"}
+                      {s.merchant?.user?.name ?? "Comerciante"}
                     </p>
                     {(() => {
                       const r = ratingOf(s.id);
@@ -264,12 +288,6 @@ export default async function MercadoDetailPage({
                     })()}
                   </div>
                 </div>
-                {s.promotion && (
-                  <p className="mt-2 rounded-lg bg-[#F2B544]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#8a5a00]">
-                    {s.promotion}
-                  </p>
-                )}
-              </div>
               {s.products.length > 0 ? (
                 <div className="mt-3 space-y-1">
                   {s.products.map((p) => (
@@ -299,8 +317,10 @@ export default async function MercadoDetailPage({
                   Ver puesto <ArrowRight size={12} />
                 </span>
               </div>
+              </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -112,34 +112,68 @@ export default async function MercadosPage({
     return r && r.count > 0 ? { avg: Math.round((r.sum / r.count) * 10) / 10, count: r.count } : { avg: null, count: 0 };
   };
 
+  // Colores pastel rotativos para los mosaicos de categorías
+  const PASTELS = [
+    "bg-[#E8F5EE] text-[#105C3B]",
+    "bg-[#FDF3DC] text-[#8a5a00]",
+    "bg-[#EAF1FB] text-[#1d4ed8]",
+    "bg-[#FCE8EC] text-[#b4233c]",
+    "bg-[#EFE9FB] text-[#5b3fb8]",
+    "bg-[#E5F4F1] text-[#0f6b5c]",
+  ];
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Hero estilo storefront */}
-      <section className="mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#17221C]">
-          ¿Qué se te antoja hoy?
-        </h1>
-        <p className="mt-2 text-[#68756D]">
-          Compra directo en los mercados populares: compara precios, ubica tu puesto y recoge en el mercado.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Link
-            href="/mercados/buscar"
-            className="inline-flex items-center gap-2 rounded-full bg-[#168653] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#105C3B] transition"
-          >
-            <Search size={16} /> Buscar productos
-          </Link>
-          {categoryNames.slice(0, 8).map((c) => (
+      {/* Banner promocional */}
+      <section className="relative overflow-hidden rounded-[28px] bg-[#105C3B] text-white mb-10">
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#168653]/60" />
+        <div className="absolute right-24 -bottom-20 h-56 w-56 rounded-full bg-[#F2B544]/25" />
+        <div className="absolute right-64 top-10 h-24 w-24 rounded-full bg-white/10" />
+        <div className="relative z-10 px-7 py-10 sm:px-12 sm:py-14 max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#F2B544] mb-3">
+            Mercado en tu bolsillo
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.05]">
+            El poder de tu mercado, en la palma de tu mano.
+          </h1>
+          <p className="mt-4 text-white/80 text-sm sm:text-base leading-relaxed max-w-md">
+            Compara precios entre puestos, ubica tu producto en el mapa y recoge
+            directamente en el mercado. Sin intermediarios.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
             <Link
-              key={c.name}
-              href={`/mercados/buscar?q=${encodeURIComponent(c.name)}`}
-              className="rounded-full border border-[#E4E9E6] bg-white px-3.5 py-2 text-xs font-semibold text-[#68756D] hover:border-[#168653]/50 hover:text-[#168653] transition"
+              href="/mercados/buscar"
+              className="inline-flex items-center gap-2 rounded-full bg-[#F2B544] px-6 py-3 text-sm font-extrabold text-[#17221C] hover:brightness-95 transition"
             >
-              {c.name}
+              <Search size={17} /> Buscar productos
             </Link>
-          ))}
+            <a
+              href="#mercados"
+              className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-bold text-white hover:bg-white/10 transition"
+            >
+              Explorar mercados
+            </a>
+          </div>
         </div>
       </section>
+
+      {/* Categorías en mosaico */}
+      {categoryNames.length > 0 && (
+        <section className="mb-10">
+          <h2 className="text-lg font-bold text-[#17221C] mb-4">Explora por categoría</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {categoryNames.slice(0, 12).map((c, i) => (
+              <Link
+                key={c.name}
+                href={`/mercados/buscar?q=${encodeURIComponent(c.name)}`}
+                className={`rounded-2xl px-4 py-5 text-center text-sm font-bold transition hover:-translate-y-0.5 hover:shadow-md ${PASTELS[i % PASTELS.length]}`}
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {query && (
         <p className="text-sm text-stone-500 mb-4">
@@ -158,6 +192,11 @@ export default async function MercadosPage({
           </p>
         </div>
       ) : (
+        <>
+          <h2 id="mercados" className="text-lg font-bold text-[#17221C] mb-4 scroll-mt-24">
+            Mercados populares
+            <span className="ml-2 text-sm font-normal text-stone-400">({markets.length})</span>
+          </h2>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {markets.map((m) => {
             const hours = todayHours(m.hours);
@@ -166,9 +205,9 @@ export default async function MercadosPage({
               <Link
                 key={m.id}
                 href={`/mercados/${m.id}`}
-                className="group bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-md hover:border-[#168653]/40 transition-[box-shadow,border-color] duration-200 flex flex-col"
+                className="group bg-white rounded-3xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#168653]/30 transition-all duration-200 flex flex-col"
               >
-                <div className="h-36 bg-[#E8F5EE] relative">
+                <div className="h-44 bg-[#E8F5EE] relative">
                   {m.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
@@ -221,6 +260,7 @@ export default async function MercadosPage({
             );
           })}
         </div>
+        </>
       )}
     </div>
   );

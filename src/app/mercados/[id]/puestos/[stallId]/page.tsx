@@ -94,38 +94,47 @@ export default async function StallPage({
         <span className="text-stone-600 font-medium">Puesto {stall.number}</span>
       </nav>
 
-      {/* Header del puesto */}
-      <div className="bg-white rounded-2xl border border-[#E4E9E6] p-5 mb-6 flex items-center gap-4">
-        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#168653] text-white font-bold text-2xl">
-          {stall.number}
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-[#17221C] truncate">{stall.name}</h1>
-          <p className="text-sm text-stone-500 truncate">
-            {stall.category?.name ?? "Varios"} · {stall.merchant?.user?.name ?? "Comerciante"}
-          </p>
-          {stall.market.address && (
-            <p className="text-xs text-stone-400 flex items-center gap-1 mt-1">
-              <MapPin size={12} /> {stall.market.address}
-            </p>
+      {/* Header del puesto — banda de categoría + card */}
+      <div className="bg-white rounded-3xl border border-[#E4E9E6] overflow-hidden shadow-sm mb-6">
+        <div className="h-28 bg-[#E8F5EE] relative flex items-end p-5">
+          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white/80 backdrop-blur text-[#105C3B] font-extrabold text-3xl shadow-sm">
+            {stall.number}
+          </span>
+          {stall.category?.name && (
+            <span className="absolute top-4 right-4 rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-[#17221C]">
+              {stall.category.name}
+            </span>
           )}
-          <div className="mt-1.5">
-            <RatingStars value={ratingAvg} count={ratingAgg._count._all} size={14} />
-          </div>
         </div>
-        {mapLat != null && mapLng != null && (
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${mapLat},${mapLng}`}
-            target="_blank"
-            rel="noreferrer"
-            className="ml-auto hidden sm:inline-flex items-center gap-1 rounded-full border border-[#E4E9E6] px-3 py-1.5 text-xs font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
-          >
-            <Navigation size={13} /> Cómo llegar
-          </a>
-        )}
-        <span className="hidden sm:inline-flex rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1">
-          Recoge en el puesto
-        </span>
+        <div className="p-5 flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-extrabold text-[#17221C] truncate">{stall.name}</h1>
+            <p className="text-sm text-stone-500 truncate">
+              {stall.merchant?.user?.name ?? "Comerciante"}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <RatingStars value={ratingAvg} count={ratingAgg._count._all} size={14} />
+              {stall.market.address && (
+                <span className="text-xs text-stone-400 inline-flex items-center gap-1">
+                  <MapPin size={12} /> {stall.market.address}
+                </span>
+              )}
+            </div>
+          </div>
+          {mapLat != null && mapLng != null && (
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${mapLat},${mapLng}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] px-4 py-2.5 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
+            >
+              <Navigation size={14} /> Cómo llegar
+            </a>
+          )}
+          <span className="inline-flex rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2">
+            Recoge en el puesto
+          </span>
+        </div>
       </div>
 
       {stall.promotion && (

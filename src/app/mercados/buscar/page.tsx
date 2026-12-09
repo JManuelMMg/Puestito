@@ -20,12 +20,12 @@ export default async function BuscarPage({
       </nav>
 
       <div className="flex items-center gap-3 mb-6">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#168653]/10 text-[#168653]">
-          <Search size={20} />
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#168653] text-white shadow-sm">
+          <Search size={22} />
         </span>
         <div>
-          <h1 className="text-2xl font-bold text-[#17221C]">¿Qué necesitas hoy?</h1>
-          <p className="text-sm text-stone-500">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#17221C]">¿Qué necesitas hoy?</h1>
+          <p className="text-sm text-[#68756D]">
             Compara precios entre puestos y encuentra cómo llegar a cada uno.
           </p>
         </div>
