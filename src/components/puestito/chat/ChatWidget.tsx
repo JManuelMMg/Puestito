@@ -179,7 +179,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
           <div className="flex items-center gap-3 bg-[#105C3B] px-4 py-3 text-white">
             <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/40 bg-[#F7DCCB]">
               <Image
-                src="/image/canelito-cutout.png"
+                src="/image/canelito-reference-cutout.png"
                 alt="Canelito"
                 width={36}
                 height={36}
