@@ -106,15 +106,11 @@ export default function MerchantDashboard() {
         <>
           {/* Hero: vendido hoy */}
           <Card className="relative overflow-hidden bg-[#105C3B] border-transparent text-white">
-            <div
-              className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[#168653]/40 blur-2xl"
-              aria-hidden="true"
-            />
             <div className="relative p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[13px] font-medium text-white/70">Vendido hoy</p>
-                  <p className="text-4xl sm:text-5xl font-extrabold tracking-tight tnum mt-1">
+                  <p className="text-4xl sm:text-5xl font-bold tracking-tight tnum mt-1">
                     {fmtMXN(today.total)}
                   </p>
                   <p className="text-xs text-white/60 mt-2 flex items-center gap-1.5">
@@ -141,7 +137,7 @@ export default function MerchantDashboard() {
                 ].map((m) => (
                   <div key={m.label} className="rounded-xl bg-white/10 px-2 py-2.5">
                     <p className="text-sm font-bold tnum">{m.label === "Operaciones" ? m.value : fmtMXN(m.value)}</p>
-                    <p className="text-[10px] font-medium text-white/60 uppercase tracking-wide">{m.label}</p>
+                    <p className="text-[11px] font-medium text-white/60">{m.label}</p>
                   </div>
                 ))}
               </div>
@@ -152,14 +148,14 @@ export default function MerchantDashboard() {
           <div>
             <Link
               href="/puesto/cobrar"
-              className="puestito-touch puestito-focus group flex items-center justify-between rounded-2xl bg-[#168653] px-5 py-4 text-white shadow-[0_6px_20px_rgba(22,134,83,0.35)] transition-[transform,background-color] duration-150 hover:bg-[#105C3B] active:scale-[0.98]"
+              className="puestito-touch puestito-focus group flex items-center justify-between rounded-2xl bg-[#168653] px-5 py-4 text-white transition-[background-color,transform] duration-150 hover:bg-[#0D4A30] active:scale-[0.98]"
             >
               <span className="flex items-center gap-3">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15">
                   <ShoppingCart size={22} />
                 </span>
                 <span>
-                  <span className="block text-lg font-extrabold tracking-tight">Cobrar</span>
+                  <span className="block text-lg font-bold tracking-tight">Cobrar</span>
                   <span className="block text-xs text-white/75">Nueva venta · catálogo o monto rápido</span>
                 </span>
               </span>

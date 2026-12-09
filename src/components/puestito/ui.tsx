@@ -32,8 +32,8 @@ export function Btn({
   type?: "button" | "submit";
 }) {
   const styles = {
-    primary: "bg-[#168653] text-white hover:bg-[#105C3B] shadow-[0_2px_8px_rgba(22,134,83,0.25)]",
-    accent: "bg-[#F2B544] text-[#17221C] hover:brightness-95 shadow-[0_2px_8px_rgba(242,181,68,0.3)]",
+    primary: "bg-[#168653] text-white hover:bg-[#105C3B]",
+    accent: "bg-[#F2B544] text-[#17221C] hover:brightness-95",
     ghost: "bg-transparent text-[#17221C] border border-[#E4E9E6] hover:bg-[#E8F5EE] hover:border-[#168653]/40",
     danger: "bg-[#D94B4B] text-white hover:bg-[#B93A3A]",
   }[variant];

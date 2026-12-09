@@ -70,11 +70,11 @@ export default async function StallPage({
 
       {/* Header del puesto */}
       <div className="bg-white rounded-2xl border border-[#E4E9E6] p-5 mb-6 flex items-center gap-4">
-        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#168653] text-white font-extrabold text-2xl">
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#168653] text-white font-bold text-2xl">
           {stall.number}
         </span>
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold text-[#17221C] truncate">{stall.name}</h1>
+          <h1 className="text-xl font-bold text-[#17221C] truncate">{stall.name}</h1>
           <p className="text-sm text-stone-500 truncate">
             {stall.category?.name ?? "Varios"} · {stall.merchant?.user?.name ?? "Comerciante"}
           </p>

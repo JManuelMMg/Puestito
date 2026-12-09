@@ -41,7 +41,7 @@ function Logo({ size = "md" }: { size?: "md" | "sm" }) {
   return (
     <span
       className={clsx(
-        "grid place-items-center rounded-xl bg-[#168653] text-white font-extrabold tracking-tight shadow-[0_2px_8px_rgba(22,134,83,0.3)]",
+        "grid place-items-center rounded-xl bg-[#168653] text-white font-bold tracking-tight",
         size === "md" ? "h-9 w-9 text-base" : "h-8 w-8 text-sm",
       )}
       aria-hidden="true"
@@ -138,7 +138,7 @@ export function StaffShell({
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-[#E4E9E6] bg-white z-40">
         <Link href={home} className="flex items-center gap-2.5 px-5 h-16 border-b border-[#EDF1EE]">
           <Logo />
-          <span className="font-extrabold text-[17px] tracking-tight text-[#17221C]">
+          <span className="font-bold text-[17px] tracking-tight text-[#17221C]">
             Puestito
           </span>
         </Link>
@@ -153,7 +153,7 @@ export function StaffShell({
 
       {/* Topbar mobile */}
       <header className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b border-[#E4E9E6] bg-white/90 backdrop-blur-md px-4 h-14">
-        <Link href={home} className="flex items-center gap-2 font-extrabold tracking-tight">
+        <Link href={home} className="flex items-center gap-2 font-bold tracking-tight">
           <Logo size="sm" />
           Puestito
         </Link>
@@ -176,7 +176,7 @@ export function StaffShell({
           />
           <div className="absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-white p-4 shadow-2xl overscroll-contain animate-[slideInLeft_.25s_cubic-bezier(0.16,1,0.3,1)]" role="dialog" aria-modal="true" aria-label="Menú">
             <div className="flex items-center justify-between mb-4 px-1">
-              <span className="flex items-center gap-2 font-extrabold tracking-tight">
+              <span className="flex items-center gap-2 font-bold tracking-tight">
                 <Logo size="sm" /> Puestito
               </span>
               <button
@@ -212,7 +212,7 @@ export function StaffShell({
                     href="/puesto/cobrar"
                     aria-label="Cobrar"
                     className={clsx(
-                      "puestito-touch puestito-focus grid h-14 w-14 place-items-center rounded-2xl text-white shadow-[0_6px_20px_rgba(22,134,83,0.4)] transition-[transform,background-color] duration-150 active:scale-95",
+                      "puestito-touch puestito-focus grid h-14 w-14 place-items-center rounded-2xl text-white shadow-[0_8px_20px_rgba(23,34,28,0.28)] transition-[transform,background-color] duration-150 active:scale-95",
                       active ? "bg-[#105C3B]" : "bg-[#168653]",
                     )}
                   >

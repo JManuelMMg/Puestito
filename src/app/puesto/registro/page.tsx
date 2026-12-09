@@ -32,7 +32,7 @@ export default function PuestitoRegisterPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F9F7] px-4">
         <Card className="w-full max-w-sm p-8 text-center">
-          <h1 className="text-xl font-bold mb-2">¡Cuenta creada!</h1>
+          <h1 className="text-xl font-bold mb-2">Cuenta creada</h1>
           <p className="text-sm text-stone-500 mb-6">
             Tu cuenta está lista. Un administrador de mercado deberá asignarte a un puesto.
           </p>

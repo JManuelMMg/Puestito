@@ -103,7 +103,7 @@ export default function AjustesPage() {
           </p>
         ) : tg.linked ? (
           <div className="space-y-2">
-            <p className="text-sm text-emerald-700 font-medium">✅ Telegram vinculado</p>
+            <p className="text-sm text-emerald-700 font-medium">Telegram vinculado</p>
             <p className="text-xs text-stone-400">
               Recibirás avisos de pagos y podrás consultar /ventas, /caja, /inventario, /ganancias, /reporte y más desde Telegram.
             </p>

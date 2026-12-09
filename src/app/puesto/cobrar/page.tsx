@@ -97,7 +97,7 @@ export default function CobrarPage() {
 
   function receiptText(r: Receipt): string {
     const lines = [
-      `🧾 *COMPROBANTE — Puestito*`,
+      `Puestito — comprobante`,
       `${r.stallLabel} · ${new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}`,
       `Folio: ${r.number}`,
       "",
@@ -202,8 +202,8 @@ export default function CobrarPage() {
                 <Clock3 size={26} className="text-[#F2B544]" />
               </div>
               <div>
-                <p className="text-xs font-bold text-[#68756D] uppercase tracking-widest">Esperando pago</p>
-                <p className="font-extrabold text-2xl text-[#17221C] tnum mt-1">{fmtMXN(qr.amount)}</p>
+                <p className="text-xs font-semibold text-[#68756D]">Esperando pago</p>
+                <p className="font-bold text-2xl text-[#17221C] tnum mt-1">{fmtMXN(qr.amount)}</p>
               </div>
               {qr.qrString ? (
                 <div className="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border border-[#E4E9E6] shadow-sm">
@@ -221,15 +221,14 @@ export default function CobrarPage() {
             </div>
           ) : (
             <div className="relative bg-[#105C3B] text-white p-6 sm:p-8 text-center">
-              <div className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#168653]/50 blur-2xl" aria-hidden="true" />
               <div className="relative">
                 <div className="mx-auto w-16 h-16 rounded-full bg-white/15 grid place-items-center backdrop-blur animate-[popIn_.35s_cubic-bezier(0.16,1,0.3,1)]">
                   <CheckCircle2 size={34} className="text-[#F2B544]" />
                 </div>
-                <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-white/70">
+                <p className="mt-4 text-sm font-semibold text-white/70">
                   {result.status === "PAID" ? "Pago recibido" : "Venta registrada"}
                 </p>
-                <p className="text-5xl font-extrabold tracking-tight tnum mt-2">{fmtMXN(result.total)}</p>
+                <p className="text-5xl font-bold tracking-tight tnum mt-2">{fmtMXN(result.total)}</p>
                 <p className="text-sm text-white/70 mt-1">{result.number} · {stallLabel}</p>
               </div>
             </div>
@@ -238,7 +237,7 @@ export default function CobrarPage() {
           <div className="p-5 space-y-4">
           {receipt && (
             <div className="rounded-xl border border-[#E4E9E6] bg-[#F7F9F7] p-4 text-left">
-              <p className="text-xs font-bold text-stone-500 uppercase tracking-wide mb-2">Comprobante</p>
+              <p className="text-xs font-semibold text-[#68756D] mb-2">Comprobante</p>
               <ul className="text-sm space-y-1">
                 {receipt.items.map((i, idx) => (
                   <li key={idx} className="flex justify-between text-stone-600">
@@ -283,7 +282,7 @@ export default function CobrarPage() {
           <div className="md:col-span-3 space-y-3">
             {/* Venta rápida: importes frecuentes / libre */}
             <Card className="p-3">
-              <p className="text-xs font-bold text-stone-500 uppercase tracking-wide mb-2 flex items-center gap-1">
+              <p className="text-xs font-semibold text-[#68756D] mb-2 flex items-center gap-1">
                 <Zap size={13} className="text-[#F2B544]" /> Venta rápida
               </p>
               <div className="flex flex-wrap gap-2">
@@ -403,7 +402,7 @@ export default function CobrarPage() {
                     key={m}
                     onClick={() => setMethod(m)}
                     aria-pressed={method === m}
-                    className={`puestito-touch flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold border transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${method === m ? "bg-[#168653] text-white border-[#168653] shadow-[0_2px_8px_rgba(22,134,83,0.3)]" : "border-[#E4E9E6] text-[#68756D] hover:border-[#168653]/50 hover:text-[#17221C]"}`}
+                    className={`puestito-touch flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold border transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${method === m ? "bg-[#168653] text-white border-[#168653]" : "border-[#E4E9E6] text-[#68756D] hover:border-[#168653]/50 hover:text-[#17221C]"}`}
                   >
                     {icon}{label}
                   </button>

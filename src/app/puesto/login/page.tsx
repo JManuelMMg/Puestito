@@ -36,27 +36,17 @@ export default function PuestitoLoginPage() {
     <div className="min-h-screen grid lg:grid-cols-2 bg-[#F7F9F7]">
       {/* Panel de marca (desktop) */}
       <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#105C3B] p-12 text-white">
-        <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",
-            backgroundSize: "28px 28px",
-          }}
-          aria-hidden="true"
-        />
-        <div className="absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-[#168653]/50 blur-3xl" aria-hidden="true" />
-        <div className="absolute top-24 right-16 h-56 w-56 rounded-full bg-[#F2B544]/20 blur-3xl" aria-hidden="true" />
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-[#168653]" aria-hidden="true" />
 
         <Link href="/mercados" className="relative flex items-center gap-2.5 w-fit">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/15 text-white font-extrabold text-xl backdrop-blur">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white font-bold text-xl">
             P
           </span>
-          <span className="font-extrabold text-2xl tracking-tight">Puestito</span>
+          <span className="font-bold text-2xl tracking-tight">Puestito</span>
         </Link>
 
         <div className="relative max-w-md">
-          <h2 className="text-4xl font-extrabold tracking-tight leading-[1.1]">
+          <h2 className="text-4xl font-bold tracking-tight leading-[1.15]">
             El poder de tu negocio, en la palma de tu mano.
           </h2>
           <p className="mt-4 text-white/70 leading-relaxed">
@@ -86,11 +76,11 @@ export default function PuestitoLoginPage() {
       <div className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-2.5 mb-8">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#168653] text-white font-extrabold text-xl shadow-[0_4px_14px_rgba(22,134,83,0.35)]">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#168653] text-white font-bold text-xl">
               P
             </span>
             <div>
-              <p className="font-extrabold text-xl tracking-tight text-[#17221C]">Puestito</p>
+              <p className="font-bold text-xl tracking-tight text-[#17221C]">Puestito</p>
               <p className="text-xs text-[#68756D]">El poder de tu negocio, en tu mano</p>
             </div>
           </div>

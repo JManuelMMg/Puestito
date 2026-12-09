@@ -90,15 +90,15 @@ export default async function MercadoDetailPage({
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Header del mercado */}
       <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm mb-8">
-        <div className="h-44 sm:h-56 bg-gradient-to-br from-[#168653] via-[#1E9E6A] to-[#F2B544] relative">
+        <div className="h-44 sm:h-56 bg-[#105C3B] relative">
           {market.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={market.imageUrl} alt={market.name} className="h-full w-full object-cover" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
           <div className="absolute bottom-4 left-5 right-5 text-white">
-            <p className="text-xs font-medium text-white/80 uppercase tracking-wide">{market.organization.name}</p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold">{market.name}</h1>
+            <p className="text-xs font-medium text-white/80">{market.organization.name}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold">{market.name}</h1>
           </div>
         </div>
         <div className="p-5 grid gap-4 sm:grid-cols-3">
@@ -200,7 +200,7 @@ export default async function MercadoDetailPage({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#168653]/10 text-[#168653] font-extrabold text-lg">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#168653]/10 text-[#168653] font-bold text-lg">
                     {s.number}
                   </span>
                   <div className="min-w-0">

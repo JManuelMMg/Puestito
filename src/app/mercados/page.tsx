@@ -77,9 +77,9 @@ export default async function MercadosPage({
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Hero */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#168653] to-[#105C3B] text-white p-8 sm:p-12 mb-10 relative overflow-hidden">
+      <section className="rounded-3xl bg-[#105C3B] text-white p-8 sm:p-12 mb-10 relative overflow-hidden">
         <div className="relative z-10 max-w-xl">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
             Compra en tu mercado, como siempre.
           </h1>
           <p className="mt-3 text-white/85 leading-relaxed">
@@ -120,10 +120,9 @@ export default async function MercadosPage({
               <Link
                 key={m.id}
                 href={`/mercados/${m.id}`}
-                style={{ animationDelay: `${Math.min(markets.indexOf(m), 8) * 40}ms` }}
-                className="group bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#168653]/40 transition-[box-shadow,border-color,transform] duration-200 animate-[popIn_.35s_cubic-bezier(0.16,1,0.3,1)_both] flex flex-col"
+                className="group bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-md hover:border-[#168653]/40 transition-[box-shadow,border-color] duration-200 flex flex-col"
               >
-                <div className="h-36 bg-gradient-to-br from-[#168653]/15 via-[#F2B544]/20 to-[#F7F9F7] relative">
+                <div className="h-36 bg-[#E8F5EE] relative">
                   {m.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />

@@ -184,7 +184,7 @@ export default function StallCatalog({
                 key={p.id}
                 className="bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
               >
-                <div className="h-32 sm:h-36 bg-gradient-to-br from-[#F7F9F7] to-[#F2B544]/20 relative">
+                <div className="h-32 sm:h-36 bg-[#E8F5EE] relative">
                   {p.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
@@ -208,7 +208,7 @@ export default function StallCatalog({
                   <p className="text-sm font-semibold text-[#17221C] line-clamp-2 leading-snug">{p.name}</p>
                   <p className="text-[11px] text-stone-400 mt-0.5">por {UNIT_LABEL[p.unit] ?? p.unit.toLowerCase()}</p>
                   <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                    <p className="font-extrabold text-[#168653]">{fmtMXN(p.price)}</p>
+                    <p className="font-bold text-[#168653]">{fmtMXN(p.price)}</p>
                     <button
                       onClick={() => !out && addToCart(p)}
                       disabled={out}
@@ -233,7 +233,7 @@ export default function StallCatalog({
         >
           <ShoppingBag size={18} />
           <span className="text-sm font-semibold">{cartCount} producto{cartCount === 1 ? "" : "s"}</span>
-          <span className="rounded-full bg-[#F2B544] text-[#17221C] text-sm font-extrabold px-3 py-1">
+          <span className="rounded-full bg-[#F2B544] text-[#17221C] text-sm font-bold px-3 py-1">
             {fmtMXN(cartTotal)}
           </span>
         </button>
@@ -258,7 +258,7 @@ export default function StallCatalog({
               {orderNumber ? (
                 <div className="text-center py-10">
                   <CheckCircle2 size={56} className="mx-auto text-[#168653] mb-4" />
-                  <h3 className="text-xl font-extrabold text-[#17221C]">¡Pedido enviado!</h3>
+                  <h3 className="text-xl font-bold text-[#17221C]">Pedido enviado</h3>
                   <p className="text-sm text-stone-500 mt-1">
                     Folio <span className="font-bold text-[#168653]">{orderNumber}</span>
                   </p>
@@ -340,7 +340,7 @@ export default function StallCatalog({
                 {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-stone-500">Total estimado</span>
-                  <span className="text-lg font-extrabold text-[#17221C]">{fmtMXN(cartTotal)}</span>
+                  <span className="text-lg font-bold text-[#17221C]">{fmtMXN(cartTotal)}</span>
                 </div>
                 <button
                   onClick={submitOrder}

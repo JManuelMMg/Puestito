@@ -22,7 +22,7 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#168653] text-white">
               <Store size={20} />
             </span>
-            <span className="font-extrabold text-lg text-[#17221C] tracking-tight">
+            <span className="font-bold text-lg text-[#17221C] tracking-tight">
               Puestito<span className="text-[#168653]"> Mercados</span>
             </span>
           </Link>
