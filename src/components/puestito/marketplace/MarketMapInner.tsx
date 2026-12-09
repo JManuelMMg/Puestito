@@ -41,10 +41,14 @@ export default function MarketMapInner({
       scrollWheelZoom
       className="h-full w-full"
     >
-      {/* Tiles claros estilo Positron (CARTO + OpenStreetMap) */}
+      {/* Tiles claros estilo Positner (CARTO + OpenStreetMap); la key es pública por diseño */}
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+        url={`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png${
+          process.env.NEXT_PUBLIC_CARTO_API_KEY
+            ? `?key=${process.env.NEXT_PUBLIC_CARTO_API_KEY}`
+            : ""
+        }`}
       />
       <Marker position={center} icon={pinIcon}>
         <Popup>
