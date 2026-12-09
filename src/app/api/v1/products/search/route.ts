@@ -27,7 +27,11 @@ export async function GET(req: NextRequest) {
   const products = await prisma.product.findMany({
     where: {
       status: "ACTIVE",
-      name: { contains: q, mode: "insensitive" },
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { category: { name: { contains: q, mode: "insensitive" } } },
+      ],
       stall: {
         status: "ACTIVE",
         market: {

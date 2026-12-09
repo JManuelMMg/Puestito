@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Store, UserRound, Search } from "lucide-react";
+import { UserRound, Search, Home, Map as MapIcon } from "lucide-react";
 
 export const metadata = {
   title: { default: "Puestito Mercados", template: "%s · Puestito Mercados" },
@@ -8,7 +8,7 @@ export const metadata = {
 export default function MercadosLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F7F9F7] flex flex-col">
-      {/* Top bar estilo storefront */}
+      {/* Top bar de marca */}
       <div className="bg-[#105C3B] text-white/90 text-xs">
         <div className="max-w-6xl mx-auto px-4 py-1.5 flex items-center justify-between">
           <span>El poder de tu negocio, en la palma de tu mano</span>
@@ -16,36 +16,36 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
         </div>
       </div>
 
-      <header className="bg-white/90 backdrop-blur-md border-b border-[#E4E9E6] sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-4">
+      <header className="bg-white/95 backdrop-blur-md border-b border-[#E4E9E6] sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
           <Link href="/mercados" className="flex items-center gap-2 shrink-0">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#168653] text-white">
-              <Store size={20} />
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#168653] text-white font-extrabold text-sm">
+              P
             </span>
-            <span className="font-bold text-lg text-[#17221C] tracking-tight">
-              Puestito<span className="text-[#168653]"> Mercados</span>
+            <span className="font-bold text-lg text-[#17221C] tracking-tight hidden xs:inline sm:inline">
+              Puestito
             </span>
           </Link>
 
-          <form action="/mercados" method="get" className="flex-1 max-w-xl mx-auto">
-            <div className="relative flex-1 max-w-xl mx-auto">
-              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#68756D]" />
+          <form action="/mercados/buscar" method="get" className="flex-1 max-w-xl">
+            <div className="relative">
+              <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#68756D]" />
               <input
                 type="search"
                 name="q"
-                aria-label="Buscar mercados, puestos o productos"
-                placeholder="Busca mercados, puestos o productos…"
-                className="w-full rounded-full border border-[#E4E9E6] bg-[#F7F9F7] pl-10 pr-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:outline-none focus:ring-2 focus:ring-[#168653]/30 focus:border-[#168653] focus:bg-white transition-[background-color,border-color,box-shadow]"
+                aria-label="Buscar productos en los puestos"
+                placeholder="¿Qué se te antoja hoy? Busca productos…"
+                className="w-full rounded-full border border-[#E4E9E6] bg-[#F1F4F2] pl-11 pr-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:outline-none focus:ring-2 focus:ring-[#168653]/30 focus:border-[#168653] focus:bg-white transition-[background-color,border-color,box-shadow]"
               />
             </div>
           </form>
 
           <nav className="flex items-center gap-1 shrink-0">
             <Link
-              href="/mercados"
+              href="/mercados/buscar"
               className="hidden md:inline-flex px-3 py-2 text-sm font-medium text-[#17221C] hover:text-[#168653]"
             >
-              Explorar
+              Buscar
             </Link>
             <Link
               href="/puesto/login"
@@ -59,7 +59,29 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 pb-20 md:pb-0">{children}</main>
+
+      {/* Bottom nav móvil estilo app de compras */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#E4E9E6]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="grid grid-cols-4 h-16">
+          <Link href="/mercados" className="flex flex-col items-center justify-center gap-0.5 text-[#168653]">
+            <Home size={21} />
+            <span className="text-[10px] font-semibold">Inicio</span>
+          </Link>
+          <Link href="/mercados/buscar" className="flex flex-col items-center justify-center gap-0.5 text-[#68756D]">
+            <Search size={21} />
+            <span className="text-[10px] font-semibold">Buscar</span>
+          </Link>
+          <Link href="/mercados" className="flex flex-col items-center justify-center gap-0.5 text-[#68756D]">
+            <MapIcon size={21} />
+            <span className="text-[10px] font-semibold">Mercados</span>
+          </Link>
+          <Link href="/puesto/login" className="flex flex-col items-center justify-center gap-0.5 text-[#68756D]">
+            <UserRound size={21} />
+            <span className="text-[10px] font-semibold">Vender</span>
+          </Link>
+        </div>
+      </nav>
 
       <footer className="bg-[#105C3B] text-white/80 mt-12">
         <div className="max-w-6xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-3 text-sm">
@@ -74,6 +96,7 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
             <p className="font-semibold text-white mb-2">Compradores</p>
             <ul className="space-y-1.5">
               <li><Link href="/mercados" className="hover:text-white">Explorar mercados</Link></li>
+              <li><Link href="/mercados/buscar" className="hover:text-white">Buscar productos</Link></li>
               <li><Link href="/mercados" className="hover:text-white">Pedidos para recoger</Link></li>
             </ul>
           </div>

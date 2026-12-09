@@ -117,12 +117,12 @@ export default function ProductSearch({
               key={p.id}
               className="bg-white rounded-2xl border border-[#E4E9E6] p-4 shadow-sm flex gap-4"
             >
-              <div className="h-16 w-16 shrink-0 rounded-xl bg-[#E8F5EE] overflow-hidden grid place-items-center">
+              <div className="h-20 w-20 shrink-0 rounded-2xl bg-[#E8F5EE] overflow-hidden grid place-items-center">
                 {p.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
                 ) : (
-                  <Package size={24} className="text-[#168653]/40" />
+                  <Package size={28} className="text-[#168653]/40" />
                 )}
               </div>
 

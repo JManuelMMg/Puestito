@@ -190,22 +190,27 @@ export default function StallCatalog({
                 key={p.id}
                 className="bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
               >
-                <div className="h-32 sm:h-36 bg-[#E8F5EE] relative">
+                <div className="h-36 sm:h-40 bg-[#E8F5EE] relative">
                   {p.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 grid place-items-center">
-                      <Package size={36} className="text-[#168653]/25" />
+                      <Package size={40} className="text-[#168653]/25" />
                     </div>
                   )}
                   {out && (
-                    <span className="absolute top-2 left-2 rounded-full bg-red-100 text-red-700 text-[10px] font-bold px-2 py-0.5">
+                    <span className="absolute top-2 left-2 rounded-full bg-black/60 text-white text-[10px] font-bold px-2 py-0.5">
                       Agotado
                     </span>
                   )}
+                  {!out && unitPrice(p) !== p.price && (
+                    <span className="absolute top-2 right-2 rounded-full bg-[#F2B544] text-[#17221C] text-[10px] font-extrabold px-2 py-0.5">
+                      Promo
+                    </span>
+                  )}
                   {p.available != null && !out && p.available <= 5 && (
-                    <span className="absolute top-2 left-2 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5">
+                    <span className="absolute bottom-2 left-2 rounded-full bg-white/95 text-[#8a5a00] text-[10px] font-bold px-2 py-0.5 shadow-sm">
                       Quedan {p.available}
                     </span>
                   )}
@@ -213,20 +218,20 @@ export default function StallCatalog({
                 <div className="p-3 flex flex-col flex-1">
                   <p className="text-sm font-semibold text-[#17221C] line-clamp-2 leading-snug">{p.name}</p>
                   <p className="text-[11px] text-stone-400 mt-0.5">por {UNIT_LABEL[p.unit] ?? p.unit.toLowerCase()}</p>
-                  <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                    <p className="font-bold text-[#168653]">
+                  <div className="mt-auto pt-2.5 flex items-end justify-between gap-2">
+                    <div>
                       {unitPrice(p) !== p.price && (
-                        <span className="block text-[10px] font-normal text-stone-400 line-through">{fmtMXN(p.price)}</span>
+                        <p className="text-[11px] text-stone-400 line-through">{fmtMXN(p.price)}</p>
                       )}
-                      {fmtMXN(unitPrice(p))}
-                    </p>
+                      <p className="font-extrabold text-[#17221C]">{fmtMXN(unitPrice(p))}</p>
+                    </div>
                     <button
                       onClick={() => !out && addToCart(p)}
                       disabled={out}
-                      className="grid h-8 w-8 place-items-center rounded-full bg-[#168653] text-white hover:bg-[#105C3B] disabled:opacity-40 transition"
+                      className="grid h-9 w-9 place-items-center rounded-full bg-[#168653] text-white hover:bg-[#105C3B] active:scale-90 disabled:opacity-40 transition"
                       aria-label={`Agregar ${p.name}`}
                     >
-                      <Plus size={16} />
+                      <Plus size={18} />
                     </button>
                   </div>
                 </div>
@@ -240,7 +245,7 @@ export default function StallCatalog({
       {cartCount > 0 && !orderNumber && (
         <button
           onClick={() => { setError(""); setDrawerOpen(true); }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-full bg-[#17221C] text-white pl-5 pr-2 py-2 shadow-xl hover:bg-[#105C3B] transition"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-full bg-[#168653] text-white pl-5 pr-2 py-2 shadow-xl shadow-[#168653]/30 hover:bg-[#105C3B] transition"
         >
           <ShoppingBag size={18} />
           <span className="text-sm font-semibold">{cartCount} producto{cartCount === 1 ? "" : "s"}</span>

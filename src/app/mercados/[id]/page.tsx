@@ -103,52 +103,83 @@ export default async function MercadoDetailPage({
     ? `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`
     : null;
 
+  // Calificación general del mercado (promedio ponderado de sus puestos)
+  let ratingSum = 0;
+  let ratingCount = 0;
+  for (const s of market.stalls) {
+    const r = ratingMap.get(s.id);
+    if (r && r._avg.rating != null) {
+      ratingSum += r._avg.rating * r._count._all;
+      ratingCount += r._count._all;
+    }
+  }
+  const marketRating = ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : null;
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Header del mercado */}
+      {/* Header del mercado — estilo tienda */}
       <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm mb-8">
-        <div className="h-44 sm:h-56 bg-[#105C3B] relative">
+        <div className="h-40 sm:h-48 bg-[#E8F5EE] relative">
           {market.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={market.imageUrl} alt={market.name} className="h-full w-full object-cover" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-          <div className="absolute bottom-4 left-5 right-5 text-white">
-            <p className="text-xs font-medium text-white/80">{market.organization.name}</p>
-            <h1 className="text-2xl sm:text-3xl font-bold">{market.name}</h1>
-          </div>
+          {!market.imageUrl && (
+            <div className="absolute inset-0 grid place-items-center">
+              <Store size={64} className="text-[#168653]/20" />
+            </div>
+          )}
         </div>
-        <div className="p-5 grid gap-4 sm:grid-cols-3">
-          <div className="flex items-start gap-2.5 text-sm">
-            <MapPin size={18} className="text-[#168653] shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-[#17221C]">Ubicación</p>
-              <p className="text-stone-500">{market.address ?? "Por confirmar"}</p>
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-2xl bg-[#168653] grid place-items-center text-white font-extrabold text-2xl shadow-sm">
+              {market.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-52">
+              <p className="text-xs font-medium text-stone-400">{market.organization.name}</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#17221C]">{market.name}</h1>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-stone-500">
+                <RatingStars value={marketRating} count={ratingCount} size={15} />
+                <span className="inline-flex items-center gap-1">
+                  <MapPin size={13} className="text-[#168653]" /> {market.address ?? "Por confirmar"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock size={13} className="text-[#168653]" /> Hoy {today ?? "—"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Store size={13} className="text-[#168653]" /> {market.stalls.length} puestos
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/mercados/buscar?market=${market.id}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#168653] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#105C3B] transition"
+              >
+                <Search size={15} /> Buscar productos
+              </Link>
+              <Link
+                href={`/mercados/${market.id}/mapa`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] px-4 py-2.5 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
+              >
+                <MapIcon size={15} /> Mapa y croquis
+              </Link>
               {directionsUrl && (
-                <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-[#168653] font-medium text-xs hover:underline">
-                  Cómo llegar →
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] px-4 py-2.5 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
+                >
+                  <Navigation size={15} /> Cómo llegar
                 </a>
               )}
             </div>
           </div>
-          <div className="flex items-start gap-2.5 text-sm">
-            <Clock size={18} className="text-[#168653] shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-[#17221C]">Horario de hoy</p>
-              <p className="text-stone-500">{today ?? "Consulta con la administración"}</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2.5 text-sm">
-            <Store size={18} className="text-[#168653] shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-[#17221C]">Puestos activos</p>
-              <p className="text-stone-500">{market.stalls.length} registrados en Puestito</p>
-            </div>
-          </div>
+          {market.description && (
+            <p className="mt-4 text-sm text-stone-600">{market.description}</p>
+          )}
         </div>
-        {market.description && (
-          <p className="px-5 pb-5 text-sm text-stone-600">{market.description}</p>
-        )}
       </div>
 
       {/* Horarios */}
@@ -185,22 +216,6 @@ export default async function MercadoDetailPage({
           ))}
         </div>
       )}
-
-      {/* Acciones rápidas: buscar producto y mapa de puestos */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        <Link
-          href={`/mercados/buscar?market=${market.id}`}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#168653] px-4 py-2 text-sm font-bold text-white hover:bg-[#105C3B] transition"
-        >
-          <Search size={15} /> Buscar producto
-        </Link>
-        <Link
-          href={`/mercados/${market.id}/mapa`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] bg-white px-4 py-2 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
-        >
-          <MapIcon size={15} /> Mapa y croquis de puestos
-        </Link>
-      </div>
 
       {/* Categorías comerciales */}
       {market.categories.length > 0 && (
@@ -276,10 +291,14 @@ export default async function MercadoDetailPage({
               ) : (
                 <p className="mt-3 text-xs text-stone-400">Catálogo en preparación</p>
               )}
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#168653]">
-                {s._count.products} producto{s._count.products === 1 ? "" : "s"} · Ver puesto
-                <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-              </span>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span className="text-xs text-stone-400">
+                  {s._count.products} producto{s._count.products === 1 ? "" : "s"}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#168653] px-3.5 py-1.5 text-xs font-bold text-white group-hover:bg-[#105C3B] transition">
+                  Ver puesto <ArrowRight size={12} />
+                </span>
+              </div>
             </Link>
           ))}
         </div>

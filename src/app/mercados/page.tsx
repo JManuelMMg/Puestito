@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { MapPin, Clock, Store, ArrowRight } from "lucide-react";
+import { MapPin, Clock, Store, ArrowRight, Search } from "lucide-react";
 import { fmtMXN } from "@/lib/format";
+import RatingStars from "@/components/puestito/marketplace/RatingStars";
 
 export const dynamic = "force-dynamic";
 
@@ -74,34 +75,70 @@ export default async function MercadosPage({
     take: 24,
   });
 
+  // Categorías comerciales disponibles (chips estilo storefront)
+  const categoryNames = await prisma.marketCategory.findMany({
+    select: { name: true },
+    distinct: ["name"],
+    take: 10,
+    orderBy: { name: "asc" },
+  });
+
+  // Calificación promedio por mercado (promedio de sus puestos)
+  const marketIds = markets.map((m) => m.id);
+  const allStalls = marketIds.length
+    ? await prisma.stall.findMany({
+        where: { marketId: { in: marketIds } },
+        select: { id: true, marketId: true },
+      })
+    : [];
+  const stallToMarket = new Map(allStalls.map((s) => [s.id, s.marketId]));
+  const marketRating = new Map<string, { sum: number; count: number }>();
+  if (allStalls.length) {
+    const revs = await prisma.stallReview.findMany({
+      where: { stallId: { in: allStalls.map((s) => s.id) } },
+      select: { stallId: true, rating: true },
+    });
+    for (const r of revs) {
+      const mid = stallToMarket.get(r.stallId);
+      if (!mid) continue;
+      const cur = marketRating.get(mid) ?? { sum: 0, count: 0 };
+      cur.sum += r.rating;
+      cur.count += 1;
+      marketRating.set(mid, cur);
+    }
+  }
+  const ratingOf = (mid: string) => {
+    const r = marketRating.get(mid);
+    return r && r.count > 0 ? { avg: Math.round((r.sum / r.count) * 10) / 10, count: r.count } : { avg: null, count: 0 };
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Hero */}
-      <section className="rounded-3xl bg-[#105C3B] text-white p-8 sm:p-12 mb-10 relative overflow-hidden">
-        <div className="relative z-10 max-w-xl">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-            Compra en tu mercado, como siempre.
-          </h1>
-          <p className="mt-3 text-white/85 leading-relaxed">
-            Explora puestos, descubre productos frescos y haz tu pedido para recoger
-            directamente en el mercado. Sin apps dedelivery, sin complicaciones.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+      {/* Hero estilo storefront */}
+      <section className="mb-8">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#17221C]">
+          ¿Qué se te antoja hoy?
+        </h1>
+        <p className="mt-2 text-[#68756D]">
+          Compra directo en los mercados populares: compara precios, ubica tu puesto y recoge en el mercado.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link
+            href="/mercados/buscar"
+            className="inline-flex items-center gap-2 rounded-full bg-[#168653] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#105C3B] transition"
+          >
+            <Search size={16} /> Buscar productos
+          </Link>
+          {categoryNames.slice(0, 8).map((c) => (
             <Link
-              href="/mercados/buscar"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B544] px-5 py-2.5 text-sm font-bold text-[#17221C] hover:brightness-95 transition"
+              key={c.name}
+              href={`/mercados/buscar?q=${encodeURIComponent(c.name)}`}
+              className="rounded-full border border-[#E4E9E6] bg-white px-3.5 py-2 text-xs font-semibold text-[#68756D] hover:border-[#168653]/50 hover:text-[#168653] transition"
             >
-              Buscar un producto
+              {c.name}
             </Link>
-            <span className="text-xs text-white/70">Compara precios y encuentra cómo llegar a cada puesto.</span>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium">
-            {["Productos frescos", "Pago en el puesto o CoDi", "Recoge en el mercado"].map((t) => (
-              <span key={t} className="rounded-full bg-white/15 px-3 py-1.5">{t}</span>
-            ))}
-          </div>
+          ))}
         </div>
-        <Store size={180} className="absolute -right-6 -bottom-8 text-white/10 rotate-12" />
       </section>
 
       {query && (
@@ -146,6 +183,12 @@ export default async function MercadosPage({
                 </div>
                 <div className="p-4 flex flex-col flex-1">
                   <h2 className="font-bold text-[#17221C] group-hover:text-[#168653] transition">{m.name}</h2>
+                  {(() => {
+                    const r = ratingOf(m.id);
+                    return r.avg != null ? (
+                      <span className="mt-1 inline-block"><RatingStars value={r.avg} count={r.count} size={13} /></span>
+                    ) : null;
+                  })()}
                   {m.description && (
                     <p className="text-xs text-stone-500 mt-1 line-clamp-2">{m.description}</p>
                   )}
@@ -170,8 +213,8 @@ export default async function MercadosPage({
                       ))}
                     </div>
                   )}
-                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#168653]">
-                    Ver mercado <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                  <span className="mt-auto pt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#168653] px-4 py-2 text-sm font-bold text-white group-hover:bg-[#105C3B] transition">
+                    Ver mercado <ArrowRight size={15} />
                   </span>
                 </div>
               </Link>
