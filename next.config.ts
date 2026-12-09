@@ -47,7 +47,7 @@ const nextConfig: NextConfig = {
       "lucide-react",
     ],
     serverActions: {
-      bodySizeLimit: "2mb",
+      bodySizeLimit: "1mb",
     },
   },
 };

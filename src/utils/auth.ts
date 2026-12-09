@@ -5,6 +5,12 @@ import { CUSTOMER_LOGIN } from "@/graphql/customer/mutations";
 import { prisma } from "@/lib/prisma";
 import { BAGISTO_CONFIGURED } from "@/utils/constants";
 import bcrypt from "bcryptjs";
+import {
+  checkLoginAttempts,
+  recordFailedAttempt,
+  recordSuccessfulAttempt,
+  getBlockTimeRemaining,
+} from "@/lib/rate-limit";
 
 interface CustomerLoginResponse {
   data?: {
@@ -24,7 +30,19 @@ interface CustomerLoginResponse {
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60,
+    maxAge: 30 * 24 * 60 * 60, // 30 días
+  },
+  cookies: {
+    sessionToken: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 30 * 24 * 60 * 60,
+      },
+    },
   },
 
   providers: [
@@ -88,18 +106,38 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Email y contraseña son requeridos.");
         }
+
+        const identifier = credentials.email.toLowerCase().trim();
+
+        // Verificar límite de intentos
+        const rateCheck = checkLoginAttempts(identifier);
+        if (!rateCheck.allowed) {
+          const remaining = Math.ceil(getBlockTimeRemaining(rateCheck.blockedUntil!) / 1000);
+          throw new Error(`Demasiados intentos. Intenta de nuevo en ${remaining} segundos.`);
+        }
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email.toLowerCase().trim() },
+          where: { email: identifier },
           include: { roles: true },
         });
+
         if (!user || !user.isActive) {
+          recordFailedAttempt(identifier);
           throw new Error("Credenciales inválidas.");
         }
+
         const ok = await bcrypt.compare(
           credentials.password,
           user.passwordHash,
         );
-        if (!ok) throw new Error("Credenciales inválidas.");
+
+        if (!ok) {
+          recordFailedAttempt(identifier);
+          throw new Error("Credenciales inválidas.");
+        }
+
+        // Login exitoso, limpiar intentos
+        recordSuccessfulAttempt(identifier);
 
         return {
           id: user.id,

@@ -15,12 +15,54 @@ export function fail(message: string, status = 400, extra?: Record<string, unkno
 }
 
 export async function parseBody<S extends ZodSchema>(req: Request, schema: S) {
+  // Verificar Content-Type
+  const contentType = req.headers.get("content-type");
+  if (!contentType || !contentType.includes("application/json")) {
+    return { error: fail("Content-Type debe ser application/json", 415) };
+  }
+
   const json = await req.json().catch(() => null);
+  if (!json) {
+    return { error: fail("Cuerpo de la solicitud inválido", 400) };
+  }
+
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
     return { error: fail("Datos inválidos", 422, { issues: parsed.error.issues }) };
   }
+
   return { data: parsed.data as S extends ZodSchema<infer O> ? O : never };
+}
+
+/**
+ * Sanea strings para prevenir ataques de inyección básicos.
+ * Elimina caracteres peligrosos mientras preserva caracteres Unicode válidos.
+ */
+export function sanitizeString(input: string): string {
+  return input
+    .replace(/[\x00-\x1F\x7F]/g, "") // Eliminar caracteres de control
+    .trim()
+    .slice(0, 10000); // Limitar longitud
+}
+
+/**
+ * Sanea un objeto recursivamente, aplicando sanitizeString a todos los strings.
+ */
+export function sanitizeObject<T>(obj: T): T {
+  if (typeof obj === "string") {
+    return sanitizeString(obj) as T;
+  }
+  if (Array.isArray(obj)) {
+    return obj.map((item) => sanitizeObject(item)) as T;
+  }
+  if (obj && typeof obj === "object") {
+    const sanitized: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      sanitized[sanitizeString(key)] = sanitizeObject(value);
+    }
+    return sanitized as T;
+  }
+  return obj;
 }
 
 /** Devuelve el principal Puestito autenticado o null (para rutas públicas- staff). */

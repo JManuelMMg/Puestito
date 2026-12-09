@@ -102,15 +102,33 @@ export const configHeader = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-XSS-Protection", value: "1; mode=block" },
       {
+        key: "Strict-Transport-Security",
+        value: "max-age=31536000; includeSubDomains; preload",
+      },
+      {
         key: "Content-Security-Policy",
         value:
-          "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:;",
+          "default-src 'self'; " +
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; " +
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+          "img-src 'self' data: blob: https: https://*.cartocdn.com https://*.openstreetmap.org https://*.tile.openstreetmap.org; " +
+          "font-src 'self' data: https://fonts.gstatic.com; " +
+          "connect-src 'self' https: wss: https://*.cartocdn.com https://*.openstreetmap.org; " +
+          "frame-src 'self' https://*.openstreetmap.org; " +
+          "worker-src 'self' blob:; " +
+          "base-uri 'self'; " +
+          "form-action 'self'; " +
+          "frame-ancestors 'none'; " +
+          "upgrade-insecure-requests;",
       },
       {
         key: "Permissions-Policy",
         value:
-          "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+          "camera=(), microphone=(), geolocation=(), browsing-topics=(), interest-cohort=()",
       },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
     ],
   },
   {
