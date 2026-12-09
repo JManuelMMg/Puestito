@@ -128,6 +128,7 @@ body::-webkit-scrollbar-thumb {
 /* GLOBAL VARIABLES */
 :root {
   /* Font families */
+  --font-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-outfit), system-ui, sans-serif;
   --background: #ffffff;
   --foreground: #000;
@@ -305,3 +306,18 @@ body {
     scrollbar-width: none;
   }
 }
+/* ─── Puestito brand palette ─────────────────────────────────────── */
+:root {
+  --puestito-green: #159B67;
+  --puestito-green-dark: #116149;
+  --puestito-cream: #FFF9ED;
+  --puestito-carbon: #202923;
+  --puestito-yellow: #F5BD45;
+}
+
+.puestito-bg { background-color: var(--puestito-cream); }
+.puestito-text { color: var(--puestito-carbon); }
+.puestito-primary { background-color: var(--puestito-green); }
+.puestito-primary:hover { background-color: var(--puestito-green-dark); }
+.puestito-accent { background-color: var(--puestito-yellow); color: var(--puestito-carbon); }
+.puestito-border { border-color: #e7ded0; }

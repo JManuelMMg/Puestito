@@ -1,9 +1,6 @@
 import { DefaultSession } from 'next-auth';
 
 declare module 'next-auth' {
-  /**
-   * Returned by `useSession`, `getSession` and received as a prop on the `SessionProvider` React Context
-   */
   interface Session {
     user: {
       id: string;
@@ -14,6 +11,10 @@ declare module 'next-auth' {
       apiToken?: string;
       role?: string;
     } & DefaultSession['user'];
+    puestito?: {
+      userId: string;
+      roles: string[];
+    };
   }
 
   interface User {
@@ -23,6 +24,7 @@ declare module 'next-auth' {
     role?: string;
     tokenType?: string;
     expiresIn?: number;
+    puestitoRoles?: string;
   }
 }
 
@@ -32,5 +34,8 @@ declare module 'next-auth/jwt' {
     apiToken?: string;
     role?: string;
     id?: string;
+    provider?: string;
+    puestitoUserId?: string;
+    puestitoRoles?: string;
   }
 }

@@ -1,0 +1,48 @@
+# Puestito — Variables de entorno
+
+## Públicas (`NEXT_PUBLIC_*`, visibles en el navegador)
+
+| Variable | Descripción | Ejemplo |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | URL pública de la app | `https://puestito.vercel.app` |
+| `NEXT_PUBLIC_BAGISTO_ENDPOINT` | URL del backend Bagisto (GraphQL). Opcional: sin él el marketplace usa Neon | `https://bagisto.tudominio.com` |
+| `NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY` | Storefront API key de Bagisto | — |
+
+## Solo servidor (NUNCA exponer al navegador)
+
+| Variable | Descripción |
+|---|---|
+| `DATABASE_URL` | Cadena pooled de Neon (`-pooler` en el host) para la app |
+| `DIRECT_URL` | Conexión directa de Neon para `prisma migrate` |
+| `NEXTAUTH_URL` | URL base de la app (debe coincidir con el dominio de Vercel) |
+| `NEXTAUTH_SECRET` | Secreto para firmar JWT de NextAuth (`openssl rand -base64 32`) |
+| `MARKET_TIMEZONE` | Zona horaria por defecto de mercados | `America/Mexico_City` |
+
+## PEY CoDi (solo servidor)
+
+| Variable | Descripción |
+|---|---|
+| `PEY_API_BASE_URL` | `https://api.pey.mx` |
+| `PEY_API_KEY` | API key de PEY (portal.pey.mx). Vacío = modo demo |
+| `PEY_WEBHOOK_SECRET` | Secreto `whsec_...` para validar webhooks (Standard Webhooks) |
+
+Sin `PEY_API_KEY` el sistema opera en **modo demo**: los QR se generan localmente
+con `qrString` de prueba y el estado `DEMO` queda marcado en Payment. Nunca
+simula una confirmación bancaria real.
+
+## Opcionales
+
+| Variable | Descripción |
+|---|---|
+| `SENTRY_DSN` | DSN de Sentry para monitoreo de errores |
+| `WHATSAPP_ACCESS_TOKEN` | Token de WhatsApp Business Cloud API |
+| `WHATSAPP_PHONE_NUMBER_ID` | ID del número emisor |
+| `WHATSAPP_BUSINESS_ACCOUNT_ID` | ID de la cuenta de negocio |
+
+## Notas
+
+- `.env` está en `.gitignore`. Nunca subir credenciales al repo.
+- En Vercel configurar las variables por ambiente (Production/Preview) en
+  Project → Settings → Environment Variables.
+- `DATABASE_URL` debe usar el endpoint **pooled** de Neon; `DIRECT_URL` el
+  endpoint directo para migraciones.

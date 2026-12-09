@@ -185,7 +185,7 @@ async function ProductContent({ fullPath }: { fullPath: string }) {
     sku: product?.sku,
   };
 
-  const reviews = Array.isArray(product?.reviews?.edges)
+  const _reviews = Array.isArray(product?.reviews?.edges)
     ? product?.reviews.edges.map((e) => e.node)
     : [];
 

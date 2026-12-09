@@ -1,0 +1,53 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { registerBankAccount } from "@/modules/payments/pey/bank-account";
+import { PeyError } from "@/modules/payments/pey/client";
+import { isValidClabe } from "@/lib/crypto";
+
+export const dynamic = "force-dynamic";
+
+const schema = z.object({
+  merchantId: z.string(),
+  alias: z.string().min(1).max(255),
+  holderName: z.string().min(3).max(255),
+  clabe: z.string().min(18).max(20),
+  entity: z.enum(["PERSON", "BUSINESS"]),
+  taxId: z.string().min(12).max(13).optional(),
+});
+
+/** POST /api/v1/bank-accounts — alta de cuenta bancaria CoDi del comerciante. */
+export async function POST(req: NextRequest) {
+  const auth = await requirePermission("merchant:write");
+  if ("response" in auth) return auth.response;
+  const { data, error } = await parseBody(req, schema);
+  if (error) return error;
+
+  const merchant = await prisma.merchant.findUnique({
+    where: { id: data.merchantId },
+    include: { stall: true },
+  });
+  if (!merchant) return fail("Comerciante no encontrado", 404);
+
+  try {
+    const account = await registerBankAccount(data);
+    return ok(
+      {
+        account: {
+          id: account.id,
+          peyAccountId: account.peyAccountId,
+          codiStatus: account.codiStatus,
+          clabeLast4: account.clabeLast4,
+        },
+      },
+      { status: 201 },
+    );
+  } catch (e) {
+    if (e instanceof PeyError) return fail(e.message, e.status);
+    if (!isValidClabe(data.clabe.replace(/\s/g, ""))) {
+      return fail("CLABE inválida", 400);
+    }
+    return fail(e instanceof Error ? e.message : "Error registrando cuenta", 502);
+  }
+}
