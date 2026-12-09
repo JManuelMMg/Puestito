@@ -50,7 +50,27 @@ export default function ReportesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Cortes de caja" subtitle="Reportes de cierre por puesto" />
+      <PageHeader
+        title="Cortes de caja"
+        subtitle="Reportes de cierre por puesto"
+        action={
+          <div className="flex gap-2">
+            {[
+              ["sales", "Ventas CSV"],
+              ["payments", "Pagos CSV"],
+              ["orders", "Pedidos CSV"],
+            ].map(([kind, label]) => (
+              <a
+                key={kind}
+                href={`/api/v1/exports/${kind}`}
+                className="rounded-xl border border-[#e7ded0] bg-white px-3 py-2 text-xs font-semibold text-[#159B67] hover:bg-stone-50"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        }
+      />
       {loading ? <Spinner /> : sessions.length === 0 ? (
         <EmptyState title="Sin cortes registrados" />
       ) : (
@@ -85,7 +105,7 @@ export default function ReportesPage() {
           </table>
         </Card>
       )}
-      <p className="text-xs text-stone-400">Los cortes se exportan a CSV desde cada sesión. La exportación a Excel usa el mismo formato.</p>
+      <p className="text-xs text-stone-400">Los cortes se generan desde cada sesión de caja. Los CSV se descargan con los filtros de fecha ?from=YYYY-MM-DD&to=YYYY-MM-DD.</p>
     </div>
   );
 }

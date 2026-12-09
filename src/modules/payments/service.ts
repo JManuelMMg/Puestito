@@ -15,7 +15,8 @@ export async function confirmPayment(input: {
   metadata?: Record<string, unknown>;
   codiQrRecordId?: string;
 }) {
-  return prisma.$transaction(async (tx) => {
+  const telegramChats: string[] = [];
+  const result = await prisma.$transaction(async (tx) => {
     // 1. Idempotencia por transactionId
     const existing = await tx.payment.findFirst({
       where: { provider: "PEY", externalId: input.externalId },
@@ -107,9 +108,10 @@ export async function confirmPayment(input: {
     // 6. Notificación para voz/push del vendedor
     const stall = await tx.stall.findUnique({
       where: { id: stallId },
-      include: { members: true },
+      include: { members: { include: { user: { select: { telegramChatId: true } } } } },
     });
     for (const member of stall?.members ?? []) {
+      if (member.user?.telegramChatId) telegramChats.push(member.user.telegramChatId);
       await tx.notification.create({
         data: {
           userId: member.userId,
@@ -126,6 +128,15 @@ export async function confirmPayment(input: {
 
     return { duplicate: false as const, payment };
   });
+
+  // Aviso por Telegram (fuera de la transacción; nunca bloquea el webhook)
+  if (!result.duplicate && telegramChats.length) {
+    const { sendTelegramMessage } = await import("@/modules/telegram/client");
+    const text = `💸 <b>Pago recibido</b>\n\n${formatMXN(input.amount)} confirmados por CoDi.\nRef: <code>${input.externalId}</code>`;
+    await Promise.allSettled(telegramChats.map((c) => sendTelegramMessage(c, text)));
+  }
+
+  return result;
 }
 
 async function createSaleFromPayment(

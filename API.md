@@ -57,6 +57,17 @@ el pago se realiza en el mercado al recoger — no hay cobro en línea.
 
 Estados: `PENDING → CONFIRMED → READY → COMPLETED` (o `REJECTED`/`CANCELLED`).
 
+## Clientes, Telegram, avisos y exportaciones
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET/POST | `/api/v1/customers` | Clientes del puesto (`?stallId=`, `?q=`). POST requiere `sale:write` y scope del puesto. |
+| GET/POST | `/api/v1/telegram` | Estado de vinculación / generar código de vínculo (10 min) / DELETE desvincula. |
+| GET/POST | `/api/v1/markets/[id]/announcements` | Avisos del mercado (POST requiere `market:write`). |
+| DELETE | `/api/v1/announcements/[id]` | Eliminar aviso. |
+| GET | `/api/v1/exports/[kind]` | CSV: `sales`, `payments`, `orders`, `products`. Filtros `?from=&to=&stallId=`. Scope por permisos. |
+| POST | `/api/webhooks/telegram` | Webhook del bot (valida `x-telegram-bot-api-secret-token`). Comandos: `/ventas /caja /inventario /productos /ganancias /reporte /pagos /ayuda`; `/start <code>` vincula la cuenta. |
+
 ## Caja
 
 | Método | Ruta | Descripción |

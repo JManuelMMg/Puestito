@@ -38,6 +38,9 @@ simula una confirmación bancaria real.
 | `WHATSAPP_ACCESS_TOKEN` | Token de WhatsApp Business Cloud API |
 | `WHATSAPP_PHONE_NUMBER_ID` | ID del número emisor |
 | `WHATSAPP_BUSINESS_ACCOUNT_ID` | ID de la cuenta de negocio |
+| `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram (de @BotFather). Habilita notificaciones de pago y los comandos `/ventas`, `/caja`, `/inventario`, `/productos`, `/ganancias`, `/reporte`, `/pagos`, `/ayuda` |
+| `TELEGRAM_WEBHOOK_SECRET` | Secreto que Telegram envía en `x-telegram-bot-api-secret-token` para validar el webhook `/api/webhooks/telegram` |
+| `TELEGRAM_BOT_USERNAME` | Username del bot (sin @), usado para generar el deep link de vinculación |
 
 ## Notas
 

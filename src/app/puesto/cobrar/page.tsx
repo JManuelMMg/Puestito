@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { Card, Btn, PageHeader, fmtMXN, inputCls, EmptyState } from "@/components/puestito/ui";
 import { speak, phrases } from "@/modules/voice/client";
+import { Zap, Share2, Copy, Printer } from "lucide-react";
 
 interface Product {
   id: string; name: string; price: string; unit: string;
@@ -11,9 +12,17 @@ interface Product {
   inventory: { quantity: string } | null;
 }
 interface CartItem { product: Product; qty: number }
+interface Customer { id: string; name: string; phone: string | null }
 
 interface SaleResult { saleId: string; number: string; status: string; total: string }
 interface QrInfo { id: string; qrString: string | null; amount: string | null; status: string }
+interface Receipt {
+  number: string; total: string; method: string;
+  items: { name: string; qty: number; price: number }[];
+  stallLabel: string;
+}
+
+const QUICK_AMOUNTS = [20, 50, 100, 200];
 
 export default function CobrarPage() {
   const [stallId, setStallId] = useState("");
@@ -27,6 +36,12 @@ export default function CobrarPage() {
   const [result, setResult] = useState<SaleResult | null>(null);
   const [qr, setQr] = useState<QrInfo | null>(null);
   const [error, setError] = useState("");
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerId, setCustomerId] = useState("");
+  const [quickAmount, setQuickAmount] = useState<number | null>(null);
+  const [customAmount, setCustomAmount] = useState("");
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [copied, setCopied] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -45,6 +60,9 @@ export default function CobrarPage() {
     fetch(`/api/v1/products?stallId=${stallId}`)
       .then((r) => r.json())
       .then((j) => j.ok && setProducts(j.data.products));
+    fetch(`/api/v1/customers?stallId=${stallId}`)
+      .then((r) => r.json())
+      .then((j) => j.ok && setCustomers(j.data.customers));
   }, [stallId]);
 
   const filtered = useMemo(() => {
@@ -54,8 +72,13 @@ export default function CobrarPage() {
   }, [products, search]);
 
   const total = cart.reduce((acc, i) => acc + Number(i.product.price) * i.qty, 0);
+  const effectiveTotal = quickAmount ?? total;
+  const stallLabel = stalls.find((s) => s.id === stallId)
+    ? `Puesto ${stalls.find((s) => s.id === stallId)!.number}`
+    : "";
 
   function addToCart(p: Product) {
+    setQuickAmount(null); setCustomAmount("");
     setCart((c) => {
       const found = c.find((i) => i.product.id === p.id);
       if (found) return c.map((i) => i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i);
@@ -68,23 +91,55 @@ export default function CobrarPage() {
 
   function reset() {
     setCart([]); setResult(null); setQr(null); setCashAmount(""); setMethod("CASH"); setError("");
+    setQuickAmount(null); setCustomAmount(""); setReceipt(null); setCopied(false); setCustomerId("");
     if (pollRef.current) clearInterval(pollRef.current);
   }
 
+  function receiptText(r: Receipt): string {
+    const lines = [
+      `🧾 *COMPROBANTE — Puestito*`,
+      `${r.stallLabel} · ${new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}`,
+      `Folio: ${r.number}`,
+      "",
+      ...r.items.map((i) => `• ${i.qty} × ${i.name} — ${fmtMXN(i.qty * i.price)}`),
+      "",
+      `*TOTAL: ${fmtMXN(r.total)}*`,
+      `Pago: ${r.method === "CASH" ? "Efectivo" : r.method === "CODI" ? "CoDi" : "Mixto"}`,
+      "Gracias por su compra.",
+    ];
+    return lines.join("\n");
+  }
+
+  function buildReceipt(sale: SaleResult): Receipt {
+    return {
+      number: sale.number,
+      total: sale.total,
+      method,
+      stallLabel,
+      items: quickAmount != null
+        ? [{ name: "Venta rápida", qty: 1, price: quickAmount }]
+        : cart.map((i) => ({ name: i.product.name, qty: i.qty, price: Number(i.product.price) })),
+    };
+  }
+
   async function charge() {
-    if (!cart.length || !stallId) return;
+    const isQuick = quickAmount != null;
+    if ((!cart.length && !isQuick) || !stallId) return;
     setBusy(true); setError("");
     const res = await fetch("/api/v1/sales", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         stallId,
-        items: cart.map((i) => ({
-          productId: i.product.id, name: i.product.name,
-          quantity: i.qty, unitPrice: Number(i.product.price),
-        })),
+        items: isQuick
+          ? [{ name: "Venta rápida", quantity: 1, unitPrice: quickAmount }]
+          : cart.map((i) => ({
+              productId: i.product.id, name: i.product.name,
+              quantity: i.qty, unitPrice: Number(i.product.price),
+            })),
         paymentMethod: method,
         cashAmount: method === "MIXED" ? Number(cashAmount || 0) : undefined,
+        customerId: customerId || undefined,
         idempotencyKey: crypto.randomUUID(),
       }),
     });
@@ -95,9 +150,9 @@ export default function CobrarPage() {
     const sale: SaleResult = json.data;
     setResult(sale);
 
-    if (method === "CASH" || (method === "MIXED" && Number(cashAmount || 0) >= total)) {
+    if (method === "CASH" || (method === "MIXED" && Number(cashAmount || 0) >= effectiveTotal)) {
+      setReceipt(buildReceipt(sale));
       speak(phrases.saleCompleted(sale.total));
-      setTimeout(reset, 2500);
       return;
     }
 
@@ -107,7 +162,7 @@ export default function CobrarPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         stallId, saleId: sale.saleId,
-        amount: method === "MIXED" ? total - Number(cashAmount || 0) : total,
+        amount: method === "MIXED" ? effectiveTotal - Number(cashAmount || 0) : effectiveTotal,
       }),
     });
     const qrJson = await qrRes.json();
@@ -117,8 +172,8 @@ export default function CobrarPage() {
       const s = await fetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then((r) => r.json());
       if (s.ok && s.data.isPaid) {
         if (pollRef.current) clearInterval(pollRef.current);
+        setReceipt(buildReceipt(sale));
         speak(phrases.paymentReceived(Number(sale.total)));
-        setTimeout(reset, 3000);
       }
     }, 3000);
   }
@@ -161,13 +216,93 @@ export default function CobrarPage() {
               <p className="text-sm text-stone-500">{result.number}</p>
             </>
           )}
+
+          {receipt && (
+            <div className="rounded-xl border border-[#e7ded0] bg-[#FFF9ED] p-4 text-left">
+              <p className="text-xs font-bold text-stone-500 uppercase tracking-wide mb-2">Comprobante</p>
+              <ul className="text-sm space-y-1">
+                {receipt.items.map((i, idx) => (
+                  <li key={idx} className="flex justify-between text-stone-600">
+                    <span>{i.qty} × {i.name}</span>
+                    <span>{fmtMXN(i.qty * i.price)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex justify-between font-bold pt-2 mt-2 border-t border-[#e7ded0]">
+                <span>Total</span><span>{fmtMXN(receipt.total)}</span>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Btn
+                  variant="ghost" className="flex-1 !py-2 text-xs"
+                  onClick={() => {
+                    navigator.clipboard.writeText(receiptText(receipt)).catch(() => {});
+                    setCopied(true); setTimeout(() => setCopied(false), 1500);
+                  }}
+                >
+                  <Copy size={14} /> {copied ? "Copiado ✓" : "Copiar"}
+                </Btn>
+                <a
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#e7ded0] px-3 py-2 text-xs font-semibold hover:bg-stone-50"
+                  href={`https://wa.me/?text=${encodeURIComponent(receiptText(receipt))}`}
+                  target="_blank" rel="noreferrer"
+                >
+                  <Share2 size={14} /> WhatsApp
+                </a>
+                <Btn variant="ghost" className="flex-1 !py-2 text-xs" onClick={() => window.print()}>
+                  <Printer size={14} /> Imprimir
+                </Btn>
+              </div>
+            </div>
+          )}
+
           <Btn variant="ghost" onClick={reset} className="w-full">Nueva venta</Btn>
         </Card>
       ) : (
         <div className="grid md:grid-cols-5 gap-4">
           {/* Catálogo */}
           <div className="md:col-span-3 space-y-3">
-            <input className={inputCls} placeholder="Buscar producto…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            {/* Venta rápida: importes frecuentes / libre */}
+            <Card className="p-3">
+              <p className="text-xs font-bold text-stone-500 uppercase tracking-wide mb-2 flex items-center gap-1">
+                <Zap size={13} className="text-[#F5BD45]" /> Venta rápida
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_AMOUNTS.map((a) => (
+                  <button
+                    key={a}
+                    onClick={() => { setQuickAmount(quickAmount === a ? null : a); setCart([]); }}
+                    className={`rounded-full px-4 py-1.5 text-sm font-bold border transition ${
+                      quickAmount === a
+                        ? "bg-[#F5BD45] border-[#F5BD45] text-[#202923]"
+                        : "border-[#e7ded0] bg-white hover:border-[#F5BD45]"
+                    }`}
+                  >
+                    ${a}
+                  </button>
+                ))}
+                <div className="flex items-center gap-1">
+                  <span className="text-sm text-stone-400">$</span>
+                  <input
+                    className="w-20 rounded-full border border-[#e7ded0] px-3 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#159B67]/40"
+                    type="number" min="1" step="0.01" placeholder="Otro"
+                    value={customAmount}
+                    onChange={(e) => {
+                      setCustomAmount(e.target.value);
+                      const v = Number(e.target.value);
+                      setQuickAmount(e.target.value && v > 0 ? v : null);
+                      if (e.target.value) setCart([]);
+                    }}
+                  />
+                </div>
+              </div>
+              {quickAmount != null && (
+                <p className="text-xs text-[#159B67] font-semibold mt-2">
+                  Cobro rápido por {fmtMXN(quickAmount)} — toca &quot;Cobrar&quot; abajo.
+                </p>
+              )}
+            </Card>
+
+            <input className={inputCls} placeholder="Buscar producto…" value={search} onChange={(e) => { setSearch(e.target.value); if (e.target.value) setQuickAmount(null); }} disabled={quickAmount != null} />
             {filtered.length === 0 ? (
               <EmptyState title="Sin productos" hint="Agrega productos desde el módulo Productos." />
             ) : (
@@ -176,7 +311,8 @@ export default function CobrarPage() {
                   <button
                     key={p.id}
                     onClick={() => addToCart(p)}
-                    className="rounded-xl border border-[#e7ded0] bg-white p-3 text-left hover:border-[#159B67] hover:shadow-sm transition"
+                    disabled={quickAmount != null}
+                    className="rounded-xl border border-[#e7ded0] bg-white p-3 text-left hover:border-[#159B67] hover:shadow-sm transition disabled:opacity-40 disabled:hover:border-[#e7ded0]"
                   >
                     <p className="text-sm font-semibold leading-tight line-clamp-2">{p.name}</p>
                     <p className="text-[#159B67] font-bold mt-1">{fmtMXN(p.price)}</p>
@@ -191,7 +327,8 @@ export default function CobrarPage() {
 
           {/* Carrito */}
           <Card className="md:col-span-2 p-4 h-fit">
-            <h2 className="font-bold mb-3">Ticket ({cart.reduce((a, i) => a + i.qty, 0)})</h2>
+            <h2 className="font-bold mb-3">Ticket ({quickAmount != null ? 1 : cart.reduce((a, i) => a + i.qty, 0)})</h2>
+            {quickAmount == null && (
             <ul className="space-y-2 max-h-64 overflow-auto">
               {cart.length === 0 && <li className="text-sm text-stone-400 py-4 text-center">Toca un producto para agregarlo</li>}
               {cart.map((i) => (
@@ -209,10 +346,31 @@ export default function CobrarPage() {
                 </li>
               ))}
             </ul>
+            )}
+
+            {quickAmount != null && (
+              <div className="rounded-xl bg-[#FFF9ED] border border-[#F5BD45]/50 px-3 py-2 text-sm flex justify-between">
+                <span className="text-stone-600">Venta rápida</span>
+                <span className="font-bold">{fmtMXN(quickAmount)}</span>
+              </div>
+            )}
+
+            {customers.length > 0 && (
+              <select
+                className={inputCls}
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+              >
+                <option value="">Cliente: público en general</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>
+                ))}
+              </select>
+            )}
 
             <div className="border-t border-[#e7ded0] mt-3 pt-3 space-y-3">
               <div className="flex justify-between font-bold text-lg">
-                <span>Total</span><span className="text-[#159B67]">{fmtMXN(total)}</span>
+                <span>Total</span><span className="text-[#159B67]">{fmtMXN(effectiveTotal)}</span>
               </div>
 
               <div className="grid grid-cols-3 gap-1">
@@ -231,15 +389,15 @@ export default function CobrarPage() {
                 <input
                   className={inputCls}
                   type="number" min="0" step="0.01"
-                  placeholder={`Efectivo (máx ${total.toFixed(2)})`}
+                  placeholder={`Efectivo (máx ${effectiveTotal.toFixed(2)})`}
                   value={cashAmount}
                   onChange={(e) => setCashAmount(e.target.value)}
                 />
               )}
 
               {error && <p className="text-sm text-red-600">{error}</p>}
-              <Btn className="w-full" onClick={charge} disabled={busy || !cart.length}>
-                {busy ? "Procesando…" : `Cobrar ${fmtMXN(total)}`}
+              <Btn className="w-full" onClick={charge} disabled={busy || (!cart.length && quickAmount == null)}>
+                {busy ? "Procesando…" : `Cobrar ${fmtMXN(effectiveTotal)}`}
               </Btn>
             </div>
           </Card>

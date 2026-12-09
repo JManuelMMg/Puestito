@@ -17,6 +17,7 @@ export interface CreateSaleInput {
   items: SaleItemInput[];
   discountTotal?: number;
   notes?: string;
+  customerId?: string;
   paymentMethod: "CASH" | "CODI" | "MIXED";
   cashAmount?: number;
   codiAmount?: number;
@@ -42,6 +43,13 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
   const stall = await prisma.stall.findUniqueOrThrow({
     where: { id: input.stallId },
   });
+
+  if (input.customerId) {
+    const customer = await prisma.customer.findUnique({ where: { id: input.customerId } });
+    if (!customer || customer.stallId !== stall.id) {
+      throw new Error("Cliente no válido para este puesto");
+    }
+  }
 
   // Snapshot de precios desde catálogo cuando hay productId
   const productIds = input.items.map((i) => i.productId).filter(Boolean) as string[];
@@ -94,6 +102,7 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
         marketId: stall.marketId,
         stallId: stall.id,
         merchantId: input.merchantId ?? null,
+        customerId: input.customerId ?? null,
         number,
         status: saleStatus,
         subtotal,

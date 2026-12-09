@@ -32,6 +32,7 @@ const UNIT_LABEL: Record<string, string> = {
   LITER: "Litro",
   PACKAGE: "Paquete",
   BOX: "Caja",
+  DOZEN: "Docena",
 };
 
 type CartLine = { product: CatalogProduct; qty: number };

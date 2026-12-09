@@ -7,7 +7,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import {
   LayoutDashboard, Store, ShoppingCart, Package, Boxes,
-  Wallet, QrCode, BarChart3, Settings, LogOut, Menu, X, ClipboardList,
+  Wallet, QrCode, BarChart3, Settings, LogOut, Menu, X, ClipboardList, UserRound,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -18,6 +18,7 @@ const MERCHANT_NAV: NavItem[] = [
   { href: "/puesto/cobrar", label: "Cobrar", icon: <ShoppingCart size={20} /> },
   { href: "/puesto/ventas", label: "Ventas", icon: <ReceiptIcon /> },
   { href: "/puesto/pedidos", label: "Pedidos", icon: <ClipboardList size={20} /> },
+  { href: "/puesto/clientes", label: "Clientes", icon: <UserRound size={20} /> },
   { href: "/puesto/productos", label: "Productos", icon: <Package size={20} /> },
   { href: "/puesto/inventario", label: "Inventario", icon: <Boxes size={20} /> },
   { href: "/puesto/caja", label: "Caja", icon: <Wallet size={20} /> },

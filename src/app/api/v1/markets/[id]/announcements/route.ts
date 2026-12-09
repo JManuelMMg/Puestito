@@ -1,0 +1,60 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { ok, fail, parseBody, requirePermission, requirePrincipal } from "@/lib/api";
+import { audit } from "@/lib/audit";
+
+export const dynamic = "force-dynamic";
+
+const schema = z.object({
+  title: z.string().trim().min(3).max(140),
+  body: z.string().trim().min(3).max(2000),
+});
+
+/** GET — avisos del mercado (lectura autenticada). */
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await requirePrincipal();
+  if ("response" in auth) return auth.response;
+  const { id } = await params;
+  const announcements = await prisma.marketAnnouncement.findMany({
+    where: { marketId: id },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+  return ok({ announcements });
+}
+
+/** POST — publicar aviso (market:write, con scope de mercado). */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await requirePermission("market:write");
+  if ("response" in auth) return auth.response;
+  const { id } = await params;
+
+  const isAdmin = auth.principal.roles.some((r) =>
+    ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN"].includes(r),
+  );
+  if (!isAdmin && !auth.principal.marketIds.includes(id)) {
+    return fail("Sin acceso a este mercado", 403);
+  }
+
+  const { data, error } = await parseBody(req, schema);
+  if (error) return error;
+
+  const announcement = await prisma.marketAnnouncement.create({
+    data: { marketId: id, title: data.title, body: data.body, createdById: auth.principal.userId },
+  });
+  await audit({
+    actorId: auth.principal.userId,
+    action: "announcement.create",
+    entityType: "MarketAnnouncement",
+    entityId: announcement.id,
+    marketId: id,
+  });
+  return ok({ announcement }, { status: 201 });
+}

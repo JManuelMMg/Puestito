@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
+import { Megaphone, Trash2 } from "lucide-react";
 
 interface Stall {
   id: string; number: string; name: string; status: string;
@@ -13,6 +14,7 @@ interface Stall {
   _count: { products: number; sales: number };
 }
 interface Market { id: string; name: string; address: string | null; status: string; organization: { name: string } }
+interface Announcement { id: string; title: string; body: string; createdAt: string }
 
 const STALL_TONES: Record<string, "green" | "yellow" | "red" | "neutral" | "blue"> = {
   ACTIVE: "green", PENDING: "yellow", INACTIVE: "neutral", SUSPENDED: "red",
@@ -27,6 +29,9 @@ export default function MercadoDetailPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ number: "", name: "", merchantEmail: "" });
   const [error, setError] = useState("");
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [annForm, setAnnForm] = useState({ title: "", body: "" });
+  const [showAnnForm, setShowAnnForm] = useState(false);
 
   async function load() {
     const [m, s] = await Promise.all([
@@ -35,6 +40,8 @@ export default function MercadoDetailPage() {
     ]);
     if (m.ok) setMarket(m.data.market);
     if (s.ok) setStalls(s.data.stalls);
+    const a = await fetch(`/api/v1/markets/${id}/announcements`).then((r) => r.json());
+    if (a.ok) setAnnouncements(a.data.announcements);
     setLoading(false);
   }
   // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial de datos
@@ -56,6 +63,24 @@ export default function MercadoDetailPage() {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    load();
+  }
+
+  async function createAnnouncement(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch(`/api/v1/markets/${id}/announcements`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(annForm),
+    });
+    const j = await res.json();
+    if (!j.ok) { setError(j.error ?? "Error"); return; }
+    setAnnForm({ title: "", body: "" });
+    setShowAnnForm(false);
+    load();
+  }
+
+  async function deleteAnnouncement(annId: string) {
+    await fetch(`/api/v1/announcements/${annId}`, { method: "DELETE" });
     load();
   }
 
@@ -105,6 +130,42 @@ export default function MercadoDetailPage() {
               <Badge tone={STALL_TONES[s.status] ?? "neutral"}>{s.status}</Badge>
               {s.status === "PENDING" && <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setStatus(s.id, "ACTIVE")}>Activar</Btn>}
               {s.status === "ACTIVE" && <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setStatus(s.id, "SUSPENDED")}>Suspender</Btn>}
+            </div>
+          ))}
+        </Card>
+      )}
+
+      {/* Avisos del mercado */}
+      <div className="flex justify-between items-center">
+        <h2 className="font-bold flex items-center gap-2"><Megaphone size={18} className="text-[#F5BD45]" /> Avisos ({announcements.length})</h2>
+        <Btn variant="ghost" onClick={() => setShowAnnForm(!showAnnForm)}>+ Publicar aviso</Btn>
+      </div>
+
+      {showAnnForm && (
+        <Card className="p-4">
+          <form onSubmit={createAnnouncement} className="grid sm:grid-cols-2 gap-3">
+            <Field label="Título"><input className={inputCls} value={annForm.title} onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })} required minLength={3} /></Field>
+            <Field label="Mensaje"><input className={inputCls} value={annForm.body} onChange={(e) => setAnnForm({ ...annForm, body: e.target.value })} required minLength={3} /></Field>
+            {error && <p className="sm:col-span-2 text-sm text-red-600">{error}</p>}
+            <div className="sm:col-span-2"><Btn type="submit">Publicar</Btn></div>
+          </form>
+        </Card>
+      )}
+
+      {announcements.length > 0 && (
+        <Card className="divide-y divide-[#f0e9dc]">
+          {announcements.map((a) => (
+            <div key={a.id} className="px-4 py-3 flex items-start gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm">{a.title}</p>
+                <p className="text-sm text-stone-500">{a.body}</p>
+                <p className="text-xs text-stone-400 mt-0.5">
+                  {new Date(a.createdAt).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}
+                </p>
+              </div>
+              <button onClick={() => deleteAnnouncement(a.id)} className="p-2 text-stone-300 hover:text-red-500" aria-label="Eliminar aviso">
+                <Trash2 size={16} />
+              </button>
             </div>
           ))}
         </Card>

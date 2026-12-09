@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui";
-import { configureVoice } from "@/modules/voice/client";
-import { speak } from "@/modules/voice/client";
+import { configureVoice, speak } from "@/modules/voice/client";
+import { Send } from "lucide-react";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -11,6 +11,8 @@ export default function AjustesPage() {
   });
   const [phone, setPhone] = useState("");
   const [saved, setSaved] = useState(false);
+  const [tg, setTg] = useState<{ linked: boolean; configured: boolean; deepLink: string | null; code: string | null } | null>(null);
+  const [tgBusy, setTgBusy] = useState(false);
 
   useEffect(() => {
     const local = localStorage.getItem("puestito-voice");
@@ -24,6 +26,8 @@ export default function AjustesPage() {
     }
   }, []);
 
+  useEffect(() => { loadTelegram(); }, []);
+
   function save() {
     localStorage.setItem("puestito-voice", JSON.stringify(cfg));
     configureVoice(cfg);
@@ -33,6 +37,27 @@ export default function AjustesPage() {
 
   function test() {
     speak("¡Te llegaron 85 pesos!", { ...cfg });
+  }
+
+  async function loadTelegram() {
+    const r = await fetch("/api/v1/telegram");
+    const j = await r.json();
+    if (j.ok) setTg({ linked: j.data.linked, configured: j.data.configured, deepLink: null, code: null });
+  }
+
+  async function linkTelegram() {
+    setTgBusy(true);
+    const r = await fetch("/api/v1/telegram", { method: "POST" });
+    const j = await r.json();
+    setTgBusy(false);
+    if (j.ok) setTg((t) => t ? { ...t, deepLink: j.data.deepLink, code: j.data.code } : t);
+  }
+
+  async function unlinkTelegram() {
+    setTgBusy(true);
+    await fetch("/api/v1/telegram", { method: "DELETE" });
+    setTgBusy(false);
+    loadTelegram();
   }
 
   return (
@@ -67,6 +92,40 @@ export default function AjustesPage() {
           Los anuncios usan la Web Speech API del navegador. Para funcionamiento en segundo plano
           se requiere la app Android (ver docs/PEY_INTEGRATION.md).
         </p>
+      </Card>
+
+      <Card className="p-5 space-y-3">
+        <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#159B67]" /> Telegram</h2>
+        {!tg?.configured ? (
+          <p className="text-sm text-stone-500">
+            El bot de Telegram estará disponible cuando el servidor configure TELEGRAM_BOT_TOKEN.
+            Mientras tanto puedes usar los comandos del bot cuando se active.
+          </p>
+        ) : tg.linked ? (
+          <div className="space-y-2">
+            <p className="text-sm text-emerald-700 font-medium">✅ Telegram vinculado</p>
+            <p className="text-xs text-stone-400">
+              Recibirás avisos de pagos y podrás consultar /ventas, /caja, /inventario, /ganancias, /reporte y más desde Telegram.
+            </p>
+            <Btn variant="ghost" disabled={tgBusy} onClick={unlinkTelegram}>Desvincular</Btn>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-stone-500">
+              Vincula tu Telegram para recibir notificaciones de pago y consultar tu negocio con comandos.
+            </p>
+            {tg?.deepLink ? (
+              <>
+                <a href={tg.deepLink} target="_blank" rel="noreferrer" className="inline-flex">
+                  <Btn><Send size={16} /> Abrir Telegram para vincular</Btn>
+                </a>
+                <p className="text-xs text-stone-400">O envía /start {tg.code} a tu bot de Telegram.</p>
+              </>
+            ) : (
+              <Btn onClick={linkTelegram} disabled={tgBusy}>{tgBusy ? "Generando…" : "Generar código de vinculación"}</Btn>
+            )}
+          </div>
+        )}
       </Card>
 
       <Card className="p-5 space-y-3">

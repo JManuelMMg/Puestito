@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { MapPin, Clock, Store, ArrowRight, ShieldCheck } from "lucide-react";
+import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone } from "lucide-react";
 import { fmtMXN } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +37,7 @@ export default async function MercadoDetailPage({
       organization: { select: { name: true } },
       locations: true,
       categories: { orderBy: { name: "asc" } },
+      announcements: { orderBy: { createdAt: "desc" }, take: 5 },
       stalls: {
         where: { status: "ACTIVE" },
         orderBy: { number: "asc" },
@@ -129,6 +130,24 @@ export default async function MercadoDetailPage({
         </details>
       )}
 
+      {/* Avisos del mercado */}
+      {market.announcements.length > 0 && (
+        <div className="space-y-2 mb-8">
+          {market.announcements.map((a) => (
+            <div key={a.id} className="flex items-start gap-3 rounded-2xl border border-[#F5BD45]/50 bg-[#FFF9ED] px-4 py-3">
+              <Megaphone size={18} className="text-[#F5BD45] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-[#202923]">{a.title}</p>
+                <p className="text-sm text-stone-600">{a.body}</p>
+                <p className="text-[11px] text-stone-400 mt-1">
+                  {new Date(a.createdAt).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Categorías comerciales */}
       {market.categories.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
@@ -189,6 +208,27 @@ export default async function MercadoDetailPage({
               </span>
             </Link>
           ))}
+        </div>
+      )}
+
+      {/* Mapa */}
+      {(market.address || (market.latitude && market.longitude)) && (
+        <div className="mt-10">
+          <h2 className="text-lg font-bold text-[#202923] mb-3">Ubicación en el mapa</h2>
+          <div className="rounded-2xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
+            <iframe
+              title={`Mapa de ${market.name}`}
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                market.latitude && market.longitude
+                  ? `${market.latitude},${market.longitude}`
+                  : market.address ?? market.name,
+              )}&z=16&output=embed`}
+              className="w-full h-72 border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
         </div>
       )}
 
