@@ -19,6 +19,7 @@ export default async function StallPage({
       market: { select: { id: true, name: true, address: true, status: true } },
       merchant: { include: { user: { select: { name: true } } } },
       category: { select: { id: true, name: true } },
+      location: true,
       products: {
         where: { status: "ACTIVE" },
         orderBy: [{ categoryId: "asc" }, { name: "asc" }],
@@ -96,6 +97,33 @@ export default async function StallPage({
         categories={categories}
         products={products}
       />
+
+      {/* Mapa del puesto (OpenStreetMap) */}
+      {stall.location?.latitude != null && stall.location?.longitude != null && (
+        <div className="mt-10">
+          <h2 className="text-lg font-bold text-[#202923] mb-3">
+            ¿Dónde queda el puesto {stall.number}?
+            {stall.location.name ? ` — ${stall.location.name}` : ""}
+          </h2>
+          {(() => {
+            const lat = Number(stall.location.latitude);
+            const lng = Number(stall.location.longitude);
+            const d = 0.004;
+            return (
+              <div className="rounded-2xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
+                <iframe
+                  title={`Mapa del puesto ${stall.number} (OpenStreetMap)`}
+                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - d}%2C${lat - d}%2C${lng + d}%2C${lat + d}&layer=mapnik&marker=${lat}%2C${lng}`}
+                  className="w-full h-72 border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+            );
+          })()}
+        </div>
+      )}
     </div>
   );
 }

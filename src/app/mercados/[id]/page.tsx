@@ -25,6 +25,28 @@ function hoursWeek(hours: unknown): { day: string; range: string }[] {
   }));
 }
 
+/** Coordenadas del mercado: las guardadas o geocodificadas con Nominatim (OSM). */
+async function resolveCoords(market: {
+  latitude: unknown; longitude: unknown; address: string | null; name: string;
+}): Promise<{ lat: number; lng: number } | null> {
+  const lat = Number(market.latitude);
+  const lng = Number(market.longitude);
+  if (market.latitude != null && market.longitude != null && !Number.isNaN(lat) && !Number.isNaN(lng)) {
+    return { lat, lng };
+  }
+  const q = market.address ?? market.name;
+  if (!q) return null;
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,
+      { headers: { "User-Agent": "Puestito/1.0 (https://puestito-psi.vercel.app)" }, next: { revalidate: 86400 } },
+    );
+    const json = (await res.json()) as { lat: string; lon: string }[];
+    if (json[0]) return { lat: Number(json[0].lat), lng: Number(json[0].lon) };
+  } catch { /* sin geocodificación disponible */ }
+  return null;
+}
+
 export default async function MercadoDetailPage({
   params,
 }: {
@@ -58,12 +80,14 @@ export default async function MercadoDetailPage({
 
   const today = hoursToday(market.hours);
   const week = hoursWeek(market.hours);
-  const mapsUrl =
-    market.latitude && market.longitude
-      ? `https://www.google.com/maps/search/?api=1&query=${market.latitude},${market.longitude}`
-      : market.address
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(market.address)}`
-        : null;
+  const coords = await resolveCoords(market);
+  const delta = 0.006;
+  const osmEmbed = coords
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${coords.lng - delta}%2C${coords.lat - delta}%2C${coords.lng + delta}%2C${coords.lat + delta}&layer=mapnik&marker=${coords.lat}%2C${coords.lng}`
+    : null;
+  const osmLink = coords
+    ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}#map=17/${coords.lat}/${coords.lng}`
+    : null;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -86,8 +110,8 @@ export default async function MercadoDetailPage({
             <div>
               <p className="font-semibold text-[#202923]">Ubicación</p>
               <p className="text-stone-500">{market.address ?? "Por confirmar"}</p>
-              {mapsUrl && (
-                <a href={mapsUrl} target="_blank" rel="noreferrer" className="text-[#159B67] font-medium text-xs hover:underline">
+              {osmLink && (
+                <a href={osmLink} target="_blank" rel="noreferrer" className="text-[#159B67] font-medium text-xs hover:underline">
                   Cómo llegar →
                 </a>
               )}
@@ -211,19 +235,20 @@ export default async function MercadoDetailPage({
         </div>
       )}
 
-      {/* Mapa */}
-      {(market.address || (market.latitude && market.longitude)) && (
+      {/* Mapa OpenStreetMap */}
+      {osmEmbed && (
         <div className="mt-10">
-          <h2 className="text-lg font-bold text-[#202923] mb-3">Ubicación en el mapa</h2>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-lg font-bold text-[#202923]">Ubicación en el mapa</h2>
+            <a href={osmLink ?? "#"} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#159B67] hover:underline">
+              Abrir en OpenStreetMap ↗
+            </a>
+          </div>
           <div className="rounded-2xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
             <iframe
-              title={`Mapa de ${market.name}`}
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                market.latitude && market.longitude
-                  ? `${market.latitude},${market.longitude}`
-                  : market.address ?? market.name,
-              )}&z=16&output=embed`}
-              className="w-full h-72 border-0"
+              title={`Mapa de ${market.name} (OpenStreetMap)`}
+              src={osmEmbed}
+              className="w-full h-80 border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
