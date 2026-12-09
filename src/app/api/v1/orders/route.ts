@@ -57,13 +57,18 @@ export async function POST(req: Request) {
       }
     }
 
-    const total = product.price.times(qty);
+    // Si hay precio de promoción vigente, es el que se cobra en el puesto.
+    const unitPrice =
+      product.promoPrice != null && product.promoPrice.lessThan(product.price)
+        ? product.promoPrice
+        : product.price;
+    const total = unitPrice.times(qty);
     subtotal = subtotal.plus(total);
     items.push({
       productId: product.id,
       name: product.name,
       quantity: qty,
-      unitPrice: product.price,
+      unitPrice,
       total,
       notes: item.notes ?? null,
     });

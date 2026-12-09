@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { configureVoice, speak } from "@/modules/voice/client";
-import { Send } from "lucide-react";
+import { Send, TicketPercent } from "lucide-react";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -13,6 +13,11 @@ export default function AjustesPage() {
   const [saved, setSaved] = useState(false);
   const [tg, setTg] = useState<{ linked: boolean; configured: boolean; deepLink: string | null; code: string | null } | null>(null);
   const [tgBusy, setTgBusy] = useState(false);
+  const [stallId, setStallId] = useState("");
+  const [stallNumber, setStallNumber] = useState("");
+  const [promotion, setPromotion] = useState("");
+  const [promoSaved, setPromoSaved] = useState(false);
+  const [promoBusy, setPromoBusy] = useState(false);
 
   useEffect(() => {
     const local = localStorage.getItem("puestito-voice");
@@ -26,7 +31,31 @@ export default function AjustesPage() {
     }
   }, []);
 
-  useEffect(() => { loadTelegram(); }, []);
+  useEffect(() => { loadTelegram(); loadStall(); }, []);
+
+  async function loadStall() {
+    const r = await fetch("/api/v1/dashboard");
+    const j = await r.json();
+    if (j.ok && j.data.stalls?.length) {
+      const s = j.data.stalls[0];
+      setStallId(s.id);
+      setStallNumber(s.number);
+      setPromotion(s.promotion ?? "");
+    }
+  }
+
+  async function savePromotion() {
+    if (!stallId) return;
+    setPromoBusy(true);
+    await fetch(`/api/v1/stalls/${stallId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ promotion: promotion.trim() || null }),
+    });
+    setPromoBusy(false);
+    setPromoSaved(true);
+    setTimeout(() => setPromoSaved(false), 2000);
+  }
 
   function save() {
     localStorage.setItem("puestito-voice", JSON.stringify(cfg));
@@ -93,6 +122,27 @@ export default function AjustesPage() {
           se requiere la app Android (ver docs/PEY_INTEGRATION.md).
         </p>
       </Card>
+
+      {stallId && (
+        <Card className="p-5 space-y-3">
+          <h2 className="font-bold flex items-center gap-2"><TicketPercent size={18} className="text-[#168653]" /> Tu puesto {stallNumber} en el mercado</h2>
+          <Field label="Promoción visible para clientes">
+            <input
+              className={inputCls}
+              value={promotion}
+              onChange={(e) => setPromotion(e.target.value)}
+              maxLength={140}
+              placeholder="Ej. 2x1 en aguacate hoy · Descuento en tortillas"
+            />
+          </Field>
+          <p className="text-xs text-stone-400">
+            Se muestra en la ficha de tu puesto, en el mapa, el croquis y los resultados de búsqueda.
+          </p>
+          <Btn variant="ghost" disabled={promoBusy} onClick={savePromotion}>
+            {promoSaved ? "Guardado ✓" : promoBusy ? "Guardando…" : "Guardar promoción"}
+          </Btn>
+        </Card>
+      )}
 
       <Card className="p-5 space-y-3">
         <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#168653]" /> Telegram</h2>

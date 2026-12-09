@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePrincipal } from "@/lib/api";
 import { audit } from "@/lib/audit";
+import { hasPermission } from "@/lib/authz";
 import { StallStatus, Role } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,11 @@ const patchSchema = z.object({
   photoUrl: z.string().url().nullable().optional().or(z.literal("")),
   status: z.nativeEnum(StallStatus).optional(),
   assignMerchantUserId: z.string().optional(),
+  // Ubicación en el mapa/croquis y promoción visible en storefront
+  zone: z.string().max(60).nullable().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  promotion: z.string().max(140).nullable().optional(),
 });
 
 export async function GET(
@@ -47,22 +53,39 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requirePermission("stall:write");
+  const auth = await requirePrincipal();
   if ("response" in auth) return auth.response;
   const { id } = await params;
   const { data, error } = await parseBody(req, patchSchema);
   if (error) return error;
 
-  const { assignMerchantUserId, ...updates } = data;
+  const canWrite = hasPermission(auth.principal.roles, "stall:write");
+  const isOwnMerchant =
+    auth.principal.roles.includes("MERCHANT") && auth.principal.stallIds.includes(id);
+  if (!canWrite && !isOwnMerchant) return fail("Permiso insuficiente", 403);
+
+  // El comerciante solo puede editar la promoción y descripción de su puesto;
+  // ubicación, estado y demás campos requieren stall:write (admin).
+  const updates = canWrite
+    ? data
+    : {
+        promotion: data.promotion,
+        description: data.description,
+      };
+
+  const { assignMerchantUserId, ...fields } = updates as typeof data & {
+    promotion?: string | null;
+    description?: string | null;
+  };
   const stall = await prisma.stall.update({
     where: { id },
     data: {
-      ...updates,
-      photoUrl: updates.photoUrl === "" ? null : updates.photoUrl,
+      ...fields,
+      photoUrl: fields.photoUrl === "" ? null : fields.photoUrl,
     },
   });
 
-  if (assignMerchantUserId) {
+  if (canWrite && assignMerchantUserId) {
     const user = await prisma.user.findUnique({ where: { id: assignMerchantUserId } });
     if (user) {
       await prisma.stallMember.upsert({

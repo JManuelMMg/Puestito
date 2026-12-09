@@ -23,7 +23,9 @@ apropiado (400 validación, 401 sin sesión, 403 sin permiso, 404, 409 conflicto
 | GET/POST | `/api/v1/markets` | Listar / crear mercados |
 | GET/PATCH | `/api/v1/markets/[id]` | Detalle / editar / suspender mercado |
 | GET/POST | `/api/v1/markets/[id]/stalls` | Puestos del mercado / crear puesto |
-| GET/PATCH | `/api/v1/stalls/[id]` | Detalle / editar puesto, asignar comerciante |
+| GET | `/api/v1/markets/[id]/stalls-map` | Público: puestos con coordenadas, zona, promoción y calificación (para mapa/croquis; pensado para polling) |
+| GET/PATCH | `/api/v1/stalls/[id]` | Detalle / editar puesto (`zone`, `latitude`, `longitude`, `promotion`), asignar comerciante. El comerciante solo puede editar `promotion`/`description` de su propio puesto. |
+| GET/POST | `/api/v1/stalls/[id]/reviews` | Público: calificaciones y opiniones del puesto (GET resumen+últimas 20, POST `{rating 1-5, comment?, name?, customerId?}`) |
 
 ## Catálogo e inventario
 
@@ -31,6 +33,7 @@ apropiado (400 validación, 401 sin sesión, 403 sin permiso, 404, 409 conflicto
 |---|---|---|
 | GET/POST | `/api/v1/products` | Listar / crear productos (scope por puesto del usuario) |
 | GET/PATCH/DELETE | `/api/v1/products/[id]` | Detalle / editar / eliminar producto |
+| GET | `/api/v1/products/search?q=&marketId=` | Público: búsqueda de productos entre puestos — precio, `promoPrice`, unidad, calificación del puesto y coordenadas para "Cómo llegar" |
 | GET/POST | `/api/v1/inventory` | Existencias / movimientos de inventario (ajustes, mermas) |
 
 ## Ventas y pagos

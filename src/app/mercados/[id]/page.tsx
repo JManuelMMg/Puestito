@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone, Navigation } from "lucide-react";
+import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone, Navigation, Search, Map as MapIcon } from "lucide-react";
 import { fmtMXN } from "@/lib/format";
 import MarketMap from "@/components/puestito/marketplace/MarketMap";
+import RatingStars from "@/components/puestito/marketplace/RatingStars";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,22 @@ export default async function MercadoDetailPage({
     },
   });
   if (!market || market.status !== "ACTIVE") notFound();
+
+  // Calificaciones promedio por puesto
+  const ratingAgg = await prisma.stallReview.groupBy({
+    by: ["stallId"],
+    where: { stall: { marketId: id } },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+  const ratingMap = new Map(ratingAgg.map((r) => [r.stallId, r]));
+  const ratingOf = (stallId: string) => {
+    const r = ratingMap.get(stallId);
+    return {
+      avg: r?._avg.rating != null ? Math.round(r._avg.rating * 10) / 10 : null,
+      count: r?._count._all ?? 0,
+    };
+  };
 
   const today = hoursToday(market.hours);
   const week = hoursWeek(market.hours);
@@ -169,6 +186,22 @@ export default async function MercadoDetailPage({
         </div>
       )}
 
+      {/* Acciones rápidas: buscar producto y mapa de puestos */}
+      <div className="flex flex-wrap gap-2 mb-6">
+        <Link
+          href={`/mercados/buscar?market=${market.id}`}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#168653] px-4 py-2 text-sm font-bold text-white hover:bg-[#105C3B] transition"
+        >
+          <Search size={15} /> Buscar producto
+        </Link>
+        <Link
+          href={`/mercados/${market.id}/mapa`}
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] bg-white px-4 py-2 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
+        >
+          <MapIcon size={15} /> Mapa y croquis de puestos
+        </Link>
+      </div>
+
       {/* Categorías comerciales */}
       {market.categories.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
@@ -208,15 +241,35 @@ export default async function MercadoDetailPage({
                     <p className="text-xs text-stone-400 truncate">
                       {s.category?.name ?? "Varios"} · {s.merchant?.user?.name ?? "Comerciante"}
                     </p>
+                    {(() => {
+                      const r = ratingOf(s.id);
+                      return r.avg != null ? (
+                        <span className="mt-0.5 inline-block"><RatingStars value={r.avg} count={r.count} size={11} /></span>
+                      ) : null;
+                    })()}
                   </div>
                 </div>
+                {s.promotion && (
+                  <p className="mt-2 rounded-lg bg-[#F2B544]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[#8a5a00]">
+                    {s.promotion}
+                  </p>
+                )}
               </div>
               {s.products.length > 0 ? (
                 <div className="mt-3 space-y-1">
                   {s.products.map((p) => (
                     <p key={p.id} className="text-xs text-stone-600 flex justify-between gap-2">
                       <span className="truncate">{p.name}</span>
-                      <span className="font-semibold shrink-0">{fmtMXN(Number(p.price))}</span>
+                      <span className="font-semibold shrink-0">
+                        {p.promoPrice != null && Number(p.promoPrice) < Number(p.price) ? (
+                          <>
+                            <span className="text-stone-400 line-through mr-1">{fmtMXN(Number(p.price))}</span>
+                            <span className="text-[#168653]">{fmtMXN(Number(p.promoPrice))}</span>
+                          </>
+                        ) : (
+                          fmtMXN(Number(p.price))
+                        )}
+                      </span>
                     </p>
                   ))}
                 </div>
@@ -237,14 +290,22 @@ export default async function MercadoDetailPage({
         <div className="mt-10">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-bold text-[#17221C]">Ubicación en el mapa</h2>
-            <a
-              href={directionsUrl ?? "#"}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#168653] hover:underline"
-            >
-              <Navigation size={12} /> Cómo llegar
-            </a>
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/mercados/${market.id}/mapa`}
+                className="text-xs font-semibold text-[#168653] hover:underline"
+              >
+                Ver mapa de puestos →
+              </Link>
+              <a
+                href={directionsUrl ?? "#"}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#168653] hover:underline"
+              >
+                <Navigation size={12} /> Cómo llegar
+              </a>
+            </div>
           </div>
           <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm">
             <div className="h-[380px] sm:h-[440px] relative">

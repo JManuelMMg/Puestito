@@ -10,6 +10,7 @@ export interface CatalogProduct {
   description: string | null;
   imageUrl: string | null;
   price: number;
+  promoPrice: number | null;
   unit: string;
   categoryId: string | null;
   available: number | null; // null = sin control de stock
@@ -36,6 +37,11 @@ const UNIT_LABEL: Record<string, string> = {
 };
 
 type CartLine = { product: CatalogProduct; qty: number };
+
+/** Precio efectivo: promoción si existe y es menor al precio normal. */
+function unitPrice(p: CatalogProduct) {
+  return p.promoPrice != null && p.promoPrice < p.price ? p.promoPrice : p.price;
+}
 
 export default function StallCatalog({
   marketName,
@@ -66,7 +72,7 @@ export default function StallCatalog({
   }, [products, query, categoryId]);
 
   const cartCount = cart.reduce((a, l) => a + l.qty, 0);
-  const cartTotal = cart.reduce((a, l) => a + l.qty * l.product.price, 0);
+  const cartTotal = cart.reduce((a, l) => a + l.qty * unitPrice(l.product), 0);
 
   function addToCart(p: CatalogProduct) {
     setCart((prev) => {
@@ -208,7 +214,12 @@ export default function StallCatalog({
                   <p className="text-sm font-semibold text-[#17221C] line-clamp-2 leading-snug">{p.name}</p>
                   <p className="text-[11px] text-stone-400 mt-0.5">por {UNIT_LABEL[p.unit] ?? p.unit.toLowerCase()}</p>
                   <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                    <p className="font-bold text-[#168653]">{fmtMXN(p.price)}</p>
+                    <p className="font-bold text-[#168653]">
+                      {unitPrice(p) !== p.price && (
+                        <span className="block text-[10px] font-normal text-stone-400 line-through">{fmtMXN(p.price)}</span>
+                      )}
+                      {fmtMXN(unitPrice(p))}
+                    </p>
                     <button
                       onClick={() => !out && addToCart(p)}
                       disabled={out}
@@ -284,7 +295,12 @@ export default function StallCatalog({
                     <div key={l.product.id} className="flex items-center gap-3">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-[#17221C] truncate">{l.product.name}</p>
-                        <p className="text-xs text-stone-400">{fmtMXN(l.product.price)} c/u</p>
+                        <p className="text-xs text-stone-400">
+                          {unitPrice(l.product) !== l.product.price && (
+                            <span className="line-through mr-1">{fmtMXN(l.product.price)}</span>
+                          )}
+                          {fmtMXN(unitPrice(l.product))} c/u
+                        </p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -304,7 +320,7 @@ export default function StallCatalog({
                         </button>
                       </div>
                       <p className="w-20 text-right text-sm font-bold text-[#17221C]">
-                        {fmtMXN(l.qty * l.product.price)}
+                        {fmtMXN(l.qty * unitPrice(l.product))}
                       </p>
                     </div>
                   ))}

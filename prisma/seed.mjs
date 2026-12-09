@@ -113,12 +113,13 @@ async function main() {
   }
 
   // ─── Puestos y comerciantes ───
+  // Coordenadas de puestos alrededor del mercado (para mapa y croquis)
   const stallDefs = [
-    { number: "1", name: "Frutas Selectas", cat: "frutas-verduras" },
-    { number: "2", name: "Verdulería El Huerto", cat: "frutas-verduras" },
-    { number: "3", name: "Abarrotes Doña Mari", cat: "abarrotes" },
-    { number: "4", name: "Comida corrida El Sabor", cat: "comida" },
-    { number: "5", name: "Bebidas y Refrescos", cat: "bebidas" },
+    { number: "1", name: "Frutas Selectas", cat: "frutas-verduras", zone: "Pasillo A", promotion: "2x1 en aguacate hoy", lat: 19.43275, lng: -99.13305 },
+    { number: "2", name: "Verdulería El Huerto", cat: "frutas-verduras", zone: "Pasillo A", promotion: null, lat: 19.43270, lng: -99.13335 },
+    { number: "3", name: "Abarrotes Doña Mari", cat: "abarrotes", zone: "Pasillo B", promotion: "Descuento en tortillas", lat: 19.43245, lng: -99.13305 },
+    { number: "4", name: "Comida corrida El Sabor", cat: "comida", zone: "Pasillo B", promotion: "Agua de sabor a $10", lat: 19.43240, lng: -99.13335 },
+    { number: "5", name: "Bebidas y Refrescos", cat: "bebidas", zone: "Pasillo C", promotion: null, lat: 19.43215, lng: -99.13320 },
   ];
 
   const productsByCat = {
@@ -154,6 +155,15 @@ async function main() {
     ],
   };
 
+  // Precios de promoción demo por nombre de producto
+  const PRODUCT_PROMOS = {
+    "Aguacate": 38,
+    "Tortilla de maíz kg": 19,
+    "Coca-Cola 600ml": 18,
+    "Agua de jamaica": 10,
+    "Jitomate": 19,
+  };
+
   const stallIds = [];
   for (let i = 0; i < stallDefs.length; i++) {
     const d = stallDefs[i];
@@ -175,13 +185,22 @@ async function main() {
 
     const stall = await prisma.stall.upsert({
       where: { marketId_number: { marketId: market.id, number: d.number } },
-      update: {},
+      update: {
+        zone: d.zone,
+        latitude: new Prisma.Decimal(d.lat),
+        longitude: new Prisma.Decimal(d.lng),
+        promotion: d.promotion,
+      },
       create: {
         marketId: market.id,
         categoryId: cats[d.cat].id,
         number: d.number,
         name: d.name,
         status: "ACTIVE",
+        zone: d.zone,
+        latitude: new Prisma.Decimal(d.lat),
+        longitude: new Prisma.Decimal(d.lng),
+        promotion: d.promotion,
       },
     });
     stallIds.push(stall.id);
@@ -227,13 +246,22 @@ async function main() {
         const existing = await prisma.product.findFirst({
           where: { stallId: stall.id, name },
         });
-        if (existing) continue;
+        if (existing) {
+          if (PRODUCT_PROMOS[name]) {
+            await prisma.product.update({
+              where: { id: existing.id },
+              data: { promoPrice: new Prisma.Decimal(PRODUCT_PROMOS[name]) },
+            });
+          }
+          continue;
+        }
         const product = await prisma.product.create({
           data: {
             stallId: stall.id,
             categoryId: cats[catSlug].id,
             name,
             price: new Prisma.Decimal(price),
+            promoPrice: PRODUCT_PROMOS[name] ? new Prisma.Decimal(PRODUCT_PROMOS[name]) : null,
             unit,
             status: "ACTIVE",
             isFavorite: pIdx === 0,
@@ -346,6 +374,35 @@ async function main() {
           });
         }
       }
+    }
+  }
+
+  // ─── Calificaciones demo de puestos ───
+  const reviewPool = [
+    { rating: 5, comment: "Buena calidad y precios justos.", name: "María G." },
+    { rating: 4, comment: "Encuentro todo fresco, a veces se agota temprano.", name: "José L." },
+    { rating: 5, comment: "El puesto tiene las mejores frutas del mercado.", name: "Ana P." },
+    { rating: 4, comment: "Atención amable, buena variedad.", name: "Carmen R." },
+    { rating: 3, comment: "Precios un poco altos pero la calidad sí vale la pena.", name: "Luis M." },
+    { rating: 5, comment: "Vuelvo cada semana, nunca me fallan.", name: "Rosa T." },
+  ];
+  for (let i = 0; i < stallDefs.length; i++) {
+    const sid = stallIds[i];
+    const existing = await prisma.stallReview.count({ where: { stallId: sid } });
+    if (existing > 0) continue;
+    const n = 2 + (i % 3);
+    for (let r = 0; r < n; r++) {
+      const rev = reviewPool[(i * 2 + r) % reviewPool.length];
+      const daysAgo = r * 3 + i;
+      await prisma.stallReview.create({
+        data: {
+          stallId: sid,
+          rating: rev.rating,
+          comment: rev.comment,
+          authorName: rev.name,
+          createdAt: new Date(Date.now() - daysAgo * 86400_000),
+        },
+      });
     }
   }
 

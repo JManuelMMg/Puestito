@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
     }),
     prisma.stall.findMany({
       where: { id: { in: effectiveStallIds } },
-      select: { id: true, number: true, name: true, status: true, marketId: true },
+      select: { id: true, number: true, name: true, status: true, marketId: true, promotion: true },
     }),
   ]);
 

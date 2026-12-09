@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, fmtMXN, inputCls, Field, EmptyState } from "@/components/puestito/ui";
 
 interface Product {
-  id: string; name: string; price: string; costPrice: string | null; sku: string | null; unit: string;
+  id: string; name: string; price: string; promoPrice: string | null; costPrice: string | null; sku: string | null; unit: string;
   status: string; imageUrl: string | null; isFavorite: boolean;
   inventory: { quantity: string } | null;
   stall: { number: string; name: string };
 }
 
-const EMPTY = { name: "", price: "", costPrice: "", unit: "PIECE", initialStock: "", sku: "" };
+const EMPTY = { name: "", price: "", promoPrice: "", costPrice: "", unit: "PIECE", initialStock: "", sku: "" };
 
 export default function ProductosPage() {
   const [stallId, setStallId] = useState("");
@@ -50,6 +50,7 @@ export default function ProductosPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         stallId, name: form.name, price: Number(form.price),
+        promoPrice: form.promoPrice ? Number(form.promoPrice) : null,
         costPrice: form.costPrice ? Number(form.costPrice) : undefined,
         unit: form.unit, sku: form.sku || undefined,
         initialStock: form.initialStock ? Number(form.initialStock) : 0,
@@ -81,6 +82,7 @@ export default function ProductosPage() {
           <form onSubmit={create} className="grid sm:grid-cols-2 gap-3">
             <Field label="Nombre"><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
             <Field label="Precio"><input className={inputCls} type="number" step="0.01" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /></Field>
+            <Field label="Precio promo (opcional)"><input className={inputCls} type="number" step="0.01" min="0" value={form.promoPrice} onChange={(e) => setForm({ ...form, promoPrice: e.target.value })} placeholder="Se muestra tachado en el mercado" /></Field>
             <Field label="Costo (opcional, para margen)"><input className={inputCls} type="number" step="0.01" min="0" value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value })} /></Field>
             <Field label="Unidad">
               <select className={inputCls} value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}>
@@ -108,7 +110,17 @@ export default function ProductosPage() {
                 <p className="font-semibold text-sm">{p.name}</p>
                 {p.isFavorite && <span title="Favorito">⭐</span>}
               </div>
-              <p className="text-[#168653] font-bold mt-1">{fmtMXN(p.price)} <span className="text-xs text-stone-400 font-normal">/ {p.unit.toLowerCase()}</span></p>
+              <p className="text-[#168653] font-bold mt-1">
+                {p.promoPrice != null && Number(p.promoPrice) > 0 && Number(p.promoPrice) < Number(p.price) ? (
+                  <>
+                    <span className="text-stone-400 line-through font-normal text-xs mr-1">{fmtMXN(p.price)}</span>
+                    {fmtMXN(p.promoPrice)}
+                  </>
+                ) : (
+                  fmtMXN(p.price)
+                )}{" "}
+                <span className="text-xs text-stone-400 font-normal">/ {p.unit.toLowerCase()}</span>
+              </p>
               {p.costPrice != null && Number(p.costPrice) > 0 && (
                 <p className="text-xs text-stone-400 mt-0.5">
                   Costo {fmtMXN(p.costPrice)} · margen {fmtMXN(Number(p.price) - Number(p.costPrice))}
