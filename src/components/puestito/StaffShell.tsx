@@ -14,28 +14,51 @@ import { signOut } from "next-auth/react";
 interface NavItem { href: string; label: string; icon: ReactNode }
 
 const MERCHANT_NAV: NavItem[] = [
-  { href: "/puesto", label: "Inicio", icon: <LayoutDashboard size={20} /> },
-  { href: "/puesto/cobrar", label: "Cobrar", icon: <ShoppingCart size={20} /> },
+  { href: "/puesto", label: "Inicio", icon: <LayoutDashboard size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/cobrar", label: "Cobrar", icon: <ShoppingCart size={20} strokeWidth={1.8} /> },
   { href: "/puesto/ventas", label: "Ventas", icon: <ReceiptIcon /> },
-  { href: "/puesto/pedidos", label: "Pedidos", icon: <ClipboardList size={20} /> },
-  { href: "/puesto/clientes", label: "Clientes", icon: <UserRound size={20} /> },
-  { href: "/puesto/productos", label: "Productos", icon: <Package size={20} /> },
-  { href: "/puesto/inventario", label: "Inventario", icon: <Boxes size={20} /> },
-  { href: "/puesto/caja", label: "Caja", icon: <Wallet size={20} /> },
-  { href: "/puesto/qr", label: "QR CoDi", icon: <QrCode size={20} /> },
-  { href: "/puesto/ajustes", label: "Ajustes", icon: <Settings size={20} /> },
+  { href: "/puesto/pedidos", label: "Pedidos", icon: <ClipboardList size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/clientes", label: "Clientes", icon: <UserRound size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/productos", label: "Productos", icon: <Package size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/inventario", label: "Inventario", icon: <Boxes size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/caja", label: "Caja", icon: <Wallet size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/qr", label: "QR CoDi", icon: <QrCode size={20} strokeWidth={1.8} /> },
+  { href: "/puesto/ajustes", label: "Ajustes", icon: <Settings size={20} strokeWidth={1.8} /> },
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: "Panel", icon: <LayoutDashboard size={20} /> },
-  { href: "/admin/mercados", label: "Mercados", icon: <Store size={20} /> },
-  { href: "/admin/analytics", label: "Analítica", icon: <BarChart3 size={20} /> },
+  { href: "/admin", label: "Panel", icon: <LayoutDashboard size={20} strokeWidth={1.8} /> },
+  { href: "/admin/mercados", label: "Mercados", icon: <Store size={20} strokeWidth={1.8} /> },
+  { href: "/admin/analytics", label: "Analítica", icon: <BarChart3 size={20} strokeWidth={1.8} /> },
   { href: "/admin/reportes", label: "Reportes", icon: <ReceiptIcon /> },
 ];
 
 function ReceiptIcon() {
-  return <ShoppingCart size={20} />;
+  return <ClipboardList size={20} strokeWidth={1.8} />;
 }
+
+function Logo({ size = "md" }: { size?: "md" | "sm" }) {
+  return (
+    <span
+      className={clsx(
+        "grid place-items-center rounded-xl bg-[#168653] text-white font-extrabold tracking-tight shadow-[0_2px_8px_rgba(22,134,83,0.3)]",
+        size === "md" ? "h-9 w-9 text-base" : "h-8 w-8 text-sm",
+      )}
+      aria-hidden="true"
+    >
+      P
+    </span>
+  );
+}
+
+// Bottom nav móvil: acción principal COBRAR elevada al centro.
+const MOBILE_TABS: { href: string; label: string; icon: ReactNode }[] = [
+  { href: "/puesto", label: "Inicio", icon: <LayoutDashboard size={22} strokeWidth={1.8} /> },
+  { href: "/puesto/ventas", label: "Ventas", icon: <ReceiptIcon /> },
+  { href: "/__cobrar__", label: "Cobrar", icon: <ShoppingCart size={24} strokeWidth={2} /> },
+  { href: "/puesto/pedidos", label: "Pedidos", icon: <ClipboardList size={22} strokeWidth={1.8} /> },
+  { href: "/puesto/caja", label: "Caja", icon: <Wallet size={22} strokeWidth={1.8} /> },
+];
 
 export function StaffShell({
   mode,
@@ -63,17 +86,18 @@ export function StaffShell({
 
   if (status === "loading" || !isStaff) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FFF9ED]">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#159B67] border-t-transparent" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F9F7]">
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#168653]/20 border-t-[#168653]" />
       </div>
     );
   }
 
   const nav = mode === "merchant" ? MERCHANT_NAV : ADMIN_NAV;
   const home = mode === "merchant" ? "/puesto" : "/admin";
+  const userName = session?.user?.name ?? session?.user?.email ?? "Cuenta";
 
   const renderNav = () => (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-0.5" aria-label="Navegación principal">
       {nav.map((item) => {
         const active =
           item.href === home ? pathname === home : pathname.startsWith(item.href);
@@ -82,85 +106,130 @@ export function StaffShell({
             key={item.href}
             href={item.href}
             onClick={() => setOpen(false)}
+            aria-current={active ? "page" : undefined}
             className={clsx(
-              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+              "puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-[background-color,color] duration-150",
               active
-                ? "bg-[#159B67] text-white"
-                : "text-[#202923]/70 hover:bg-[#159B67]/10 hover:text-[#202923]",
+                ? "bg-[#E8F5EE] text-[#105C3B]"
+                : "text-[#68756D] hover:bg-[#F0F3F1] hover:text-[#17221C]",
             )}
           >
-            {item.icon}
+            <span className={clsx("shrink-0", active ? "text-[#168653]" : "text-[#68756D]")}>
+              {item.icon}
+            </span>
             {item.label}
           </Link>
         );
       })}
+      <div className="my-2 border-t border-[#E4E9E6]" />
       <button
         onClick={() => signOut({ callbackUrl: "/puesto/login" })}
-        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+        className="puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#D94B4B] hover:bg-[#FBEAEA] transition-[background-color] duration-150"
       >
-        <LogOut size={20} />
-        Salir
+        <LogOut size={20} strokeWidth={1.8} />
+        Cerrar sesión
       </button>
     </nav>
   );
 
   return (
-    <div className="min-h-screen bg-[#FFF9ED] text-[#202923]">
+    <div className="min-h-screen bg-[#F7F9F7] text-[#17221C] font-outfit">
       {/* Sidebar desktop */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-[#e7ded0] bg-white p-4 z-40">
-        <Link href={home} className="flex items-center gap-2 px-2 py-3 mb-4">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#159B67] text-white font-bold">P</span>
-          <span className="font-bold text-lg">Puestito</span>
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-[#E4E9E6] bg-white z-40">
+        <Link href={home} className="flex items-center gap-2.5 px-5 h-16 border-b border-[#EDF1EE]">
+          <Logo />
+          <span className="font-extrabold text-[17px] tracking-tight text-[#17221C]">
+            Puestito
+          </span>
         </Link>
-        {renderNav()}
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          {renderNav()}
+        </div>
+        <div className="border-t border-[#EDF1EE] px-5 py-4">
+          <p className="text-sm font-semibold text-[#17221C] truncate">{userName}</p>
+          <p className="text-xs text-[#68756D] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
+        </div>
       </aside>
 
       {/* Topbar mobile */}
-      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b border-[#e7ded0] bg-white px-4 py-3">
-        <Link href={home} className="flex items-center gap-2 font-bold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#159B67] text-white text-sm">P</span>
+      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between border-b border-[#E4E9E6] bg-white/90 backdrop-blur-md px-4 h-14">
+        <Link href={home} className="flex items-center gap-2 font-extrabold tracking-tight">
+          <Logo size="sm" />
           Puestito
         </Link>
-        <button onClick={() => setOpen(true)} aria-label="Menú">
-          <Menu size={24} />
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="Abrir menú"
+          className="puestito-touch puestito-focus grid h-10 w-10 place-items-center rounded-xl text-[#17221C] hover:bg-[#F0F3F1]"
+        >
+          <Menu size={22} />
         </button>
       </header>
 
       {/* Drawer mobile */}
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-0 h-full w-72 bg-white p-4 shadow-xl">
-            <div className="flex justify-end mb-2">
-              <button onClick={() => setOpen(false)} aria-label="Cerrar"><X size={24} /></button>
+          <div
+            className="absolute inset-0 bg-[#17221C]/40 backdrop-blur-[2px] animate-[fadeIn_.2s_ease-out]"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-white p-4 shadow-2xl overscroll-contain animate-[slideInLeft_.25s_cubic-bezier(0.16,1,0.3,1)]" role="dialog" aria-modal="true" aria-label="Menú">
+            <div className="flex items-center justify-between mb-4 px-1">
+              <span className="flex items-center gap-2 font-extrabold tracking-tight">
+                <Logo size="sm" /> Puestito
+              </span>
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="Cerrar menú"
+                className="puestito-touch puestito-focus grid h-9 w-9 place-items-center rounded-xl hover:bg-[#F0F3F1]"
+              >
+                <X size={20} />
+              </button>
             </div>
             {renderNav()}
           </div>
         </div>
       )}
 
-      <main className={clsx("px-4 py-6 md:ml-60 md:px-8", mode === "merchant" && "pb-24")}>
+      <main className={clsx("px-4 py-6 md:ml-60 md:px-8", mode === "merchant" && "pb-28")}>
         {children}
       </main>
 
-      {/* Bottom nav merchant (mobile) */}
+      {/* Bottom nav merchant (mobile) — COBRAR elevado al centro */}
       {mode === "merchant" && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#e7ded0] bg-white">
-          {[
-            { href: "/puesto", icon: <LayoutDashboard size={20} />, label: "Inicio" },
-            { href: "/puesto/cobrar", icon: <ShoppingCart size={20} />, label: "Cobrar" },
-            { href: "/puesto/pedidos", icon: <ClipboardList size={20} />, label: "Pedidos" },
-            { href: "/puesto/caja", icon: <Wallet size={20} />, label: "Caja" },
-            { href: "/puesto/ajustes", icon: <Settings size={20} />, label: "Ajustes" },
-          ].map((item) => {
+        <nav
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4E9E6] bg-white/95 backdrop-blur-md"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          aria-label="Navegación rápida"
+        >
+          {MOBILE_TABS.map((item) => {
+            if (item.href === "/__cobrar__") {
+              const active = pathname === "/puesto/cobrar";
+              return (
+                <div key={item.href} className="flex justify-center -mt-7">
+                  <Link
+                    href="/puesto/cobrar"
+                    aria-label="Cobrar"
+                    className={clsx(
+                      "puestito-touch puestito-focus grid h-14 w-14 place-items-center rounded-2xl text-white shadow-[0_6px_20px_rgba(22,134,83,0.4)] transition-[transform,background-color] duration-150 active:scale-95",
+                      active ? "bg-[#105C3B]" : "bg-[#168653]",
+                    )}
+                  >
+                    {item.icon}
+                  </Link>
+                </div>
+              );
+            }
             const active = pathname === item.href || (item.href !== "/puesto" && pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium",
-                  active ? "text-[#159B67]" : "text-stone-400",
+                  "puestito-touch puestito-focus flex flex-col items-center justify-center gap-0.5 pt-2.5 pb-2 text-[10px] font-semibold transition-colors duration-150",
+                  active ? "text-[#168653]" : "text-[#68756D]",
                 )}
               >
                 {item.icon}

@@ -108,7 +108,7 @@ export default function ProductosPage() {
                 <p className="font-semibold text-sm">{p.name}</p>
                 {p.isFavorite && <span title="Favorito">⭐</span>}
               </div>
-              <p className="text-[#159B67] font-bold mt-1">{fmtMXN(p.price)} <span className="text-xs text-stone-400 font-normal">/ {p.unit.toLowerCase()}</span></p>
+              <p className="text-[#168653] font-bold mt-1">{fmtMXN(p.price)} <span className="text-xs text-stone-400 font-normal">/ {p.unit.toLowerCase()}</span></p>
               {p.costPrice != null && Number(p.costPrice) > 0 && (
                 <p className="text-xs text-stone-400 mt-0.5">
                   Costo {fmtMXN(p.costPrice)} · margen {fmtMXN(Number(p.price) - Number(p.costPrice))}

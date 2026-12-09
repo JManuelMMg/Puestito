@@ -77,7 +77,7 @@ export default async function MercadosPage({
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Hero */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#159B67] to-[#116149] text-white p-8 sm:p-12 mb-10 relative overflow-hidden">
+      <section className="rounded-3xl bg-gradient-to-br from-[#168653] to-[#105C3B] text-white p-8 sm:p-12 mb-10 relative overflow-hidden">
         <div className="relative z-10 max-w-xl">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Compra en tu mercado, como siempre.
@@ -102,9 +102,9 @@ export default async function MercadosPage({
       )}
 
       {markets.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#e7ded0] bg-white p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-[#E4E9E6] bg-white p-12 text-center">
           <Store size={40} className="mx-auto text-stone-300 mb-3" />
-          <p className="font-semibold text-[#202923]">
+          <p className="font-semibold text-[#17221C]">
             {query ? "Sin resultados para tu búsqueda" : "Aún no hay mercados publicados"}
           </p>
           <p className="text-sm text-stone-400 mt-1">
@@ -120,23 +120,24 @@ export default async function MercadosPage({
               <Link
                 key={m.id}
                 href={`/mercados/${m.id}`}
-                className="group bg-white rounded-2xl border border-[#e7ded0] overflow-hidden shadow-sm hover:shadow-md hover:border-[#159B67]/40 transition flex flex-col"
+                style={{ animationDelay: `${Math.min(markets.indexOf(m), 8) * 40}ms` }}
+                className="group bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-[#168653]/40 transition-[box-shadow,border-color,transform] duration-200 animate-[popIn_.35s_cubic-bezier(0.16,1,0.3,1)_both] flex flex-col"
               >
-                <div className="h-36 bg-gradient-to-br from-[#159B67]/15 via-[#F5BD45]/20 to-[#FFF9ED] relative">
+                <div className="h-36 bg-gradient-to-br from-[#168653]/15 via-[#F2B544]/20 to-[#F7F9F7] relative">
                   {m.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 grid place-items-center">
-                      <Store size={48} className="text-[#159B67]/30" />
+                      <Store size={48} className="text-[#168653]/30" />
                     </div>
                   )}
-                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#116149]">
+                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#105C3B]">
                     {m._count.stalls} puestos
                   </span>
                 </div>
                 <div className="p-4 flex flex-col flex-1">
-                  <h2 className="font-bold text-[#202923] group-hover:text-[#159B67] transition">{m.name}</h2>
+                  <h2 className="font-bold text-[#17221C] group-hover:text-[#168653] transition">{m.name}</h2>
                   {m.description && (
                     <p className="text-xs text-stone-500 mt-1 line-clamp-2">{m.description}</p>
                   )}
@@ -153,15 +154,15 @@ export default async function MercadosPage({
                     )}
                   </div>
                   {topProducts.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-[#f0e9dc] flex flex-wrap gap-1.5">
+                    <div className="mt-3 pt-3 border-t border-[#EDF1EE] flex flex-wrap gap-1.5">
                       {topProducts.map((p) => (
-                        <span key={p.id} className="rounded-full bg-[#FFF9ED] border border-[#e7ded0] px-2 py-0.5 text-[11px] text-stone-600">
+                        <span key={p.id} className="rounded-full bg-[#F7F9F7] border border-[#E4E9E6] px-2 py-0.5 text-[11px] text-stone-600">
                           {p.name} · {fmtMXN(Number(p.price))}
                         </span>
                       ))}
                     </div>
                   )}
-                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#159B67]">
+                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#168653]">
                     Ver mercado <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
                   </span>
                 </div>

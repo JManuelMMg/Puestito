@@ -113,7 +113,7 @@ export default function MercadoDetailPage() {
       )}
 
       {stalls.length === 0 ? <EmptyState title="Sin puestos" /> : (
-        <Card className="divide-y divide-[#f0e9dc]">
+        <Card className="divide-y divide-[#EDF1EE]">
           {stalls.map((s) => (
             <div key={s.id} className="px-4 py-3 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-40">
@@ -137,7 +137,7 @@ export default function MercadoDetailPage() {
 
       {/* Avisos del mercado */}
       <div className="flex justify-between items-center">
-        <h2 className="font-bold flex items-center gap-2"><Megaphone size={18} className="text-[#F5BD45]" /> Avisos ({announcements.length})</h2>
+        <h2 className="font-bold flex items-center gap-2"><Megaphone size={18} className="text-[#F2B544]" /> Avisos ({announcements.length})</h2>
         <Btn variant="ghost" onClick={() => setShowAnnForm(!showAnnForm)}>+ Publicar aviso</Btn>
       </div>
 
@@ -153,7 +153,7 @@ export default function MercadoDetailPage() {
       )}
 
       {announcements.length > 0 && (
-        <Card className="divide-y divide-[#f0e9dc]">
+        <Card className="divide-y divide-[#EDF1EE]">
           {announcements.map((a) => (
             <div key={a.id} className="px-4 py-3 flex items-start gap-3">
               <div className="flex-1 min-w-0">
@@ -172,7 +172,7 @@ export default function MercadoDetailPage() {
       )}
 
       <p className="text-xs text-stone-400">
-        <Link href="/admin/mercados" className="text-[#159B67]">← Volver a mercados</Link>
+        <Link href="/admin/mercados" className="text-[#168653]">← Volver a mercados</Link>
       </p>
     </div>
   );

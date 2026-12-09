@@ -59,7 +59,7 @@ export default function InventarioPage() {
       {loading ? <Spinner /> : items.length === 0 ? (
         <EmptyState title="Sin inventario" hint="Registra productos con stock para verlos aquí." />
       ) : (
-        <Card className="divide-y divide-[#f0e9dc]">
+        <Card className="divide-y divide-[#EDF1EE]">
           {items.map((i) => {
             const low = i.product.stockMin != null && Number(i.quantity) <= Number(i.product.stockMin);
             return (

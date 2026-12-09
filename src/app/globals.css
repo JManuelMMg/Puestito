@@ -51,7 +51,7 @@ body::-webkit-scrollbar-thumb {
   --spacing-92_5: 23.125rem;
   /* Font sizes */
   --font-size-xxs: 13px;
-  /* Font family */
+  /* Font family (Inter — la clase `font-outfit` se conserva por compatibilidad) */
   --font-family-outfit: var(--font-outfit), system-ui, sans-serif;
 }
 
@@ -128,7 +128,7 @@ body::-webkit-scrollbar-thumb {
 /* GLOBAL VARIABLES */
 :root {
   /* Font families */
-  --font-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-outfit: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-outfit), system-ui, sans-serif;
   --background: #ffffff;
   --foreground: #000;
@@ -191,6 +191,8 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-outfit), system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
 }
 
 @layer components {
@@ -246,7 +248,7 @@ body {
 
   .prose h1 {
     margin: 12px 0 !important;
-    font-family: Outfit, sans-serif !important;
+    font-family: Inter, sans-serif !important;
     font-size: 24px !important;
     font-weight: 600 !important;
   }
@@ -306,18 +308,62 @@ body {
     scrollbar-width: none;
   }
 }
-/* ─── Puestito brand palette ─────────────────────────────────────── */
+/* ─── Puestito design system ────────────────────────────────────── */
 :root {
-  --puestito-green: #159B67;
-  --puestito-green-dark: #116149;
-  --puestito-cream: #FFF9ED;
-  --puestito-carbon: #202923;
-  --puestito-yellow: #F5BD45;
+  /* Brand (master spec) */
+  --puestito-green: #168653;
+  --puestito-green-deep: #105C3B;
+  --puestito-green-soft: #E8F5EE;
+  --puestito-cream: #F7F9F7;
+  --puestito-carbon: #17221C;
+  --puestito-muted: #68756D;
+  --puestito-yellow: #F2B544;
+  --puestito-red: #D94B4B;
+  --puestito-border: #E4E9E6;
+  --puestito-border-strong: #D3DCD7;
+
+  /* Motion (Emil Kowalski: ease-out entradas, ease-in salidas, <300ms) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
 }
 
 .puestito-bg { background-color: var(--puestito-cream); }
 .puestito-text { color: var(--puestito-carbon); }
 .puestito-primary { background-color: var(--puestito-green); }
-.puestito-primary:hover { background-color: var(--puestito-green-dark); }
+.puestito-primary:hover { background-color: var(--puestito-green-deep); }
 .puestito-accent { background-color: var(--puestito-yellow); color: var(--puestito-carbon); }
-.puestito-border { border-color: #e7ded0; }
+.puestito-border { border-color: var(--puestito-border); }
+
+/* Números alineados en tablas/métricas financieras */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Touch: elimina el delay de doble-tap en controles */
+.puestito-touch,
+.puestito-touch * { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Foco visible consistente (Vercel guidelines: nunca outline-none sin reemplazo) */
+.puestito-focus:focus-visible {
+  outline: 2px solid var(--puestito-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Respeta prefers-reduced-motion en animaciones no esenciales */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse, .animate-spin { animation-duration: 2s; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes popIn {
+  from { transform: scale(0.96) translateY(8px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}

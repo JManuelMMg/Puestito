@@ -33,7 +33,8 @@ export default function VentasPage() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${filter === f ? "bg-[#159B67] text-white" : "bg-white border border-[#e7ded0]"}`}
+            aria-pressed={filter === f}
+            className={`puestito-touch rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 ${filter === f ? "bg-[#168653] text-white shadow-[0_2px_6px_rgba(22,134,83,0.3)]" : "bg-white border border-[#E4E9E6] text-[#68756D] hover:border-[#168653]/40 hover:text-[#17221C]"}`}
           >
             {f === "" ? "Todas" : f === "PAID" ? "Pagadas" : f === "PENDING_PAYMENT" ? "Pendientes" : "Reembolsadas"}
           </button>
@@ -43,16 +44,16 @@ export default function VentasPage() {
       {loading ? <Spinner /> : filtered.length === 0 ? (
         <EmptyState title="Sin ventas" />
       ) : (
-        <Card className="divide-y divide-[#f0e9dc]">
+        <Card className="divide-y divide-[#EDF1EE]">
           {filtered.map((s) => (
             <div key={s.id}>
-              <button className="w-full flex items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(open === s.id ? null : s.id)}>
+              <button className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#F7F9F7] transition-colors" onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id}>
                 <div>
                   <p className="font-semibold text-sm">{s.number} <span className="text-stone-400 font-normal">· P{s.stall.number}</span></p>
                   <p className="text-xs text-stone-400">{new Date(s.createdAt).toLocaleString("es-MX")}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold">{fmtMXN(s.total)}</p>
+                  <p className="font-bold tnum">{fmtMXN(s.total)}</p>
                   <Badge tone={s.status === "PAID" ? "green" : s.status === "PENDING_PAYMENT" ? "yellow" : "red"}>
                     {s.status === "PAID" ? "Pagada" : s.status === "PENDING_PAYMENT" ? "Pendiente CoDi" : s.status}
                   </Badge>

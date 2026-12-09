@@ -101,10 +101,10 @@ export default function ClientesPage() {
       {loading ? <Spinner /> : customers.length === 0 ? (
         <EmptyState title="Sin clientes" hint="Los clientes se registran de forma opcional al cobrar o desde aquí." />
       ) : (
-        <Card className="divide-y divide-[#f0e9dc]">
+        <Card className="divide-y divide-[#EDF1EE]">
           {customers.map((c) => (
             <div key={c.id} className="px-4 py-3 flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#159B67]/10 text-[#159B67]">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#168653]/10 text-[#168653]">
                 <UserRound size={18} />
               </span>
               <div className="flex-1 min-w-0">

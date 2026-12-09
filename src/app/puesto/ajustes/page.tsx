@@ -68,21 +68,21 @@ export default function AjustesPage() {
         <h2 className="font-bold">Anuncios de voz</h2>
         <label className="flex items-center justify-between text-sm">
           <span>Activar anuncios</span>
-          <input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} className="h-5 w-5 accent-[#159B67]" />
+          <input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} className="h-5 w-5 accent-[#168653]" />
         </label>
         <Field label={`Velocidad: ${cfg.rate.toFixed(1)}`}>
-          <input type="range" min="0.5" max="2" step="0.1" value={cfg.rate} onChange={(e) => setCfg({ ...cfg, rate: Number(e.target.value) })} className="w-full accent-[#159B67]" />
+          <input type="range" min="0.5" max="2" step="0.1" value={cfg.rate} onChange={(e) => setCfg({ ...cfg, rate: Number(e.target.value) })} className="w-full accent-[#168653]" />
         </Field>
         <Field label={`Volumen: ${Math.round(cfg.volume * 100)}%`}>
-          <input type="range" min="0" max="1" step="0.1" value={cfg.volume} onChange={(e) => setCfg({ ...cfg, volume: Number(e.target.value) })} className="w-full accent-[#159B67]" />
+          <input type="range" min="0" max="1" step="0.1" value={cfg.volume} onChange={(e) => setCfg({ ...cfg, volume: Number(e.target.value) })} className="w-full accent-[#168653]" />
         </Field>
         <label className="flex items-center justify-between text-sm">
           <span>Anunciar importe</span>
-          <input type="checkbox" checked={cfg.announceAmount} onChange={(e) => setCfg({ ...cfg, announceAmount: e.target.checked })} className="h-5 w-5 accent-[#159B67]" />
+          <input type="checkbox" checked={cfg.announceAmount} onChange={(e) => setCfg({ ...cfg, announceAmount: e.target.checked })} className="h-5 w-5 accent-[#168653]" />
         </label>
         <label className="flex items-center justify-between text-sm">
           <span>Anunciar producto</span>
-          <input type="checkbox" checked={cfg.announceProduct} onChange={(e) => setCfg({ ...cfg, announceProduct: e.target.checked })} className="h-5 w-5 accent-[#159B67]" />
+          <input type="checkbox" checked={cfg.announceProduct} onChange={(e) => setCfg({ ...cfg, announceProduct: e.target.checked })} className="h-5 w-5 accent-[#168653]" />
         </label>
         <div className="flex gap-2">
           <Btn variant="ghost" onClick={test}>Probar voz</Btn>
@@ -95,7 +95,7 @@ export default function AjustesPage() {
       </Card>
 
       <Card className="p-5 space-y-3">
-        <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#159B67]" /> Telegram</h2>
+        <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#168653]" /> Telegram</h2>
         {!tg?.configured ? (
           <p className="text-sm text-stone-500">
             El bot de Telegram estará disponible cuando el servidor configure TELEGRAM_BOT_TOKEN.

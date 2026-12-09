@@ -38,12 +38,12 @@ export default function AdminDashboard() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#e7ded0]">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E9E6]">
             <h2 className="font-bold">Mercados</h2>
-            <Link href="/admin/mercados" className="text-sm text-[#159B67] font-medium">Ver todos →</Link>
+            <Link href="/admin/mercados" className="text-sm text-[#168653] font-medium">Ver todos →</Link>
           </div>
           {markets.length === 0 ? <EmptyState title="Sin mercados" /> : (
-            <ul className="divide-y divide-[#f0e9dc]">
+            <ul className="divide-y divide-[#EDF1EE]">
               {markets.slice(0, 8).map((m) => (
                 <li key={m.id}>
                   <Link href={`/admin/mercados/${m.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-stone-50">
@@ -63,12 +63,12 @@ export default function AdminDashboard() {
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#e7ded0]">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E9E6]">
             <h2 className="font-bold">Organizaciones</h2>
-            <Link href="/admin/mercados?new=org" className="text-sm text-[#159B67] font-medium">+ Nueva</Link>
+            <Link href="/admin/mercados?new=org" className="text-sm text-[#168653] font-medium">+ Nueva</Link>
           </div>
           {orgs.length === 0 ? <EmptyState title="Sin organizaciones" /> : (
-            <ul className="divide-y divide-[#f0e9dc]">
+            <ul className="divide-y divide-[#EDF1EE]">
               {orgs.map((o) => (
                 <li key={o.id} className="flex items-center justify-between px-5 py-3">
                   <div>

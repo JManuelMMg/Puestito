@@ -43,7 +43,7 @@ export default function QrPage() {
       <PageHeader title="QR CoDi del puesto" subtitle="Monto abierto: cada pago crea su propio registro" />
 
       {stalls.length > 1 && (
-        <select className="w-full rounded-xl border border-[#e7ded0] bg-white px-3 py-2.5 text-sm" value={stallId} onChange={(e) => { setStallId(e.target.value); setQr(null); }}>
+        <select className="w-full rounded-xl border border-[#E4E9E6] bg-white px-3 py-2.5 text-sm" value={stallId} onChange={(e) => { setStallId(e.target.value); setQr(null); }}>
           {stalls.map((s) => <option key={s.id} value={s.id}>Puesto {s.number} — {s.name}</option>)}
         </select>
       )}
@@ -54,7 +54,7 @@ export default function QrPage() {
       {qr?.qrString && (
         <Card className="p-6 text-center space-y-4">
           <p className="font-bold">Comparte este QR con tus clientes. Muestra el importe en tu app bancaria.</p>
-          <div className="mx-auto w-64 h-64 bg-white p-4 rounded-2xl border border-[#e7ded0]">
+          <div className="mx-auto w-64 h-64 bg-white p-4 rounded-2xl border border-[#E4E9E6]">
             <QRCode value={qr.qrString} size={240} />
           </div>
           <p className="text-xs text-stone-400">

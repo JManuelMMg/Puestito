@@ -63,7 +63,7 @@ export default function ReportesPage() {
               <a
                 key={kind}
                 href={`/api/v1/exports/${kind}`}
-                className="rounded-xl border border-[#e7ded0] bg-white px-3 py-2 text-xs font-semibold text-[#159B67] hover:bg-stone-50"
+                className="rounded-xl border border-[#E4E9E6] bg-white px-3 py-2 text-xs font-semibold text-[#168653] hover:bg-stone-50"
               >
                 {label}
               </a>
@@ -77,7 +77,7 @@ export default function ReportesPage() {
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-stone-400 border-b border-[#e7ded0]">
+              <tr className="text-left text-xs text-stone-400 border-b border-[#E4E9E6]">
                 <th className="px-4 py-3">Fecha</th>
                 <th className="px-4 py-3">Efectivo</th>
                 <th className="px-4 py-3">CoDi</th>
@@ -88,7 +88,7 @@ export default function ReportesPage() {
                 <th className="px-4 py-3">Diferencia</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f0e9dc]">
+            <tbody className="divide-y divide-[#EDF1EE]">
               {sessions.map((s) => (
                 <tr key={s.id}>
                   <td className="px-4 py-3">{new Date(s.createdAt).toLocaleString("es-MX")}</td>

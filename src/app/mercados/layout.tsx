@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Store, UserRound } from "lucide-react";
+import { Store, UserRound, Search } from "lucide-react";
 
 export const metadata = {
   title: { default: "Puestito Mercados", template: "%s · Puestito Mercados" },
@@ -7,33 +7,35 @@ export const metadata = {
 
 export default function MercadosLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#FFF9ED] flex flex-col">
+    <div className="min-h-screen bg-[#F7F9F7] flex flex-col">
       {/* Top bar estilo storefront */}
-      <div className="bg-[#116149] text-white/90 text-xs">
+      <div className="bg-[#105C3B] text-white/90 text-xs">
         <div className="max-w-6xl mx-auto px-4 py-1.5 flex items-center justify-between">
           <span>El poder de tu negocio, en la palma de tu mano</span>
           <span className="hidden sm:inline">Mercados populares de México</span>
         </div>
       </div>
 
-      <header className="bg-white border-b border-[#e7ded0] sticky top-0 z-30">
+      <header className="bg-white/90 backdrop-blur-md border-b border-[#E4E9E6] sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-4">
           <Link href="/mercados" className="flex items-center gap-2 shrink-0">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#159B67] text-white">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#168653] text-white">
               <Store size={20} />
             </span>
-            <span className="font-extrabold text-lg text-[#202923] tracking-tight">
-              Puestito<span className="text-[#159B67]"> Mercados</span>
+            <span className="font-extrabold text-lg text-[#17221C] tracking-tight">
+              Puestito<span className="text-[#168653]"> Mercados</span>
             </span>
           </Link>
 
           <form action="/mercados" method="get" className="flex-1 max-w-xl mx-auto">
-            <div className="relative">
+            <div className="relative flex-1 max-w-xl mx-auto">
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#68756D]" />
               <input
                 type="search"
                 name="q"
+                aria-label="Buscar mercados, puestos o productos"
                 placeholder="Busca mercados, puestos o productos…"
-                className="w-full rounded-full border border-[#e7ded0] bg-[#FFF9ED] pl-4 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#159B67]/40"
+                className="w-full rounded-full border border-[#E4E9E6] bg-[#F7F9F7] pl-10 pr-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:outline-none focus:ring-2 focus:ring-[#168653]/30 focus:border-[#168653] focus:bg-white transition-[background-color,border-color,box-shadow]"
               />
             </div>
           </form>
@@ -41,13 +43,13 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
           <nav className="flex items-center gap-1 shrink-0">
             <Link
               href="/mercados"
-              className="hidden md:inline-flex px-3 py-2 text-sm font-medium text-[#202923] hover:text-[#159B67]"
+              className="hidden md:inline-flex px-3 py-2 text-sm font-medium text-[#17221C] hover:text-[#168653]"
             >
               Explorar
             </Link>
             <Link
               href="/puesto/login"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#159B67] px-4 py-2 text-sm font-semibold text-white hover:bg-[#116149] transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#168653] px-4 py-2 text-sm font-semibold text-white hover:bg-[#105C3B] transition"
             >
               <UserRound size={16} />
               <span className="hidden sm:inline">Soy vendedor</span>
@@ -59,7 +61,7 @@ export default function MercadosLayout({ children }: { children: React.ReactNode
 
       <main className="flex-1">{children}</main>
 
-      <footer className="bg-[#116149] text-white/80 mt-12">
+      <footer className="bg-[#105C3B] text-white/80 mt-12">
         <div className="max-w-6xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-3 text-sm">
           <div>
             <p className="font-bold text-white text-base mb-2">Puestito</p>

@@ -89,8 +89,8 @@ export default async function MercadoDetailPage({
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Header del mercado */}
-      <div className="rounded-3xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm mb-8">
-        <div className="h-44 sm:h-56 bg-gradient-to-br from-[#159B67] via-[#1db57e] to-[#F5BD45] relative">
+      <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm mb-8">
+        <div className="h-44 sm:h-56 bg-gradient-to-br from-[#168653] via-[#1E9E6A] to-[#F2B544] relative">
           {market.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={market.imageUrl} alt={market.name} className="h-full w-full object-cover" />
@@ -103,28 +103,28 @@ export default async function MercadoDetailPage({
         </div>
         <div className="p-5 grid gap-4 sm:grid-cols-3">
           <div className="flex items-start gap-2.5 text-sm">
-            <MapPin size={18} className="text-[#159B67] shrink-0 mt-0.5" />
+            <MapPin size={18} className="text-[#168653] shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#202923]">Ubicación</p>
+              <p className="font-semibold text-[#17221C]">Ubicación</p>
               <p className="text-stone-500">{market.address ?? "Por confirmar"}</p>
               {directionsUrl && (
-                <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-[#159B67] font-medium text-xs hover:underline">
+                <a href={directionsUrl} target="_blank" rel="noreferrer" className="text-[#168653] font-medium text-xs hover:underline">
                   Cómo llegar →
                 </a>
               )}
             </div>
           </div>
           <div className="flex items-start gap-2.5 text-sm">
-            <Clock size={18} className="text-[#159B67] shrink-0 mt-0.5" />
+            <Clock size={18} className="text-[#168653] shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#202923]">Horario de hoy</p>
+              <p className="font-semibold text-[#17221C]">Horario de hoy</p>
               <p className="text-stone-500">{today ?? "Consulta con la administración"}</p>
             </div>
           </div>
           <div className="flex items-start gap-2.5 text-sm">
-            <Store size={18} className="text-[#159B67] shrink-0 mt-0.5" />
+            <Store size={18} className="text-[#168653] shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#202923]">Puestos activos</p>
+              <p className="font-semibold text-[#17221C]">Puestos activos</p>
               <p className="text-stone-500">{market.stalls.length} registrados en Puestito</p>
             </div>
           </div>
@@ -136,14 +136,14 @@ export default async function MercadoDetailPage({
 
       {/* Horarios */}
       {week.length > 0 && (
-        <details className="mb-8 rounded-2xl border border-[#e7ded0] bg-white p-4 group">
-          <summary className="cursor-pointer text-sm font-semibold text-[#202923] flex items-center gap-2">
-            <Clock size={16} className="text-[#159B67]" /> Horarios de atención
+        <details className="mb-8 rounded-2xl border border-[#E4E9E6] bg-white p-4 group">
+          <summary className="cursor-pointer text-sm font-semibold text-[#17221C] flex items-center gap-2">
+            <Clock size={16} className="text-[#168653]" /> Horarios de atención
           </summary>
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             {week.map((d) => (
-              <div key={d.day} className="rounded-lg bg-[#FFF9ED] px-3 py-2">
-                <p className="font-semibold text-[#202923]">{d.day}</p>
+              <div key={d.day} className="rounded-lg bg-[#F7F9F7] px-3 py-2">
+                <p className="font-semibold text-[#17221C]">{d.day}</p>
                 <p className="text-stone-500">{d.range}</p>
               </div>
             ))}
@@ -155,10 +155,10 @@ export default async function MercadoDetailPage({
       {market.announcements.length > 0 && (
         <div className="space-y-2 mb-8">
           {market.announcements.map((a) => (
-            <div key={a.id} className="flex items-start gap-3 rounded-2xl border border-[#F5BD45]/50 bg-[#FFF9ED] px-4 py-3">
-              <Megaphone size={18} className="text-[#F5BD45] shrink-0 mt-0.5" />
+            <div key={a.id} className="flex items-start gap-3 rounded-2xl border border-[#F2B544]/50 bg-[#F7F9F7] px-4 py-3">
+              <Megaphone size={18} className="text-[#F2B544] shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-bold text-[#202923]">{a.title}</p>
+                <p className="text-sm font-bold text-[#17221C]">{a.title}</p>
                 <p className="text-sm text-stone-600">{a.body}</p>
                 <p className="text-[11px] text-stone-400 mt-1">
                   {new Date(a.createdAt).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}
@@ -173,7 +173,7 @@ export default async function MercadoDetailPage({
       {market.categories.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
           {market.categories.map((c) => (
-            <span key={c.id} className="rounded-full border border-[#e7ded0] bg-white px-3 py-1 text-xs font-medium text-stone-600">
+            <span key={c.id} className="rounded-full border border-[#E4E9E6] bg-white px-3 py-1 text-xs font-medium text-stone-600">
               {c.name}
             </span>
           ))}
@@ -181,13 +181,13 @@ export default async function MercadoDetailPage({
       )}
 
       {/* Puestos */}
-      <h2 className="text-lg font-bold text-[#202923] mb-4">
+      <h2 className="text-lg font-bold text-[#17221C] mb-4">
         Puestos en {market.name}
         <span className="ml-2 text-sm font-normal text-stone-400">({market.stalls.length})</span>
       </h2>
 
       {market.stalls.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#e7ded0] bg-white p-12 text-center text-stone-400">
+        <div className="rounded-2xl border border-dashed border-[#E4E9E6] bg-white p-12 text-center text-stone-400">
           Este mercado aún no tiene puestos publicados.
         </div>
       ) : (
@@ -196,15 +196,15 @@ export default async function MercadoDetailPage({
             <Link
               key={s.id}
               href={`/mercados/${market.id}/puestos/${s.id}`}
-              className="group bg-white rounded-2xl border border-[#e7ded0] p-4 shadow-sm hover:shadow-md hover:border-[#159B67]/40 transition flex flex-col"
+              className="group bg-white rounded-2xl border border-[#E4E9E6] p-4 shadow-sm hover:shadow-md hover:border-[#168653]/40 transition flex flex-col"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#159B67]/10 text-[#159B67] font-extrabold text-lg">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#168653]/10 text-[#168653] font-extrabold text-lg">
                     {s.number}
                   </span>
                   <div className="min-w-0">
-                    <p className="font-bold text-[#202923] truncate group-hover:text-[#159B67] transition">{s.name}</p>
+                    <p className="font-bold text-[#17221C] truncate group-hover:text-[#168653] transition">{s.name}</p>
                     <p className="text-xs text-stone-400 truncate">
                       {s.category?.name ?? "Varios"} · {s.merchant?.user?.name ?? "Comerciante"}
                     </p>
@@ -223,7 +223,7 @@ export default async function MercadoDetailPage({
               ) : (
                 <p className="mt-3 text-xs text-stone-400">Catálogo en preparación</p>
               )}
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#159B67]">
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#168653]">
                 {s._count.products} producto{s._count.products === 1 ? "" : "s"} · Ver puesto
                 <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
               </span>
@@ -236,17 +236,17 @@ export default async function MercadoDetailPage({
       {coords && (
         <div className="mt-10">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-[#202923]">Ubicación en el mapa</h2>
+            <h2 className="text-lg font-bold text-[#17221C]">Ubicación en el mapa</h2>
             <a
               href={directionsUrl ?? "#"}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#159B67] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#168653] hover:underline"
             >
               <Navigation size={12} /> Cómo llegar
             </a>
           </div>
-          <div className="rounded-3xl overflow-hidden border border-[#e7ded0] bg-white shadow-sm">
+          <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm">
             <div className="h-[380px] sm:h-[440px] relative">
               <MarketMap
                 lat={coords.lat}
@@ -255,8 +255,8 @@ export default async function MercadoDetailPage({
                 subtitle={market.address ?? undefined}
                 directionsUrl={directionsUrl}
               />
-              <div className="absolute bottom-3 left-3 z-[500] rounded-full bg-white/95 backdrop-blur px-3.5 py-1.5 text-[11px] font-semibold text-[#202923] shadow-md border border-[#e7ded0] pointer-events-none">
-                <MapPin size={11} className="inline -mt-0.5 mr-1 text-[#159B67]" />
+              <div className="absolute bottom-3 left-3 z-[500] rounded-full bg-white/95 backdrop-blur px-3.5 py-1.5 text-[11px] font-semibold text-[#17221C] shadow-md border border-[#E4E9E6] pointer-events-none">
+                <MapPin size={11} className="inline -mt-0.5 mr-1 text-[#168653]" />
                 {market.name}
               </div>
             </div>
@@ -265,7 +265,7 @@ export default async function MercadoDetailPage({
       )}
 
       <p className="mt-10 flex items-center gap-2 text-xs text-stone-400">
-        <ShieldCheck size={14} className="text-[#159B67]" />
+        <ShieldCheck size={14} className="text-[#168653]" />
         Los pedidos se recogen directamente en el puesto. El pago se realiza en el mercado
         (efectivo o CoDi) — Puestito nunca retiene tu dinero.
       </p>

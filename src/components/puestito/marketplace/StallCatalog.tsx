@@ -136,7 +136,7 @@ export default function StallCatalog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Buscar en puesto ${stallNumber}…`}
-            className="w-full rounded-full border border-[#e7ded0] bg-white pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#159B67]/40"
+            className="w-full rounded-full border border-[#E4E9E6] bg-white pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
           />
         </div>
       </div>
@@ -147,8 +147,8 @@ export default function StallCatalog({
             onClick={() => setCategoryId("all")}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               categoryId === "all"
-                ? "bg-[#159B67] text-white"
-                : "bg-white border border-[#e7ded0] text-stone-600 hover:border-[#159B67]/50"
+                ? "bg-[#168653] text-white"
+                : "bg-white border border-[#E4E9E6] text-stone-600 hover:border-[#168653]/50"
             }`}
           >
             Todos
@@ -159,8 +159,8 @@ export default function StallCatalog({
               onClick={() => setCategoryId(c.id)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 categoryId === c.id
-                  ? "bg-[#159B67] text-white"
-                  : "bg-white border border-[#e7ded0] text-stone-600 hover:border-[#159B67]/50"
+                  ? "bg-[#168653] text-white"
+                  : "bg-white border border-[#E4E9E6] text-stone-600 hover:border-[#168653]/50"
               }`}
             >
               {c.name}
@@ -171,7 +171,7 @@ export default function StallCatalog({
 
       {/* Grid de productos estilo storefront */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#e7ded0] bg-white p-12 text-center text-stone-400">
+        <div className="rounded-2xl border border-dashed border-[#E4E9E6] bg-white p-12 text-center text-stone-400">
           <Package size={36} className="mx-auto mb-2 text-stone-300" />
           No hay productos{query ? ` para “${query}”` : ""} en este puesto.
         </div>
@@ -182,15 +182,15 @@ export default function StallCatalog({
             return (
               <div
                 key={p.id}
-                className="bg-white rounded-2xl border border-[#e7ded0] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
+                className="bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
               >
-                <div className="h-32 sm:h-36 bg-gradient-to-br from-[#FFF9ED] to-[#F5BD45]/20 relative">
+                <div className="h-32 sm:h-36 bg-gradient-to-br from-[#F7F9F7] to-[#F2B544]/20 relative">
                   {p.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 grid place-items-center">
-                      <Package size={36} className="text-[#159B67]/25" />
+                      <Package size={36} className="text-[#168653]/25" />
                     </div>
                   )}
                   {out && (
@@ -205,14 +205,14 @@ export default function StallCatalog({
                   )}
                 </div>
                 <div className="p-3 flex flex-col flex-1">
-                  <p className="text-sm font-semibold text-[#202923] line-clamp-2 leading-snug">{p.name}</p>
+                  <p className="text-sm font-semibold text-[#17221C] line-clamp-2 leading-snug">{p.name}</p>
                   <p className="text-[11px] text-stone-400 mt-0.5">por {UNIT_LABEL[p.unit] ?? p.unit.toLowerCase()}</p>
                   <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                    <p className="font-extrabold text-[#159B67]">{fmtMXN(p.price)}</p>
+                    <p className="font-extrabold text-[#168653]">{fmtMXN(p.price)}</p>
                     <button
                       onClick={() => !out && addToCart(p)}
                       disabled={out}
-                      className="grid h-8 w-8 place-items-center rounded-full bg-[#159B67] text-white hover:bg-[#116149] disabled:opacity-40 transition"
+                      className="grid h-8 w-8 place-items-center rounded-full bg-[#168653] text-white hover:bg-[#105C3B] disabled:opacity-40 transition"
                       aria-label={`Agregar ${p.name}`}
                     >
                       <Plus size={16} />
@@ -229,11 +229,11 @@ export default function StallCatalog({
       {cartCount > 0 && !orderNumber && (
         <button
           onClick={() => { setError(""); setDrawerOpen(true); }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-full bg-[#202923] text-white pl-5 pr-2 py-2 shadow-xl hover:bg-[#116149] transition"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-full bg-[#17221C] text-white pl-5 pr-2 py-2 shadow-xl hover:bg-[#105C3B] transition"
         >
           <ShoppingBag size={18} />
           <span className="text-sm font-semibold">{cartCount} producto{cartCount === 1 ? "" : "s"}</span>
-          <span className="rounded-full bg-[#F5BD45] text-[#202923] text-sm font-extrabold px-3 py-1">
+          <span className="rounded-full bg-[#F2B544] text-[#17221C] text-sm font-extrabold px-3 py-1">
             {fmtMXN(cartTotal)}
           </span>
         </button>
@@ -244,9 +244,9 @@ export default function StallCatalog({
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
           <div className="relative w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#e7ded0]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E9E6]">
               <div>
-                <h2 className="font-bold text-[#202923]">Tu pedido</h2>
+                <h2 className="font-bold text-[#17221C]">Tu pedido</h2>
                 <p className="text-xs text-stone-400">{marketName} · Puesto {stallNumber} · {stallName}</p>
               </div>
               <button onClick={() => setDrawerOpen(false)} className="p-2 rounded-full hover:bg-stone-100" aria-label="Cerrar">
@@ -257,10 +257,10 @@ export default function StallCatalog({
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
               {orderNumber ? (
                 <div className="text-center py-10">
-                  <CheckCircle2 size={56} className="mx-auto text-[#159B67] mb-4" />
-                  <h3 className="text-xl font-extrabold text-[#202923]">¡Pedido enviado!</h3>
+                  <CheckCircle2 size={56} className="mx-auto text-[#168653] mb-4" />
+                  <h3 className="text-xl font-extrabold text-[#17221C]">¡Pedido enviado!</h3>
                   <p className="text-sm text-stone-500 mt-1">
-                    Folio <span className="font-bold text-[#159B67]">{orderNumber}</span>
+                    Folio <span className="font-bold text-[#168653]">{orderNumber}</span>
                   </p>
                   <p className="text-sm text-stone-500 mt-3 leading-relaxed">
                     El puesto te confirmará tu pedido. Recoge en el mercado y paga
@@ -268,7 +268,7 @@ export default function StallCatalog({
                   </p>
                   <button
                     onClick={() => { setOrderNumber(null); setDrawerOpen(false); }}
-                    className="mt-6 rounded-full bg-[#159B67] text-white font-semibold px-6 py-2.5 text-sm hover:bg-[#116149]"
+                    className="mt-6 rounded-full bg-[#168653] text-white font-semibold px-6 py-2.5 text-sm hover:bg-[#105C3B]"
                   >
                     Seguir comprando
                   </button>
@@ -283,13 +283,13 @@ export default function StallCatalog({
                   {cart.map((l) => (
                     <div key={l.product.id} className="flex items-center gap-3">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-[#202923] truncate">{l.product.name}</p>
+                        <p className="text-sm font-semibold text-[#17221C] truncate">{l.product.name}</p>
                         <p className="text-xs text-stone-400">{fmtMXN(l.product.price)} c/u</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setQty(l.product.id, l.qty - 1)}
-                          className="h-8 w-8 grid place-items-center rounded-full border border-[#e7ded0] hover:bg-stone-50"
+                          className="h-8 w-8 grid place-items-center rounded-full border border-[#E4E9E6] hover:bg-stone-50"
                           aria-label="Quitar uno"
                         >
                           <Minus size={14} />
@@ -297,38 +297,38 @@ export default function StallCatalog({
                         <span className="w-6 text-center text-sm font-bold">{l.qty}</span>
                         <button
                           onClick={() => setQty(l.product.id, l.qty + 1)}
-                          className="h-8 w-8 grid place-items-center rounded-full border border-[#e7ded0] hover:bg-stone-50"
+                          className="h-8 w-8 grid place-items-center rounded-full border border-[#E4E9E6] hover:bg-stone-50"
                           aria-label="Agregar uno"
                         >
                           <Plus size={14} />
                         </button>
                       </div>
-                      <p className="w-20 text-right text-sm font-bold text-[#202923]">
+                      <p className="w-20 text-right text-sm font-bold text-[#17221C]">
                         {fmtMXN(l.qty * l.product.price)}
                       </p>
                     </div>
                   ))}
 
-                  <div className="pt-3 border-t border-[#e7ded0] space-y-2.5">
+                  <div className="pt-3 border-t border-[#E4E9E6] space-y-2.5">
                     <input
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Tu nombre (opcional)"
-                      className="w-full rounded-xl border border-[#e7ded0] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#159B67]/40"
+                      className="w-full rounded-xl border border-[#E4E9E6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
                     />
                     <input
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="WhatsApp / teléfono (opcional)"
                       inputMode="tel"
-                      className="w-full rounded-xl border border-[#e7ded0] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#159B67]/40"
+                      className="w-full rounded-xl border border-[#E4E9E6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
                     />
                     <textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Notas para el puesto (opcional)"
                       rows={2}
-                      className="w-full rounded-xl border border-[#e7ded0] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#159B67]/40"
+                      className="w-full rounded-xl border border-[#E4E9E6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
                     />
                   </div>
                 </>
@@ -336,16 +336,16 @@ export default function StallCatalog({
             </div>
 
             {!orderNumber && cart.length > 0 && (
-              <div className="border-t border-[#e7ded0] px-5 py-4">
+              <div className="border-t border-[#E4E9E6] px-5 py-4">
                 {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm text-stone-500">Total estimado</span>
-                  <span className="text-lg font-extrabold text-[#202923]">{fmtMXN(cartTotal)}</span>
+                  <span className="text-lg font-extrabold text-[#17221C]">{fmtMXN(cartTotal)}</span>
                 </div>
                 <button
                   onClick={submitOrder}
                   disabled={submitting}
-                  className="w-full rounded-xl bg-[#159B67] text-white font-bold py-3.5 text-sm hover:bg-[#116149] disabled:opacity-50 transition flex items-center justify-center gap-2"
+                  className="w-full rounded-xl bg-[#168653] text-white font-bold py-3.5 text-sm hover:bg-[#105C3B] disabled:opacity-50 transition flex items-center justify-center gap-2"
                 >
                   <Store size={17} />
                   {submitting ? "Enviando…" : "Hacer pedido para recoger"}

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 const MarketMapInner = dynamic(() => import("./MarketMapInner"), {
   ssr: false,
   loading: () => (
-    <div className="h-full w-full animate-pulse bg-[#e9e2d6]" />
+    <div className="h-full w-full animate-pulse bg-[#EDF1EE]" />
   ),
 });
 

@@ -101,7 +101,7 @@ export default function PedidosPage() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${filter === f ? "bg-[#159B67] text-white" : "bg-white border border-[#e7ded0]"}`}
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${filter === f ? "bg-[#168653] text-white" : "bg-white border border-[#E4E9E6]"}`}
           >
             {f === "" ? "Todos" : STATUS_META[f]?.label ?? f}
           </button>
@@ -111,7 +111,7 @@ export default function PedidosPage() {
       {loading ? <Spinner /> : filtered.length === 0 ? (
         <EmptyState title="Sin pedidos" hint="Los pedidos que hagan los clientes desde el marketplace aparecerán aquí." />
       ) : (
-        <Card className="divide-y divide-[#f0e9dc]">
+        <Card className="divide-y divide-[#EDF1EE]">
           {filtered.map((o) => (
             <div key={o.id}>
               <button className="w-full flex items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(open === o.id ? null : o.id)}>
