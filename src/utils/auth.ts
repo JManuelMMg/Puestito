@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { bagistoFetch } from "@/utils/bagisto";
 import { CUSTOMER_LOGIN } from "@/graphql/customer/mutations";
 import { prisma } from "@/lib/prisma";
+import { BAGISTO_CONFIGURED } from "@/utils/constants";
 import bcrypt from "bcryptjs";
 
 interface CustomerLoginResponse {
@@ -27,47 +28,53 @@ export const authOptions: NextAuthOptions = {
   },
 
   providers: [
-    CredentialsProvider({
-      name: "Credentials",
-      credentials: {
-        username: { label: "Email", type: "text" },
-        password: { label: "Password", type: "password" },
-      },
+    // El proveedor de clientes Bagisto solo existe cuando hay backend
+    // configurado; sin él, /customer/login redirige a /puesto/login.
+    ...(BAGISTO_CONFIGURED
+      ? [
+          CredentialsProvider({
+            name: "Credentials",
+            credentials: {
+              username: { label: "Email", type: "text" },
+              password: { label: "Password", type: "password" },
+            },
 
 
-      authorize: async (credentials): Promise<User | null> => {
-        if (!credentials?.username || !credentials?.password) {
-          throw new Error("Email and password are required.");
-        }
+            authorize: async (credentials): Promise<User | null> => {
+              if (!credentials?.username || !credentials?.password) {
+                throw new Error("Email and password are required.");
+              }
 
-        const input = {
-          email: credentials.username,
-          password: credentials.password,
-        };
+              const input = {
+                email: credentials.username,
+                password: credentials.password,
+              };
 
 
-        const res = await bagistoFetch<CustomerLoginResponse>({
-          query: CUSTOMER_LOGIN,
-          variables: { input },
-          cache: "no-store",
-        });
+              const res = await bagistoFetch<CustomerLoginResponse>({
+                query: CUSTOMER_LOGIN,
+                variables: { input },
+                cache: "no-store",
+              });
 
-        const data = res?.body?.data?.createCustomerLogin?.customerLogin;
+              const data = res?.body?.data?.createCustomerLogin?.customerLogin;
 
-        if (!data || !data.success || !data.token) {
-          throw new Error(data?.message || "Invalid credentials.");
-        }
+              if (!data || !data.success || !data.token) {
+                throw new Error(data?.message || "Invalid credentials.");
+              }
 
-        return {
-          id: data.id ?? "",
-          email: credentials.username,
-          name: credentials.username,
-          apiToken: data.apiToken ?? "",
-          accessToken: data.token ?? "",
-          role: "customer",
-        };
-      },
-    }),
+              return {
+                id: data.id ?? "",
+                email: credentials.username,
+                name: credentials.username,
+                apiToken: data.apiToken ?? "",
+                accessToken: data.token ?? "",
+                role: "customer",
+              };
+            },
+          }),
+        ]
+      : []),
 
     // ─── Puestito staff (admins, merchants, cashiers) — Neon/PostgreSQL ───
     CredentialsProvider({
