@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MessageCircle, X, Send, Bot } from "lucide-react";
+import Image from "next/image";
+import { X, Send } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
 
 export type ChatContext = "storefront" | "seller" | "admin";
@@ -21,23 +22,23 @@ interface ChatMessage {
 
 const WELCOME: Record<ChatContext, { text: string; suggestions: string[] }> = {
   storefront: {
-    text: "¡Hola! Soy el asistente de Puestito 🛒 Busca productos, compara precios, ve promociones y cómo llegar a los puestos. ¿Qué se te antoja?",
+    text: "¡Hola! Soy Canelito, la mascota y asistente de Puestito 🐾 Puedo ayudarte a buscar productos, comparar precios, ver promociones y encontrar puestos. ¿Qué se te antoja?",
     suggestions: ["¿Qué promociones hay?", "Buscar aguacate", "¿Qué mercados hay?", "¿A qué hora abren?"],
   },
   seller: {
-    text: "¡Hola! Soy tu asistente de Puestito. Puedo decirte cómo van tus ventas, qué se te está acabando, tu caja y tus pedidos. ¿Qué necesitas?",
+    text: "¡Hola! Soy Canelito, tu asistente de Puestito 🐾 Puedo decirte cómo van tus ventas, qué se te está acabando, tu caja y tus pedidos. ¿Qué necesitas?",
     suggestions: ["¿Cuánto vendí hoy?", "¿Qué se me está acabando?", "¿Cómo va mi caja?", "¿Tengo pedidos nuevos?"],
   },
   admin: {
-    text: "¡Hola! Soy el asistente de Puestito para administradores. Puedo darte el resumen general, mercados, puestos y ventas. ¿Qué necesitas?",
+    text: "¡Hola! Soy Canelito, el asistente de Puestito para administradores 🐾 Puedo darte el resumen general, mercados, puestos y ventas. ¿Qué necesitas?",
     suggestions: ["Resumen general", "¿Qué mercados hay?", "¿Cuánto se vendió hoy?"],
   },
 };
 
 const TITLES: Record<ChatContext, string> = {
-  storefront: "Asistente Puestito",
-  seller: "Asistente de tu puesto",
-  admin: "Asistente de administración",
+  storefront: "Canelito · Asistente Puestito",
+  seller: "Canelito · Asistente de tu puesto",
+  admin: "Canelito · Asistente de administración",
 };
 
 function renderInline(text: string): React.ReactNode[] {
@@ -146,23 +147,44 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     <>
       {/* Botón flotante */}
       {!open && (
-        <button
-          type="button"
-          onClick={openChat}
-          aria-label="Abrir asistente de Puestito"
-          className="fixed bottom-20 md:bottom-6 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#168653] text-white shadow-lg shadow-[#168653]/30 transition hover:bg-[#105C3B] active:scale-95"
-        >
-          <MessageCircle size={24} strokeWidth={2} />
-        </button>
+        <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
+          <div
+            role="status"
+            className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#603D31] shadow-lg shadow-[#603D31]/10"
+          >
+            ¡Hola! Soy Canelito, tu chatbot de Puestito 🐾
+          </div>
+          <button
+            type="button"
+            onClick={openChat}
+            aria-label="Abrir el chatbot de Canelito"
+            className="canelito-float h-20 w-20 overflow-hidden rounded-[1.75rem] border-2 border-white bg-[#F7DCCB] shadow-xl shadow-[#168653]/30 transition hover:scale-110 active:scale-95 md:h-24 md:w-24"
+          >
+            <Image
+              src="/image/canelito-avatar.png"
+              alt="Canelito, chatbot de Puestito"
+              width={320}
+              height={320}
+              unoptimized
+              className="h-full w-full object-cover"
+            />
+          </button>
+        </div>
       )}
 
       {/* Panel */}
       {open && (
-        <div className="fixed bottom-20 md:bottom-6 right-4 z-50 flex h-[min(75vh,600px)] w-[min(94vw,400px)] flex-col overflow-hidden rounded-3xl border border-[#E4E9E6] bg-white shadow-2xl">
+        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 z-50 flex h-[min(70dvh,600px)] max-h-[calc(100dvh-6rem)] w-[calc(100vw-1rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#E4E9E6] bg-white shadow-2xl md:bottom-6 md:right-4 md:h-[min(75vh,600px)] md:w-[min(94vw,400px)]">
           {/* Header */}
           <div className="flex items-center gap-3 bg-[#105C3B] px-4 py-3 text-white">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15">
-              <Bot size={18} />
+            <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/40 bg-[#F7DCCB]">
+              <Image
+                src="/image/canelito-cutout.png"
+                alt="Canelito"
+                width={36}
+                height={36}
+                className="h-full w-full object-cover"
+              />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{TITLES[context]}</p>
