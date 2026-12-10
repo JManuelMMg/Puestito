@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission, canAccessStall } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { createSale, CreateSaleInput } from "@/modules/sales/service";
 import { verifyCsrf } from "@/lib/security";
 
@@ -21,7 +21,7 @@ const saleSchema = z.object({
   items: z.array(itemSchema).min(1).max(100),
   discountTotal: z.number().min(0).optional(),
   notes: z.string().max(500).optional(),
-  paymentMethod: z.enum(["CASH", "CODI", "MIXED"]),
+  paymentMethod: z.enum(["CASH", "CODI", "MIXED", "CARD"]),
   customerId: z.string().optional(),
   cashAmount: z.number().min(0).optional(),
   codiAmount: z.number().min(0).optional(),
@@ -30,7 +30,7 @@ const saleSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const auth = await requirePermission("sale:read");
+  const auth = await requirePermissionFromRequest(req, "sale:read");
   if ("response" in auth) return auth.response;
 
   const params = req.nextUrl.searchParams;
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requirePermission("sale:write");
+  const auth = await requirePermissionFromRequest(req, "sale:write");
   if ("response" in auth) return auth.response;
 
   // Verificar CSRF token

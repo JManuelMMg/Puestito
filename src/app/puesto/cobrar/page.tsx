@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { Card, Btn, PageHeader, fmtMXN, inputCls, EmptyState } from "@/components/puestito/ui";
 import { speak, phrases } from "@/modules/voice/client";
-import { Zap, Share2, Copy, Printer, CheckCircle2, Banknote, QrCode, Layers, Clock3 } from "lucide-react";
+import { Zap, Share2, Copy, Printer, CheckCircle2, Banknote, QrCode, Layers, Clock3, CreditCard } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
 
 interface Product {
@@ -22,6 +22,18 @@ interface Receipt {
   items: { name: string; qty: number; price: number }[];
   stallLabel: string;
 }
+interface StripeSaleStatus {
+  paymentStatus: string;
+  sale: {
+    id: string;
+    number: string;
+    status: string;
+    total: string;
+    stallId: string;
+    stallLabel: string;
+    items: { name: string; quantity: number; unitPrice: number }[];
+  };
+}
 
 const QUICK_AMOUNTS = [20, 50, 100, 200];
 
@@ -31,7 +43,7 @@ export default function CobrarPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
-  const [method, setMethod] = useState<"CASH" | "CODI" | "MIXED">("CASH");
+  const [method, setMethod] = useState<"CASH" | "CODI" | "MIXED" | "CARD">("CASH");
   const [cashAmount, setCashAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SaleResult | null>(null);
@@ -43,6 +55,10 @@ export default function CobrarPage() {
   const [customAmount, setCustomAmount] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [copied, setCopied] = useState(false);
+  const [stripeSaleId, setStripeSaleId] = useState<string | null>(null);
+  const [stripePaymentStatus, setStripePaymentStatus] = useState("");
+  const [stripePending, setStripePending] = useState(false);
+  const [stripeCancelNotice, setStripeCancelNotice] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -65,6 +81,83 @@ export default function CobrarPage() {
       .then((r) => r.json())
       .then((j) => j.ok && setCustomers(j.data.customers));
   }, [stallId]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("stripe_session");
+    const cancelledSaleId = params.get("stripe_cancel") ? params.get("saleId") : null;
+    if (!sessionId && !cancelledSaleId) return;
+
+    let active = true;
+    const lookup = new URLSearchParams(
+      sessionId ? { sessionId } : { saleId: cancelledSaleId ?? "" },
+    ).toString();
+
+    const checkStatus = async () => {
+      try {
+        const response = await apiFetch(`/api/v1/stripe/status?${lookup}`);
+        const json = await response.json();
+        if (!active) return;
+        if (!json.ok) {
+          setError(json.error ?? "No se pudo consultar el pago de Stripe");
+          setStripePending(false);
+          if (pollRef.current) clearInterval(pollRef.current);
+          return;
+        }
+
+        const status = json.data as StripeSaleStatus;
+        const sale = status.sale;
+        setMethod("CARD");
+        setStripeCancelNotice(Boolean(cancelledSaleId));
+        setResult({
+          saleId: sale.id,
+          number: sale.number,
+          status: sale.status,
+          total: sale.total,
+        });
+        setStripeSaleId(sale.id);
+        setStripePaymentStatus(status.paymentStatus);
+        setStallId(sale.stallId);
+
+        if (status.paymentStatus === "CONFIRMED") {
+          setStripePending(false);
+          setReceipt({
+            number: sale.number,
+            total: sale.total,
+            method: "CARD",
+            stallLabel: sale.stallLabel,
+            items: sale.items.map((item) => ({
+              name: item.name,
+              qty: item.quantity,
+              price: item.unitPrice,
+            })),
+          });
+          if (pollRef.current) clearInterval(pollRef.current);
+          speak(phrases.paymentReceived(Number(sale.total)));
+          window.history.replaceState({}, "", window.location.pathname);
+        } else if (status.paymentStatus === "FAILED" || status.paymentStatus === "EXPIRED") {
+          setStripePending(false);
+          setError("Stripe no completó el pago. Puedes intentarlo de nuevo.");
+          if (pollRef.current) clearInterval(pollRef.current);
+          window.history.replaceState({}, "", window.location.pathname);
+        } else {
+          setStripePending(Boolean(sessionId));
+        }
+      } catch {
+        if (active) setError("No se pudo consultar el pago; volveremos a intentarlo.");
+      }
+    };
+
+    void checkStatus();
+    if (sessionId) {
+      pollRef.current = setInterval(() => void checkStatus(), 3000);
+    }
+
+    return () => {
+      active = false;
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -93,7 +186,30 @@ export default function CobrarPage() {
   function reset() {
     setCart([]); setResult(null); setQr(null); setCashAmount(""); setMethod("CASH"); setError("");
     setQuickAmount(null); setCustomAmount(""); setReceipt(null); setCopied(false); setCustomerId("");
+    setStripeSaleId(null); setStripePaymentStatus(""); setStripePending(false); setStripeCancelNotice(false);
     if (pollRef.current) clearInterval(pollRef.current);
+  }
+
+  async function beginStripeCheckout(saleId: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await apiFetch("/api/v1/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ saleId }),
+      });
+      const json = await response.json();
+      if (!json.ok || typeof json.data?.url !== "string") {
+        setError(json.error ?? "No se pudo iniciar Stripe Checkout");
+        return;
+      }
+      window.location.assign(json.data.url);
+    } catch {
+      setError("No se pudo iniciar Stripe Checkout. Inténtalo de nuevo.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function receiptText(r: Receipt): string {
@@ -105,7 +221,7 @@ export default function CobrarPage() {
       ...r.items.map((i) => `• ${i.qty} × ${i.name} — ${fmtMXN(i.qty * i.price)}`),
       "",
       `*TOTAL: ${fmtMXN(r.total)}*`,
-      `Pago: ${r.method === "CASH" ? "Efectivo" : r.method === "CODI" ? "CoDi" : "Mixto"}`,
+      `Pago: ${r.method === "CASH" ? "Efectivo" : r.method === "CODI" ? "CoDi" : r.method === "CARD" ? "Tarjeta (Stripe)" : "Mixto"}`,
       "Gracias por su compra.",
     ];
     return lines.join("\n");
@@ -150,6 +266,13 @@ export default function CobrarPage() {
 
     const sale: SaleResult = json.data;
     setResult(sale);
+
+    if (method === "CARD") {
+      setStripeSaleId(sale.saleId);
+      setStripePaymentStatus("PENDING");
+      await beginStripeCheckout(sale.saleId);
+      return;
+    }
 
     if (method === "CASH" || (method === "MIXED" && Number(cashAmount || 0) >= effectiveTotal)) {
       setReceipt(buildReceipt(sale));
@@ -197,7 +320,28 @@ export default function CobrarPage() {
 
       {result ? (
         <Card className="overflow-hidden">
-          {qr && !qr.status?.includes("PAID") ? (
+          {method === "CARD" && result.status !== "PAID" ? (
+            <div className="p-6 text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#FDF3DC] grid place-items-center">
+                {stripePending ? <Clock3 size={26} className="text-[#F2B544]" /> : <CreditCard size={26} className="text-[#168653]" />}
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-[#68756D]">
+                  {stripePending ? "Esperando confirmación de Stripe" : stripeCancelNotice ? "Pago cancelado" : "Venta pendiente de pago"}
+                </p>
+                <p className="font-bold text-2xl text-[#17221C] tnum mt-1">{fmtMXN(result.total)}</p>
+              </div>
+              <p className="text-sm text-[#68756D]">
+                La venta {result.number} solo se marcará pagada al recibir confirmación verificada de Stripe.
+              </p>
+              {error && <p className="text-sm text-[#D94B4B]" role="alert">{error}</p>}
+              {(stripeCancelNotice || stripePaymentStatus === "FAILED" || stripePaymentStatus === "EXPIRED" || !stripePending) && (
+                <Btn className="w-full" onClick={() => stripeSaleId && beginStripeCheckout(stripeSaleId)} disabled={busy || !stripeSaleId}>
+                  {busy ? "Conectando…" : "Volver al pago"}
+                </Btn>
+              )}
+            </div>
+          ) : qr && !qr.status?.includes("PAID") ? (
             <div className="p-6 text-center space-y-4">
               <div className="mx-auto w-14 h-14 rounded-2xl bg-[#FDF3DC] grid place-items-center">
                 <Clock3 size={26} className="text-[#F2B544]" />
@@ -393,11 +537,12 @@ export default function CobrarPage() {
                 <span>Total</span><span className="text-[#168653]">{fmtMXN(effectiveTotal)}</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Método de pago">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label="Método de pago">
                 {([
                   { m: "CASH" as const, label: "Efectivo", icon: <Banknote size={15} /> },
                   { m: "CODI" as const, label: "CoDi", icon: <QrCode size={15} /> },
                   { m: "MIXED" as const, label: "Mixto", icon: <Layers size={15} /> },
+                  { m: "CARD" as const, label: "Tarjeta", icon: <CreditCard size={15} /> },
                 ]).map(({ m, label, icon }) => (
                   <button
                     key={m}

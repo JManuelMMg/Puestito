@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { ok, fail, parseBody, requirePermission } from "@/lib/api";
+import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { verifyCsrf } from "@/lib/security";
 import { SaleStatus, PaymentStatus, Prisma } from "@prisma/client";
@@ -19,7 +19,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requirePermission("sale:refund");
+  const auth = await requirePermissionFromRequest(req, "sale:refund");
   if ("response" in auth) return auth.response;
 
   // Verificar CSRF token
@@ -32,6 +32,9 @@ export async function POST(
 
   const sale = await prisma.sale.findUnique({ where: { id }, include: { payments: true } });
   if (!sale) return fail("Venta no encontrada", 404);
+  if (sale.payments.some((payment) => payment.provider === "STRIPE")) {
+    return fail("Los reembolsos Stripe aún no están disponibles en esta API", 501);
+  }
   if (sale.status !== "PAID" && sale.status !== "PARTIALLY_REFUNDED") {
     return fail("La venta no es reembolsable en su estado actual", 409);
   }
