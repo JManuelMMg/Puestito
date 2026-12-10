@@ -6,6 +6,11 @@
 |---|---|---|
 | `NEXT_PUBLIC_APP_URL` | URL pública de la app | `https://puestito.vercel.app` |
 | `NEXT_PUBLIC_CARTO_API_KEY` | Key pública de CARTO Basemaps para los tiles del mapa (gratis en carto.com/basemaps/apikey). Sin ella los tiles muestran la marca "API key required" | `cb1_...` |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Clave pública restringida para Google Maps JavaScript API. Si se configura, Google Maps reemplaza CARTO/Leaflet en los mapas de mercado y puestos. | — |
+
+Restringe esta clave en Google Cloud por HTTP referrer (dominios de producción
+y desarrollo) y limita las APIs permitidas a Maps JavaScript API. La clave es
+visible para los navegadores; nunca la uses sin restricciones de dominio/cuota.
 
 ## Solo servidor (NUNCA exponer al navegador)
 

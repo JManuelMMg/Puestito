@@ -7,6 +7,10 @@ const StallsMapInner = dynamic(() => import("./StallsMapInner"), {
   ssr: false,
   loading: () => <div className="h-full w-full animate-pulse bg-[#EFE3C9]" />,
 });
+const GoogleStallsMapInner = dynamic(() => import("./GoogleStallsMapInner"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-[#EDF1EE]" />,
+});
 
 export interface StallsMapProps {
   marketName: string;
@@ -18,5 +22,8 @@ export interface StallsMapProps {
 }
 
 export default function StallsMap(props: StallsMapProps) {
+  if (process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) {
+    return <GoogleStallsMapInner {...props} />;
+  }
   return <StallsMapInner {...props} />;
 }

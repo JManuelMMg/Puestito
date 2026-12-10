@@ -33,6 +33,7 @@
     "@heroui/react": "^2.8.6",
     "@heroui/select": "^2.4.33",
     "@prisma/client": "^6.19.3",
+    "@vis.gl/react-google-maps": "^1.10.2",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
