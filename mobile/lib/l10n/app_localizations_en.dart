@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Bagisto Store';
+  String get appTitle => 'Puestito';
 
   @override
   String get homeFailedToLoad => 'Failed to load homepage';

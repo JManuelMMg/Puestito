@@ -99,7 +99,7 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
             ),
           const MaterialBanner(
             content: Text(
-              'After payment, Bagisto must confirm the result before your order is complete.',
+              'After payment, Puestito must confirm the result before your order is complete.',
             ),
             leading: Icon(Icons.lock_outline),
             actions: [SizedBox.shrink()],

@@ -1647,7 +1647,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
           state.copyWith(
             isPlacingOrder: false,
             errorMessage:
-                response.message ?? 'Bagisto could not confirm the payment.',
+                response.message ?? 'Puestito could not confirm the payment.',
           ),
         );
       }
