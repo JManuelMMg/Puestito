@@ -1,0 +1,45 @@
+# Login de comerciante contra el backend real
+#
+# Valida POST /api/v1/auth/login + persistencia de sesión + home del
+# puesto con sus módulos según permisos RBAC.
+#
+# Requiere MERCHANT_EMAIL y MERCHANT_PASSWORD en el entorno.
+
+appId: com.webkul.bagisto.mobikul
+---
+
+- launchApp
+
+- swipe:
+    direction: DOWN
+    duration: 100
+
+- tapOn:
+    text: "Cuenta"
+    optional: true
+- tapOn:
+    text: "Account"
+    optional: true
+
+- tapOn: "Mi puesto / Vender"
+
+- extendedWaitUntil:
+    visible: "Puestito Vendedor"
+    timeout: 15000
+
+# Login
+- tapOn: "Correo electrónico"
+- inputText: ${MERCHANT_EMAIL}
+
+- tapOn: "Contraseña"
+- inputText: ${MERCHANT_PASSWORD}
+
+- tapOn: "Entrar"
+
+# Home del puesto: appbar "Mi puesto" y grid de módulos
+- extendedWaitUntil:
+    visible: "Mi puesto"
+    timeout: 20000
+
+- assertVisible: "Vender"
+- assertVisible: "Productos"

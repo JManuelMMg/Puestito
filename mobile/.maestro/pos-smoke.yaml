@@ -1,0 +1,43 @@
+# Smoke test del POS
+#
+# Login → módulo "Vender" → pantalla de punto de venta con buscador.
+# Requiere MERCHANT_EMAIL / MERCHANT_PASSWORD y un puesto con productos.
+
+appId: com.webkul.bagisto.mobikul
+---
+
+- launchApp
+
+- swipe:
+    direction: DOWN
+    duration: 100
+
+- tapOn:
+    text: "Cuenta"
+    optional: true
+- tapOn:
+    text: "Account"
+    optional: true
+
+- tapOn: "Mi puesto / Vender"
+
+- extendedWaitUntil:
+    visible: "Puestito Vendedor"
+    timeout: 15000
+
+- tapOn: "Correo electrónico"
+- inputText: ${MERCHANT_EMAIL}
+- tapOn: "Contraseña"
+- inputText: ${MERCHANT_PASSWORD}
+- tapOn: "Entrar"
+
+- extendedWaitUntil:
+    visible: "Mi puesto"
+    timeout: 20000
+
+# Abrir el POS
+- tapOn: "Vender"
+
+- extendedWaitUntil:
+    visible: "Buscar producto…"
+    timeout: 20000

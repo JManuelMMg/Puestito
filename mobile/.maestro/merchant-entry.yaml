@@ -1,0 +1,37 @@
+# Entrada al módulo de comerciante
+#
+# Valida que desde la pestaña de cuenta se puede llegar a la pantalla
+# de login del vendedor ("Puestito Vendedor").
+#
+# Prerequisitos: app instalada, backend accesible.
+
+appId: com.webkul.bagisto.mobikul
+---
+
+- launchApp
+
+# Evitar crash de XCTest en cold boot (iOS)
+- swipe:
+    direction: DOWN
+    duration: 100
+
+# Ir a la pestaña de cuenta (el label depende del locale del dispositivo)
+- tapOn:
+    text: "Cuenta"
+    optional: true
+- tapOn:
+    text: "Account"
+    optional: true
+
+# Entrar al módulo del puesto
+- tapOn: "Mi puesto / Vender"
+
+# Debe verse la pantalla de login del vendedor
+- extendedWaitUntil:
+    visible: "Puestito Vendedor"
+    timeout: 15000
+
+- assertVisible: "Inicia sesión con tu cuenta de comerciante"
+- assertVisible: "Correo electrónico"
+- assertVisible: "Contraseña"
+- assertVisible: "Entrar"
