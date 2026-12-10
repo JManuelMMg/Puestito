@@ -122,17 +122,56 @@ export function stopSpeakingAudio() {
  * Reproduce la respuesta del asistente por voz.
  * Intenta NVIDIA Magpie (mejor calidad) y cae al TTS del navegador.
  */
+/**
+ * Convierte el markdown/datos del chat a texto pensado para leerse en voz alta:
+ * precios → "38 pesos", porcentajes → "45 por ciento", sin viñetas ni símbolos.
+ */
+function toSpeakable(text: string): string {
+  let t = text;
+
+  // Quitar enlaces y URLs (conservar el texto del enlace)
+  t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  t = t.replace(/https?:\/\/\S+/g, "");
+
+  // Markdown: negritas, cursivas, tachado, código, encabezados, viñetas
+  t = t.replace(/\*\*([^*]+)\*\*/g, "$1");
+  t = t.replace(/\*([^*]+)\*/g, "$1");
+  t = t.replace(/~~([^~]+)~~/g, "$1");
+  t = t.replace(/`([^`]+)`/g, "$1");
+  t = t.replace(/^#{1,6}\s*/gm, "");
+  t = t.replace(/^\s*[-*•▪◦]\s+/gm, "");
+  t = t.replace(/^\s*\d+[.)]\s+/gm, "");
+
+  // Símbolos → palabras
+  t = t.replace(/\$(\d+)\.(\d{2})\b/g, "$1 pesos $2 centavos");
+  t = t.replace(/\$(\d+)\b/g, "$1 pesos");
+  t = t.replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 por ciento");
+  t = t.replace(/(\d+)\s*[*x×]\s*(\d+)/g, "$1 por $2"); // 2x1, 3*2
+  t = t.replace(/&/g, " y ");
+  t = t.replace(/\+/g, " más ");
+  t = t.replace(/★/g, " estrellas ");
+  t = t.replace(/[☆✦✧]/g, "");
+
+  // Emojis y símbolos decorativos
+  t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "");
+
+  // Separadores: saltos de línea → pausa, dos puntos/comas → coma natural
+  t = t.replace(/\n+/g, ". ");
+  t = t.replace(/[:;]/g, ",");
+  t = t.replace(/[()\[\]{}<>|\\_^~=→⇒➜←↔]/g, " ");
+  t = t.replace(/\s+/g, " ").trim();
+
+  // Limpiar restos: "..", comas dobles, espacios antes de puntuación
+  t = t.replace(/\.{2,}/g, ".");
+  t = t.replace(/,\s*,+/g, ",");
+  t = t.replace(/\s+([.,!?])/g, "$1");
+
+  return t.slice(0, 600);
+}
+
 export async function speakAssistant(text: string): Promise<void> {
   stopSpeakingAudio();
-  // Quitar markdown para que suene natural
-  const clean = text
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/https?:\/\/\S+/g, "")
-    .replace(/~~/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 550);
+  const clean = toSpeakable(text);
   if (!clean) return;
 
   try {
