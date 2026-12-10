@@ -18,7 +18,7 @@ export interface CreateSaleInput {
   discountTotal?: number;
   notes?: string;
   customerId?: string;
-  paymentMethod: "CASH" | "CODI" | "MIXED";
+  paymentMethod: "CASH" | "CODI" | "MIXED" | "CARD";
   cashAmount?: number;
   codiAmount?: number;
   isDemo?: boolean;
@@ -28,7 +28,7 @@ export interface CreateSaleInput {
 /**
  * Crea una venta POS. Reglas:
  * - Efectivo: la venta queda PAID de inmediato y se registra movimiento de caja.
- * - CoDi: la venta queda PENDING_PAYMENT hasta confirmación por webhook PEY.
+ * - CoDi/tarjeta: la venta queda PENDING_PAYMENT hasta confirmación del proveedor.
  * - Nunca se marca PAID por generar el QR.
  */
 export async function createSale(input: CreateSaleInput, actorId?: string) {
@@ -85,6 +85,12 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
   const discountTotal = new Prisma.Decimal(input.discountTotal ?? 0);
   const total = subtotal.minus(discountTotal);
   if (total.lessThan(0)) throw new Error("Descuento total mayor al subtotal");
+  if (input.paymentMethod === "CARD" && total.lessThanOrEqualTo(0)) {
+    throw new Error("El total debe ser mayor a cero para cobrar con tarjeta");
+  }
+  if (input.paymentMethod === "CARD" && input.isDemo) {
+    throw new Error("Los pagos con tarjeta no se pueden registrar como demo");
+  }
 
   const saleStatus =
     input.paymentMethod === "CASH"
@@ -137,6 +143,18 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
           stallId: stall.id,
           method: "CODI",
           provider: "PEY",
+          status: PaymentStatus.PENDING,
+          amount: total,
+          isDemo: input.isDemo ?? false,
+        },
+      });
+    } else if (input.paymentMethod === "CARD") {
+      await tx.payment.create({
+        data: {
+          saleId: created.id,
+          stallId: stall.id,
+          method: "CARD",
+          provider: "STRIPE",
           status: PaymentStatus.PENDING,
           amount: total,
           isDemo: input.isDemo ?? false,

@@ -21,7 +21,7 @@ const saleSchema = z.object({
   items: z.array(itemSchema).min(1).max(100),
   discountTotal: z.number().min(0).optional(),
   notes: z.string().max(500).optional(),
-  paymentMethod: z.enum(["CASH", "CODI", "MIXED"]),
+  paymentMethod: z.enum(["CASH", "CODI", "MIXED", "CARD"]),
   customerId: z.string().optional(),
   cashAmount: z.number().min(0).optional(),
   codiAmount: z.number().min(0).optional(),

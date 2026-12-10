@@ -32,6 +32,9 @@ export async function POST(
 
   const sale = await prisma.sale.findUnique({ where: { id }, include: { payments: true } });
   if (!sale) return fail("Venta no encontrada", 404);
+  if (sale.payments.some((payment) => payment.provider === "STRIPE")) {
+    return fail("Los reembolsos Stripe aún no están disponibles en esta API", 501);
+  }
   if (sale.status !== "PAID" && sale.status !== "PARTIALLY_REFUNDED") {
     return fail("La venta no es reembolsable en su estado actual", 409);
   }

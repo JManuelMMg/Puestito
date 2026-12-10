@@ -57,3 +57,16 @@ Sin credenciales PEY, `/api/v1/codi/qr` devuelve un QR local con `qrString`
 marcado `DEMO` y `demo: true`. El estado de pago se simula con
 `/api/v1/codi/status?demoConfirm=1` **solo en desarrollo/demo**, quedando
 registrado como `TEST` — nunca como confirmación bancaria real.
+
+## Stripe Checkout (POS)
+
+El POS cobra con tarjeta mediante Stripe Checkout alojado. El servidor crea una
+venta `PENDING_PAYMENT` y una sesión Stripe usando `STRIPE_SECRET_KEY`; el
+navegador recibe únicamente la URL de Checkout. `/api/v1/webhooks/stripe`
+valida la firma con `STRIPE_WEBHOOK_SECRET`, persiste los eventos
+idempotentemente y marca la venta `PAID`/descuenta inventario solo después de
+verificar importe, moneda, venta y sesión. El redirect nunca confirma el pago.
+
+Los reembolsos Stripe no están habilitados en la API de Puestito todavía; la
+ruta de reembolso responde explícitamente con error para no registrar como
+reembolsado un cargo que sigue activo en Stripe.

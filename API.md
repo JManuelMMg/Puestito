@@ -40,11 +40,13 @@ apropiado (400 validación, 401 sin sesión, 403 sin permiso, 404, 409 conflicto
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET/POST | `/api/v1/sales` | Historial / registrar venta (efectivo o QR CoDi) |
+| GET/POST | `/api/v1/sales` | Historial / registrar venta (efectivo, QR CoDi o tarjeta Stripe) |
 | GET | `/api/v1/sales/[id]` | Detalle de venta con items y pagos |
-| POST | `/api/v1/sales/[id]/refund` | Reembolso (auditable, revierte inventario) |
+| POST | `/api/v1/sales/[id]/refund` | Reembolso (auditable; Stripe aún no soportado) |
 | POST | `/api/v1/codi/qr` | Generar QR CoDi (dinámico por venta u abierto por puesto) |
 | GET | `/api/v1/codi/status` | Estado de un QR/venta (polling del POS) |
+| POST | `/api/v1/stripe/checkout` | Crear o recuperar Checkout Stripe para venta pendiente con tarjeta. Body `{ saleId }`; requiere `payment:write` + CSRF |
+| GET | `/api/v1/stripe/status?sessionId=` | Consultar estado local Stripe al regresar de Checkout. Alternativa: `?saleId=` |
 
 ## Pedidos de marketplace
 
@@ -101,6 +103,7 @@ Estados: `PENDING → CONFIRMED → READY → COMPLETED` (o `REJECTED`/`CANCELLE
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/api/v1/webhooks/pey` | Webhook PEY. Valida firma Standard Webhooks sobre el body crudo, persiste en inbox antes de procesar, idempotente por `webhook-id`/`transactionId`. |
+| POST | `/api/v1/webhooks/stripe` | Webhook Stripe. Verifica `stripe-signature` en el body crudo, persiste eventos idempotentemente y confirma los cobros de Checkout. |
 
 Eventos soportados: `codi.qr.payment_received`, `codi.pn.payment_received`,
 `bank.account.updated`. Responde 200 rápido; el procesamiento es síncrono pero

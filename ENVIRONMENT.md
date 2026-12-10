@@ -31,6 +31,21 @@ Sin `PEY_API_KEY` el sistema opera en **modo demo**: los QR se generan localment
 con `qrString` de prueba y el estado `DEMO` queda marcado en Payment. Nunca
 simula una confirmación bancaria real.
 
+## Stripe Checkout (solo servidor)
+
+| Variable | Descripción |
+|---|---|
+| `STRIPE_SECRET_KEY` | Clave secreta de Stripe para crear sesiones de Checkout. Nunca usar el prefijo `NEXT_PUBLIC_`. |
+| `STRIPE_WEBHOOK_SECRET` | Secreto de firma del endpoint `/api/v1/webhooks/stripe` (`whsec_...`). |
+
+El POS usa Stripe Checkout alojado para pagos con tarjeta. La venta permanece
+pendiente hasta que el webhook firmado confirma el pago. Configura ambos valores
+en el entorno local ignorado por Git y en las variables secretas del despliegue.
+Para producción, registra `https://<dominio>/api/v1/webhooks/stripe` en Stripe
+y habilita `checkout.session.completed`, `checkout.session.expired`,
+`checkout.session.async_payment_failed` y
+`checkout.session.async_payment_succeeded`.
+
 ## Opcionales
 
 | Variable | Descripción |
