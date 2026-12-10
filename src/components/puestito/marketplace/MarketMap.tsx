@@ -8,6 +8,10 @@ const MarketMapInner = dynamic(() => import("./MarketMapInner"), {
     <div className="h-full w-full animate-pulse bg-[#EDF1EE]" />
   ),
 });
+const GoogleMarketMapInner = dynamic(() => import("./GoogleMarketMapInner"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-[#EDF1EE]" />,
+});
 
 export interface MarketMapProps {
   lat: number;
@@ -20,5 +24,8 @@ export interface MarketMapProps {
 }
 
 export default function MarketMap(props: MarketMapProps) {
+  if (process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) {
+    return <GoogleMarketMapInner {...props} />;
+  }
   return <MarketMapInner {...props} />;
 }
