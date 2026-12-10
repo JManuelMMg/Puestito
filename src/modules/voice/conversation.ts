@@ -124,7 +124,8 @@ export function stopSpeakingAudio() {
  */
 /**
  * Convierte el markdown/datos del chat a texto pensado para leerse en voz alta:
- * precios → "38 pesos", porcentajes → "45 por ciento", sin viñetas ni símbolos.
+ * "$1,234.50 MXN" → "mil 234 pesos 50 centavos", "09:00 – 18:00" →
+ * "9 en punto a 6 en punto", sin viñetas, emojis ni signos de puntuación.
  */
 function toSpeakable(text: string): string {
   let t = text;
@@ -142,26 +143,66 @@ function toSpeakable(text: string): string {
   t = t.replace(/^\s*[-*•▪◦]\s+/gm, "");
   t = t.replace(/^\s*\d+[.)]\s+/gm, "");
 
-  // Símbolos → palabras
-  t = t.replace(/\$(\d+)\.(\d{2})\b/g, "$1 pesos $2 centavos");
-  t = t.replace(/\$(\d+)\b/g, "$1 pesos");
-  t = t.replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 por ciento");
+  // Precio por unidad: "45/kg", "$22 MXN/kg" → "por kg" (antes de tocar $)
+  t = t.replace(
+    /\/\s*(kg|kilos?|g|gramos?|lts?|litros?|pzas?|piezas?|doc|docena|paqs?|paquetes?|cajas?)\b/gi,
+    " por $1",
+  );
+
+  // Moneda: "$1,234.50 MXN" → "1234 pesos 50 centavos" (sin comas ni $ ni MXN)
+  t = t.replace(/\$\s*([\d,]+)\.(\d{2})\s*(?:MXN)?\b/gi, (_m, n: string, c: string) =>
+    `${n.replace(/,/g, "")} pesos${c === "00" ? "" : ` ${c} centavos`}`,
+  );
+  t = t.replace(/\$\s*([\d,]+)\s*(?:MXN)?\b/gi, (_m, n: string) => `${n.replace(/,/g, "")} pesos`);
+  t = t.replace(/\bMXN\b/g, "pesos");
+  // Decimales de dos cifras sin $ ("38.50") → dinero (pero no cantidades: "1.25 kg")
+  t = t.replace(
+    /\b(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})\b(?!\s*(?:kg|kilos?|g|gramos?|lts?|litros?|pzas?|pz|piezas?|doc|docena|paqs?|paq|paquetes?|cajas?|h|hrs?|min|mb|gb)\b)\s*(?:MXN)?/gi,
+    (_m, n: string, c: string) =>
+      `${n.replace(/,/g, "")} pesos${c === "00" ? "" : ` ${c} centavos`}`,
+  );
+
+  // Rangos: "09:00 – 18:00" → "09:00 a 18:00"; "Lun-Dom" → "Lun a Dom"
+  t = t.replace(/(\d)\s*[-–—]\s*(?=\d)/g, "$1 a ");
+  t = t.replace(/(?<=[a-záéíóúñ])[-–—](?=[a-záéíóúñ])/gi, " a ");
+  // Guiones restantes → pausa
+  t = t.replace(/[-–—]/g, ", ");
+
+  // Horarios: "09:00" → "9 en punto", "18:30" → "6 y media", "07:45" → "7 horas 45 minutos"
+  t = t.replace(/\b(\d{1,2}):(\d{2})\b/g, (_m, h: string, m: string) => {
+    const hour = String(parseInt(h, 10));
+    if (m === "00") return `${hour} en punto`;
+    if (m === "30") return `${hour} y media`;
+    return `${hour} horas ${parseInt(m, 10)} minutos`;
+  });
+
   t = t.replace(/(\d+)\s*[*x×]\s*(\d+)/g, "$1 por $2"); // 2x1, 3*2
+  t = t.replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 por ciento");
   t = t.replace(/&/g, " y ");
   t = t.replace(/\+/g, " más ");
   t = t.replace(/★/g, " estrellas ");
-  t = t.replace(/[☆✦✧]/g, "");
-
-  // Emojis y símbolos decorativos
+  t = t.replace(/[☆✦✧·•]/g, ", ");
+  // Unidades abreviadas → palabra completa
+  t = t.replace(/\bkg\b/gi, "kilos")
+    .replace(/\blts?\b/gi, "litros")
+    .replace(/\bpzas?\b/gi, "piezas")
+    .replace(/\bdoc\b/gi, "docena")
+    .replace(/\bpaq\b/gi, "paquete");
+  // "por kilos" → "por kilo" (unidad singular tras "por")
+  t = t.replace(/\bpor (kilos|litros|piezas|docenas|paquetes|cajas|gramos)\b/gi,
+    (_m, u: string) => `por ${u.replace(/s$/i, "")}`,
+  );
   t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "");
 
-  // Separadores: saltos de línea → pausa, dos puntos/comas → coma natural
+  // Saltos de línea → pausa; dos puntos y punto y coma → coma
   t = t.replace(/\n+/g, ". ");
   t = t.replace(/[:;]/g, ",");
-  t = t.replace(/[()\[\]{}<>|\\_^~=→⇒➜←↔]/g, " ");
+  // Signos que Magpie deletrea: comillas, paréntesis, corchetes, llaves, <>, |, \, _, ^, ~, =, flechas
+  t = t.replace(/["'“”‘’()\[\]{}<>|\\/^_~=→⇒➜←↔]/g, " ");
+  t = t.replace(/…/g, ".");
   t = t.replace(/\s+/g, " ").trim();
 
-  // Limpiar restos: "..", comas dobles, espacios antes de puntuación
+  // Limpiar restos: puntos dobles, comas dobles, espacio antes de puntuación
   t = t.replace(/\.{2,}/g, ".");
   t = t.replace(/,\s*,+/g, ",");
   t = t.replace(/\s+([.,!?])/g, "$1");
