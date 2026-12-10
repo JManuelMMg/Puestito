@@ -114,6 +114,7 @@ export const configHeader = [
           "img-src 'self' data: blob: https: https://*.cartocdn.com https://*.openstreetmap.org https://*.tile.openstreetmap.org; " +
           "font-src 'self' data: https://fonts.gstatic.com; " +
           "connect-src 'self' https: wss: https://*.cartocdn.com https://*.openstreetmap.org; " +
+          "media-src 'self' blob:; " +
           "frame-src 'self' https://*.openstreetmap.org; " +
           "worker-src 'self' blob:; " +
           "base-uri 'self'; " +
