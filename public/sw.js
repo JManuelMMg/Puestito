@@ -1,5 +1,5 @@
 /* Puestito service worker — cache-first para estáticos, network-first para API. */
-const CACHE = "puestito-v2";
+const CACHE = "puestito-v3";
 const PRECACHE = ["/", "/puesto", "/puesto/login", "/mercados", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
@@ -20,6 +20,23 @@ self.addEventListener("fetch", (e) => {
 
   // API: nunca cachear (datos financieros siempre frescos del servidor)
   if (url.pathname.startsWith("/api/")) return;
+
+  // Assets de Next.js: network-first — los chunks cambian entre deploys y
+  // Vercel los sirve como "immutable"; cache-first serviría JS viejo por 1 año.
+  if (url.pathname.startsWith("/_next/")) {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(e.request)),
+    );
+    return;
+  }
 
   // Navegación: network-first con fallback offline
   if (e.request.mode === "navigate") {
