@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { X, Send } from "lucide-react";
+import { X, Send, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
+import { isSpeechRecognitionSupported, createRecognizer, speakAssistant, stopSpeakingAudio } from "@/modules/voice/conversation";
 
 export type ChatContext = "storefront" | "seller" | "admin";
 
@@ -85,8 +86,18 @@ export function ChatWidget({ context }: { context: ChatContext }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [interim, setInterim] = useState("");
+  const [voiceOn, setVoiceOn] = useState(true);
+  const recognizerRef = useRef<ReturnType<typeof createRecognizer>>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [speechSupported, setSpeechSupported] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSpeechSupported(isSpeechRecognitionSupported()), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   function openChat() {
     setOpen(true);
@@ -103,10 +114,45 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
 
+  function stopListening() {
+    recognizerRef.current?.stop();
+    recognizerRef.current = null;
+    setListening(false);
+    setInterim("");
+  }
+
+  function startListening() {
+    if (listening) { stopListening(); return; }
+    stopSpeakingAudio();
+    const rec = createRecognizer({
+      onInterim: (text) => setInterim(text),
+      onFinal: (text) => {
+        setListening(false);
+        setInterim("");
+        recognizerRef.current = null;
+        send(text);
+      },
+      onEnd: () => {
+        setListening(false);
+        setInterim("");
+        recognizerRef.current = null;
+      },
+      onError: () => {
+        setListening(false);
+        setInterim("");
+        recognizerRef.current = null;
+      },
+    });
+    if (!rec) return;
+    recognizerRef.current = rec;
+    setListening(true);
+  }
+
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     setInput("");
+    stopSpeakingAudio();
     const userMsg: ChatMessage = { role: "user", content: trimmed };
     setMessages((m) => [...m, userMsg]);
     setBusy(true);
@@ -123,24 +169,46 @@ export function ChatWidget({ context }: { context: ChatContext }) {
         body: JSON.stringify({ message: trimmed, context, history }),
       });
       const json = await res.json();
+      let replyText = "";
       if (json.ok) {
+        replyText = json.data.reply;
         setMessages((m) => [...m, {
           role: "assistant",
-          content: json.data.reply,
+          content: replyText,
           suggestions: json.data.suggestions,
           actions: json.data.actions,
         }]);
       } else {
-        setMessages((m) => [...m, {
-          role: "assistant",
-          content: json.error ?? "No pude responder. Intenta de nuevo.",
-        }]);
+        replyText = json.error ?? "No pude responder. Intenta de nuevo.";
+        setMessages((m) => [...m, { role: "assistant", content: replyText }]);
       }
+      // Respuesta por voz (Magpie TTS) si el modo voz está activo
+      if (voiceOn && replyText) speakAssistant(replyText);
     } catch {
-      setMessages((m) => [...m, { role: "assistant", content: "Error de conexión. Revisa tu internet e intenta de nuevo." }]);
+      const errText = "Error de conexión. Revisa tu internet e intenta de nuevo.";
+      setMessages((m) => [...m, { role: "assistant", content: errText }]);
+      if (voiceOn) speakAssistant(errText);
     } finally {
       setBusy(false);
     }
+  }
+
+  // Limpiar al cerrar (solo sistemas externos; el estado se resetea en closeChat)
+  useEffect(() => {
+    if (!open) {
+      recognizerRef.current?.abort();
+      recognizerRef.current = null;
+      stopSpeakingAudio();
+    }
+  }, [open]);
+
+  function closeChat() {
+    recognizerRef.current?.abort();
+    recognizerRef.current = null;
+    setListening(false);
+    setInterim("");
+    stopSpeakingAudio();
+    setOpen(false);
   }
 
   return (
@@ -188,11 +256,22 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{TITLES[context]}</p>
-              <p className="text-[11px] text-white/70">En línea · responde al instante</p>
+              <p className="text-[11px] text-white/70">
+                {listening ? "Escuchando…" : voiceOn ? "En línea · responde con voz" : "En línea · responde al instante"}
+              </p>
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => { setVoiceOn((v) => { if (v) stopSpeakingAudio(); return !v; }); }}
+              aria-label={voiceOn ? "Desactivar respuestas de voz" : "Activar respuestas de voz"}
+              title={voiceOn ? "Silenciar voz" : "Activar voz"}
+              className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
+            >
+              {voiceOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            </button>
+            <button
+              type="button"
+              onClick={closeChat}
               aria-label="Cerrar asistente"
               className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
             >
@@ -258,25 +337,48 @@ export function ChatWidget({ context }: { context: ChatContext }) {
 
           {/* Input */}
           <form
-            className="flex items-center gap-2 border-t border-[#E4E9E6] bg-white p-3"
+            className="border-t border-[#E4E9E6] bg-white p-3"
             onSubmit={(e) => { e.preventDefault(); send(input); }}
           >
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Escribe tu pregunta…"
-              maxLength={500}
-              className="flex-1 rounded-full border border-[#E4E9E6] bg-[#F7F9F7] px-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:border-[#168653] focus:outline-none focus:ring-2 focus:ring-[#168653]/20"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || busy}
-              aria-label="Enviar mensaje"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#168653] text-white transition hover:bg-[#105C3B] disabled:opacity-40 active:scale-95"
-            >
-              <Send size={16} />
-            </button>
+            {listening && interim && (
+              <p className="mb-2 rounded-xl bg-[#E8F5EE] px-3 py-1.5 text-xs text-[#105C3B]">
+                🎙️ {interim}
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              {speechSupported && (
+                <button
+                  type="button"
+                  onClick={startListening}
+                  disabled={busy}
+                  aria-label={listening ? "Detener escucha" : "Hablar con el asistente"}
+                  title={listening ? "Detener" : "Hablar"}
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition active:scale-95 disabled:opacity-40 ${
+                    listening
+                      ? "animate-pulse border-[#D94B4B]/30 bg-[#D94B4B]/10 text-[#D94B4B]"
+                      : "border-[#E4E9E6] bg-[#F7F9F7] text-[#168653] hover:bg-[#E8F5EE]"
+                  }`}
+                >
+                  {listening ? <MicOff size={17} /> : <Mic size={17} />}
+                </button>
+              )}
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={listening ? "Escuchando… habla ahora" : speechSupported ? "Escribe o toca el micrófono…" : "Escribe tu pregunta…"}
+                maxLength={500}
+                className="flex-1 rounded-full border border-[#E4E9E6] bg-[#F7F9F7] px-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:border-[#168653] focus:outline-none focus:ring-2 focus:ring-[#168653]/20"
+              />
+              <button
+                type="submit"
+                disabled={!input.trim() || busy}
+                aria-label="Enviar mensaje"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#168653] text-white transition hover:bg-[#105C3B] disabled:opacity-40 active:scale-95"
+              >
+                <Send size={16} />
+              </button>
+            </div>
           </form>
         </div>
       )}

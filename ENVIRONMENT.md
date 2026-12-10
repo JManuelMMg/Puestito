@@ -46,6 +46,9 @@ simula una confirmación bancaria real.
 | `AI_BASE_URL` | Opcional. Default `https://integrate.api.nvidia.com/v1` (API compatible con OpenAI) |
 | `AI_MODEL` | Opcional. Default `nvidia/nemotron-3.5-lightning-30b-a3b` |
 | `AI_API_KEY` | Alternativa genérica a `NVIDIA_API_KEY` si se cambia de proveedor |
+| `NVIDIA_TTS_API_KEY` | Key de NVIDIA Magpie TTS (build.nvidia.com/nvidia/magpie-tts-multilingual) para las respuestas de voz del chatbot. Sin ella el widget cae al TTS del navegador. |
+| `NVIDIA_TTS_VOICE` | Opcional. Default `Magpie-Multilingual.ES-US.Isabela` (lista completa en `GET /v1/audio/list_voices` del endpoint Magpie) |
+| `NVIDIA_TTS_LANGUAGE` | Opcional. Default `es-US` |
 
 ## Notas
 

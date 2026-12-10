@@ -101,10 +101,13 @@ function extractSearchTerm(text: string): string | null {
 
 const PLATFORM_QUESTION = /\b(que es|que son|como funciona|para que sirve|quien eres|quienes son|por que|donde esta la app|como uso|como pago|como vender)\b/;
 const THANKS = /\b(gracias|muchas gracias|perfecto|genial|excelente|sale|ok|va|entiendo)\b/;
+const COOKING = /\b(receta\w*|cocinar|cocina|preparar|platillo\w*|ingredientes|como se hace|para que sirve|combinar)\b/;
 
 async function storefrontSearch(message: string, normalized: string, marketId?: string): Promise<ChatReply | null> {
   // Preguntas sobre la plataforma (no búsqueda de producto) → las responde el LLM
   if (PLATFORM_QUESTION.test(normalized)) return null;
+  // Recetas y cocina → las responde el LLM (recomendaciones abiertas)
+  if (COOKING.test(normalized)) return null;
   if (THANKS.test(normalized) && normalized.length < 25) {
     return { reply: "Con gusto. Si necesitas algo más — otro producto, un precio o cómo llegar — aquí estoy. 🛒", suggestions: ["Buscar productos", "¿Qué promociones hay?"] };
   }
