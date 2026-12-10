@@ -14,7 +14,7 @@ const TTS_BASE =
   process.env.NVIDIA_TTS_BASE_URL ??
   "https://877104f7-e885-42b9-8de8-f6e4c6303969.invocation.api.nvcf.nvidia.com/v1/audio/synthesize";
 const TTS_KEY = process.env.NVIDIA_TTS_API_KEY ?? "";
-const TTS_VOICE = process.env.NVIDIA_TTS_VOICE ?? "Magpie-Multilingual.ES-US.Isabela";
+const TTS_VOICE = process.env.NVIDIA_TTS_VOICE ?? "Magpie-Multilingual.ES-US.Ray";
 const TTS_LANGUAGE = process.env.NVIDIA_TTS_LANGUAGE ?? "es-US";
 const MAX_CHARS = 600;
 
