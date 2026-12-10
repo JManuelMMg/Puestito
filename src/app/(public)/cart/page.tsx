@@ -15,7 +15,7 @@ import { useFormStatus } from "react-dom";
 import { redirectToCheckout } from "@/utils/actions";
 import { EMAIL, getLocalStorage } from "@/store/local-storage";
 import Link from "next/link";
-import { createUrl, getCartItemImageUrl, isCheckout, safeParse } from "@utils/helper";
+import { createUrl, getCartItemImageUrl, isCheckout } from "@utils/helper";
 import { useAddressesFromApi } from "@utils/hooks/getAddress";
 import type { CartSummaryView, CartItemEdge } from "@/types/cart/type";
 import MobileNavHeader from "@/components/layout/navbar/MobileNavHeader";

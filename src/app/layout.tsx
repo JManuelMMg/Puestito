@@ -1,10 +1,10 @@
-import { Outfit } from "next/font/google";
 import "./globals.css";
 import { GlobalProviders } from "@/providers";
 import { generateMetadataForPage } from "@utils/helper";
 import { staticSeo } from "@utils/metadata";
 import { SpeculationRules } from "@components/theme/SpeculationRules";
 import { ErrorBoundary } from "@/components/error/ErrorBoundary";
+import { ServiceWorkerRegister } from "@/components/puestito/ServiceWorkerRegister";
 import clsx from "clsx";
 
 
@@ -21,14 +21,6 @@ const __srOnly: React.CSSProperties = {
   border: 0,
 };
 
-export const outfit = Outfit({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "600"],
-  variable: "--font-outfit",
-  display: "optional",
-  preload: true,
-});
-
 export async function generateMetadata() {
   return generateMetadataForPage("", staticSeo.default);
 }
@@ -41,10 +33,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body className={clsx(
-        "min-h-screen font-outfit text-foreground bg-background antialiased",
-        outfit.variable
+        "min-h-screen font-outfit text-foreground bg-background antialiased"
       )}>
         <main>
           <ErrorBoundary>
@@ -54,6 +51,7 @@ export default function RootLayout({
             <SpeculationRules />
           </ErrorBoundary>
         </main>
+        <ServiceWorkerRegister />
         <span aria-hidden="true" data-nx-locale style={__srOnly}>{__lr}</span>
       </body>
     </html>

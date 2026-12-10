@@ -1,0 +1,882 @@
+// Puestito — esquema multi-tenant (Neon PostgreSQL)
+// Dinero: Decimal(12,2). Fechas: UTC (timestamptz). Zona de visualización: MARKET_TIMEZONE.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  ORGANIZATION_ADMIN
+  MARKET_ADMIN
+  MARKET_SUPERVISOR
+  MERCHANT
+  CASHIER
+  ANALYST
+  CUSTOMER
+}
+
+enum OrgStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MarketStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum StallStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+  SUSPENDED
+  BANK_VALIDATION_PENDING
+  BANK_VALIDATION_ERROR
+}
+
+enum BankAccountStatus {
+  PENDING
+  PROCESSING
+  ACTIVE
+  ERROR
+  DISABLED
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum Unit {
+  PIECE
+  KILOGRAM
+  GRAM
+  LITER
+  PACKAGE
+  BOX
+  DOZEN
+}
+
+enum SaleStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  CANCELLED
+  FAILED
+}
+
+enum PaymentMethod {
+  CODI
+  CASH
+  MIXED
+  CARD
+  OTHER
+  DEMO
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  PEY
+  DEMO
+  MANUAL
+}
+
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum MovementType {
+  SALE
+  ENTRY
+  EXIT
+  REFUND
+  ADJUSTMENT
+  MERMA
+  CASH_IN
+  CASH_OUT
+}
+
+enum NotificationChannel {
+  VOICE
+  PUSH
+  WHATSAPP
+  EMAIL
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+// ─── IDENTITY ─────────────────────────────────────────────────────
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  passwordHash  String
+  phone         String?
+  isActive      Boolean  @default(true)
+  emailVerified DateTime?
+  telegramChatId       String?   // chat de Telegram vinculado (bot)
+  telegramLinkCode     String?   // código one-time para vincular
+  telegramLinkExpires  DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  roles            UserRole[]
+  memberships      OrganizationMember[]
+  marketMemberships MarketMember[]
+  stallMemberships  StallMember[]
+  merchants         Merchant[]
+  sales            Sale[]                 @relation("SaleMerchant")
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+  auditLogs         AuditLog[]
+  sessions          PuestitoSession[]
+}
+
+model PuestitoSession {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token        String   @unique
+  expiresAt    DateTime
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RoleDef {
+  id          String   @id @default(cuid())
+  name        Role     @unique
+  description String?
+  permissions String[] // permisos granulares "resource:action"
+}
+
+model UserRole {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role
+
+  @@unique([userId, role])
+  @@index([role])
+}
+
+model Invitation {
+  id          String    @id @default(cuid())
+  email       String
+  role        Role
+  marketId    String?
+  market      Market?   @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  stallId     String?
+  stall       Stall?    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  token       String    @unique @default(cuid())
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  invitedById String
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
+}
+
+// ─── ORGANIZATIONS ────────────────────────────────────────────────
+
+model Organization {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  status      OrgStatus  @default(ACTIVE)
+  timezone    String     @default("America/Mexico_City")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  members  OrganizationMember[]
+  markets  Market[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           Role         @default(ORGANIZATION_ADMIN)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+// ─── MARKETS ──────────────────────────────────────────────────────
+
+model Market {
+  id           String       @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  address      String?
+  latitude     Decimal?     @db.Decimal(10, 7)
+  longitude    Decimal?     @db.Decimal(10, 7)
+  imageUrl     String?
+  hours        Json?        // { mon: {open,close}, ... }
+  status       MarketStatus @default(ACTIVE)
+  settings     Json?        // configuración comercial
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  members     MarketMember[]
+  categories  MarketCategory[]
+  locations   MarketLocation[]
+  stalls      Stall[]
+  sales       Sale[]
+  orders      MarketplaceOrder[]
+  announcements MarketAnnouncement[]
+  invitations Invitation[]
+
+  @@index([organizationId])
+}
+
+model MarketMember {
+  id       String @id @default(cuid())
+  marketId String
+  market   Market @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     Role   // MARKET_ADMIN | MARKET_SUPERVISOR | ANALYST
+  createdAt DateTime @default(now())
+
+  @@unique([marketId, userId])
+  @@index([userId])
+}
+
+model MarketCategory {
+  id          String @id @default(cuid())
+  marketId    String
+  market      Market @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String
+  description String?
+  parentId    String?
+  parent      MarketCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    MarketCategory[] @relation("CategoryTree")
+  stalls      Stall[]
+  products    Product[]
+  createdAt   DateTime @default(now())
+
+  @@unique([marketId, slug])
+}
+
+model MarketLocation {
+  id       String @id @default(cuid())
+  marketId String
+  market   Market @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  name     String
+  address  String?
+  latitude Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  stalls   Stall[]
+}
+
+// ─── STALLS / MERCHANTS ───────────────────────────────────────────
+
+model Stall {
+  id          String      @id @default(cuid())
+  marketId    String
+  market      Market      @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  locationId  String?
+  location    MarketLocation? @relation(fields: [locationId], references: [id])
+  categoryId  String?
+  category    MarketCategory? @relation(fields: [categoryId], references: [id])
+  number      String      // número de puesto visible
+  name        String
+  description String?
+  photoUrl    String?
+  status      StallStatus @default(PENDING)
+  permanentQrId String?   // codiQrId permanente (monto abierto)
+  // Ubicación dentro del mercado (para mapa y croquis)
+  latitude    Decimal?    @db.Decimal(10, 7)
+  longitude   Decimal?    @db.Decimal(10, 7)
+  zone        String?     // pasillo / sección / agrupación del croquis
+  promotion   String?     // texto de promoción visible en storefront
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  members       StallMember[]
+  merchant      Merchant?
+  customers     Customer[]
+  products      Product[]
+  sales         Sale[]
+  orders        MarketplaceOrder[]
+  cashRegisters CashRegister[]
+  invitations   Invitation[]
+  payments      Payment[]
+  peysQrs       PeyQr[]
+  reviews       StallReview[]
+
+  @@unique([marketId, number])
+  @@index([marketId])
+}
+
+model StallMember {
+  id       String @id @default(cuid())
+  stallId  String
+  stall    Stall  @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     Role   @default(MERCHANT) // MERCHANT | CASHIER
+  createdAt DateTime @default(now())
+
+  @@unique([stallId, userId])
+  @@index([userId])
+}
+
+model Merchant {
+  id        String   @id @default(cuid())
+  stallId   String   @unique
+  stall     Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  legalName String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  bankAccounts MerchantBankAccount[]
+}
+
+model MerchantBankAccount {
+  id               String            @id @default(cuid())
+  merchantId       String
+  merchant         Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  peyAccountId     String?           @unique // ULID en PEY
+  bankName         String
+  clabeLast4       String            // solo últimos 4; nunca almacenar CLABE completa en claro
+  clabeEncrypted   String?           // CLABE cifrada (AES-GCM) si se requiere reenvío a PEY
+  holderName       String
+  entity           String            // PERSON | BUSINESS
+  taxId            String?
+  codiStatus       BankAccountStatus @default(PENDING)
+  isDefault        Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  payments Payment[]
+}
+
+// ─── COMMERCE ─────────────────────────────────────────────────────
+
+model Product {
+  id          String        @id @default(cuid())
+  stallId     String
+  stall       Stall         @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    MarketCategory? @relation(fields: [categoryId], references: [id])
+  sku         String?
+  name        String
+  description String?
+  imageUrl    String?
+  price       Decimal       @db.Decimal(12, 2)
+  promoPrice  Decimal?      @db.Decimal(12, 2) // precio de promoción (< price)
+  costPrice   Decimal?      @db.Decimal(12, 2) // costo de compra → margen estimado
+  unit        Unit          @default(PIECE)
+  status      ProductStatus @default(ACTIVE)
+  isFavorite  Boolean       @default(false)
+  trackStock  Boolean       @default(true)
+  stockMin    Decimal?      @db.Decimal(12, 3)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  variants   ProductVariant[]
+  inventory  Inventory?
+  saleItems  SaleItem[]
+  orderItems MarketplaceOrderItem[]
+
+  @@index([stallId])
+  @@index([categoryId])
+}
+
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  sku       String?
+  price     Decimal @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+}
+
+model Inventory {
+  id        String   @id @default(cuid())
+  productId String   @unique
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Decimal  @db.Decimal(14, 3) @default(0)
+  reserved  Decimal  @db.Decimal(14, 3) @default(0)
+  updatedAt DateTime @updatedAt
+
+  movements InventoryMovement[]
+}
+
+model InventoryMovement {
+  id          String   @id @default(cuid())
+  inventoryId String
+  inventory   Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  type        MovementType // SALE | ADJUSTMENT | ENTRY | SHRINKAGE
+  quantity    Decimal  @db.Decimal(14, 3) // positivo = entrada, negativo = salida
+  reason      String?
+  saleId      String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([inventoryId, createdAt])
+}
+
+// ─── SALES / PAYMENTS ─────────────────────────────────────────────
+
+model Sale {
+  id           String     @id @default(cuid())
+  marketId     String
+  market       Market     @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  stallId      String
+  stall        Stall      @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  customerId   String?
+  customer     Customer?  @relation(fields: [customerId], references: [id])
+  merchantId   String?
+  merchant     User?      @relation("SaleMerchant", fields: [merchantId], references: [id])
+  number       String     // folio legible
+  status       SaleStatus @default(DRAFT)
+  subtotal     Decimal    @db.Decimal(12, 2)
+  discountTotal Decimal   @db.Decimal(12, 2) @default(0)
+  total        Decimal    @db.Decimal(12, 2)
+  notes        String?
+  isDemo       Boolean    @default(false)
+  idempotencyKey String?  @unique
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  items      SaleItem[]
+  payments   Payment[]
+  cashMovements CashMovement[]
+  refunds    SaleRefund[]
+  peysQrs    PeyQr[]
+
+  @@unique([stallId, number])
+  @@index([marketId, createdAt])
+  @@index([stallId, createdAt])
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String? // null en ventas "directas" (QR permanente sin catálogo)
+  product   Product? @relation(fields: [productId], references: [id])
+  name      String  // snapshot
+  quantity  Decimal @db.Decimal(12, 3)
+  unitPrice Decimal @db.Decimal(12, 2)
+  discount  Decimal @db.Decimal(12, 2) @default(0)
+  total     Decimal @db.Decimal(12, 2)
+  notes     String?
+
+  @@index([saleId])
+}
+
+model SaleRefund {
+  id        String   @id @default(cuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(12, 2)
+  reason    String?
+  createdById String?
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id                String            @id @default(cuid())
+  saleId            String?
+  sale              Sale?             @relation(fields: [saleId], references: [id])
+  stallId           String
+  stall             Stall             @relation(fields: [stallId], references: [id])
+  bankAccountId     String?
+  bankAccount       MerchantBankAccount? @relation(fields: [bankAccountId], references: [id])
+  method            PaymentMethod
+  provider          PaymentProvider   @default(MANUAL)
+  status            PaymentStatus     @default(PENDING)
+  amount            Decimal           @db.Decimal(12, 2)
+  currency          String            @default("MXN")
+  externalId        String?           // transactionId PEY (único)
+  providerRef       String?           // codiQrId / numRef
+  isDemo            Boolean           @default(false)
+  paidAt            DateTime?
+  metadata          Json?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  events PaymentEvent[]
+
+  @@unique([provider, externalId])
+  @@index([stallId, createdAt])
+  @@index([saleId])
+}
+
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  paymentId   String
+  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  type        String   // webhook recibido, confirmado, conciliado, error
+  payload     Json?
+  createdAt   DateTime @default(now())
+
+  @@index([paymentId])
+}
+
+model PeyAccount {
+  id           String   @id @default(cuid())
+  apiKeyId     String?
+  label        String?
+  codiEnabled  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model PeyQr {
+  id           String   @id @default(cuid())
+  stallId      String
+  stall        Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  saleId       String?
+  sale         Sale?    @relation(fields: [saleId], references: [id])
+  codiQrId     String?  // IDC de Banxico
+  qrString     String?  // payload del QR
+  numRef       String?
+  amount       Decimal? @db.Decimal(12, 2) // null/0 = QR permanente abierto
+  concept      String?
+  expiration   Int      @default(0)
+  isPermanent  Boolean  @default(false)
+  status       String   @default("ACTIVE") // ACTIVE | EXPIRED | PAID
+  generatedById String?
+  createdAt    DateTime @default(now())
+
+  @@index([stallId])
+  @@index([saleId])
+  @@index([codiQrId])
+}
+
+model WebhookDelivery {
+  id           String    @id @default(cuid())
+  provider     String    @default("pey")
+  eventType    String?
+  externalId   String?   // transactionId
+  payload      Json
+  signatureOk  Boolean   @default(false)
+  status       JobStatus @default(PENDING)
+  attempts     Int       @default(0)
+  lastError    String?
+  processedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([provider, externalId])
+  @@index([status])
+}
+
+// ─── CASH REGISTER ────────────────────────────────────────────────
+
+model CashRegister {
+  id        String   @id @default(cuid())
+  stallId   String
+  stall     Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  name      String   @default("Caja principal")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  sessions CashSession[]
+}
+
+model CashSession {
+  id             String           @id @default(cuid())
+  cashRegisterId String
+  cashRegister   CashRegister     @relation(fields: [cashRegisterId], references: [id])
+  stallId        String
+  openedById     String
+  status         CashSessionStatus @default(OPEN)
+  openingFloat   Decimal          @db.Decimal(12, 2) @default(0)
+  openedAt       DateTime         @default(now())
+  closedAt       DateTime?
+  closedById     String?
+  expectedCash   Decimal?         @db.Decimal(12, 2)
+  countedCash    Decimal?         @db.Decimal(12, 2)
+  difference     Decimal?         @db.Decimal(12, 2)
+  closingNotes   String?
+
+  movements CashMovement[]
+  closing   CashClosing?
+
+  @@index([stallId, status])
+}
+
+model CashMovement {
+  id          String       @id @default(cuid())
+  cashSessionId String
+  cashSession CashSession  @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+  saleId      String?
+  sale        Sale?        @relation(fields: [saleId], references: [id])
+  type        MovementType
+  amount      Decimal      @db.Decimal(12, 2)
+  method      PaymentMethod
+  description String?
+  createdById String?
+  createdAt   DateTime     @default(now())
+
+  @@index([cashSessionId])
+}
+
+model CashClosing {
+  id           String   @id @default(cuid())
+  cashSessionId String  @unique
+  cashSession  CashSession @relation(fields: [cashSessionId], references: [id])
+  cashSales    Decimal  @db.Decimal(12, 2) @default(0)
+  codiSales    Decimal  @db.Decimal(12, 2) @default(0)
+  mixedSales   Decimal  @db.Decimal(12, 2) @default(0)
+  refunds      Decimal  @db.Decimal(12, 2) @default(0)
+  expenses     Decimal  @db.Decimal(12, 2) @default(0)
+  expectedCash Decimal  @db.Decimal(12, 2) @default(0)
+  countedCash  Decimal  @db.Decimal(12, 2) @default(0)
+  difference   Decimal  @db.Decimal(12, 2) @default(0)
+  report       Json?
+  createdAt    DateTime @default(now())
+}
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stallId   String?
+  marketId  String?
+  channel   NotificationChannel @default(PUSH)
+  type      String   // payment.received, sale.completed, stock.low, report.daily...
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+  @@index([stallId, createdAt])
+}
+
+model NotificationPreference {
+  id        String   @id @default(cuid())
+  userId    String
+  channel   NotificationChannel
+  type      String
+  enabled   Boolean  @default(true)
+  config    Json?    // voice: {voice, rate, pitch, volume, announceAmount...}
+
+  @@unique([userId, channel, type])
+}
+
+model WhatsAppMessage {
+  id          String   @id @default(cuid())
+  userId      String?
+  phone       String
+  template    String?
+  body        String
+  status      String   @default("QUEUED") // QUEUED SENT FAILED
+  externalId  String?
+  payload     Json?
+  error       String?
+  createdAt   DateTime @default(now())
+  sentAt      DateTime?
+
+  @@index([status])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  keys      Json
+  createdAt DateTime @default(now())
+}
+
+// ─── ANALYTICS ────────────────────────────────────────────────────
+
+model DailySummary {
+  id        String   @id @default(cuid())
+  stallId   String?
+  marketId  String
+  date      DateTime @db.Date
+  salesTotal Decimal @db.Decimal(14, 2) @default(0)
+  codiTotal  Decimal @db.Decimal(14, 2) @default(0)
+  cashTotal  Decimal @db.Decimal(14, 2) @default(0)
+  saleCount  Int     @default(0)
+  topProducts Json?
+  createdAt DateTime @default(now())
+
+  @@unique([marketId, stallId, date])
+}
+
+model MarketMetric {
+  id         String   @id @default(cuid())
+  marketId   String
+  stallId    String?
+  metric     String
+  period     String   // e.g. "2026-12-08", "2026-W49"
+  value      Decimal  @db.Decimal(14, 2)
+  dimensions Json?
+  createdAt  DateTime @default(now())
+
+  @@unique([marketId, stallId, metric, period])
+}
+
+// ─── SECURITY ─────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actor       User?    @relation(fields: [actorId], references: [id])
+  organizationId String?
+  marketId    String?
+  action      String   // e.g. "sale.create", "market.update"
+  entityType  String?
+  entityId    String?
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([marketId, createdAt])
+  @@index([actorId])
+}
+
+model IdempotencyKey {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  scope     String   // e.g. "sale.create", "webhook.pey"
+  response  Json?
+  status    String   @default("PROCESSING")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+// ─── MARKETPLACE ORDERS (pedidos anticipados, separados de ventas POS) ───
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  READY
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+model MarketplaceOrder {
+  id            String      @id @default(cuid())
+  number        String      // folio legible P-000001
+  marketId      String
+  market        Market      @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  stallId       String
+  stall         Stall       @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  status        OrderStatus @default(PENDING)
+  customerName  String?
+  customerPhone String?
+  notes         String?
+  subtotal      Decimal     @db.Decimal(12, 2)
+  total         Decimal     @db.Decimal(12, 2)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  items MarketplaceOrderItem[]
+
+  @@unique([stallId, number])
+  @@index([marketId, createdAt])
+  @@index([stallId, status])
+}
+
+model MarketplaceOrderItem {
+  id        String           @id @default(cuid())
+  orderId   String
+  order     MarketplaceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product?         @relation(fields: [productId], references: [id])
+  name      String           // snapshot
+  quantity  Decimal          @db.Decimal(12, 3)
+  unitPrice Decimal          @db.Decimal(12, 2)
+  total     Decimal          @db.Decimal(12, 2)
+  notes     String?
+
+  @@index([orderId])
+}
+
+// ─── CUSTOMERS / ANNOUNCEMENTS ────────────────────────────────────
+
+model Customer {
+  id        String   @id @default(cuid())
+  stallId   String
+  stall     Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[]
+  reviews StallReview[]
+
+  @@index([stallId])
+}
+
+model StallReview {
+  id        String   @id @default(cuid())
+  stallId   String
+  stall     Stall    @relation(fields: [stallId], references: [id], onDelete: Cascade)
+  customerId String?
+  customer  Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  authorName String?  // nombre opcional si no hay cliente registrado
+  rating    Int      // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@index([stallId, createdAt])
+}
+
+model MarketAnnouncement {
+  id          String   @id @default(cuid())
+  marketId    String
+  market      Market   @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  title       String
+  body        String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([marketId, createdAt])
+}

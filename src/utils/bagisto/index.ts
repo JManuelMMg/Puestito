@@ -127,7 +127,7 @@ import { GET_CUSTOMER_REVIEWS } from "@/graphql/customer/queries/GetCustomerRevi
 import { GET_CUSTOMER_ADDRESSES } from "@/graphql/customer/queries/GetCustomerAddresses";
 import { CREATE_CUSTOMER_ADDRESS } from "@/graphql/customer/mutations/CreateCustomerAddress";
 import { DocumentNode } from "graphql";
-import { GRAPHQL_URL } from "@/utils/constants";
+import { BAGISTO_CONFIGURED, GRAPHQL_URL } from "@/utils/constants";
 import {
   GET_FOOTER,
   GET_THEME_CUSTOMIZATION,
@@ -177,6 +177,9 @@ export async function bagistoFetch<T>({
   guestToken?: string;
   revalidate?: number;
 }): Promise<{ status: number; body: T } | never> {
+  if (!BAGISTO_CONFIGURED) {
+    return { status: 200, body: { data: {} } as T };
+  }
   try {
     const queryString =
       typeof query === "string" ? query : (query.loc?.source?.body ?? "");
@@ -254,6 +257,9 @@ export async function bagistoFetchNoSession<T>({
   isCookies?: boolean;
   revalidate?: number;
 }): Promise<{ status: number; body: T } | never> {
+  if (!BAGISTO_CONFIGURED) {
+    return { status: 200, body: { data: {} } as T };
+  }
   try {
     const result = await fetch(GRAPHQL_URL, {
       method: "POST",
