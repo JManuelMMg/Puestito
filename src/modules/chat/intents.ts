@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { ChatReply } from "@/modules/chat/types";
+import { inAppDirectionsHref } from "@/lib/directions";
 
 /**
  * Motor de reglas del chatbot Puestito.
@@ -34,7 +35,7 @@ function money(n: unknown): string {
 
 // ─── Utilidades compartidas ────────────────────────────────────────
 
-async function searchProducts(query: string, marketId?: string, take = 5) {
+export async function searchProducts(query: string, marketId?: string, take = 5) {
   return prisma.product.findMany({
     where: {
       status: "ACTIVE",
@@ -57,7 +58,7 @@ async function searchProducts(query: string, marketId?: string, take = 5) {
   });
 }
 
-function formatProductResult(p: {
+export function formatProductResult(p: {
   name: string; price: unknown; promoPrice: unknown; unit: string;
   stall: { number: string; name: string; zone: string | null; market: { id: string; name: string } };
 }, idx: number): string {
@@ -92,7 +93,7 @@ const STORE_STOPWORDS = new Set([
   "estan", "esta", "estan", "sera", "pueden", "puede", "tienen", "tienen",
 ]);
 
-function extractSearchTerm(text: string): string | null {
+export function extractSearchTerm(text: string): string | null {
   const words = text.split(" ").filter((w) => w.length >= 3 && !STORE_STOPWORDS.has(w));
   if (!words.length) return null;
   // Si la pregunta es solo "¿dónde hay aguacate?", quedarse con el sustantivo clave.
@@ -114,12 +115,15 @@ async function storefrontSearch(message: string, normalized: string, marketId?: 
 
   const term = extractSearchTerm(normalized);
   if (!term) return null;
+  const productIntent = /\b(donde|hay|busco|buscar|venden|vender|precio|precios|cuanto|cuesta|vale|tienen|encuentro|quiero|quisiera|barato|barata)\b/.test(normalized);
+  // Preguntas abiertas y largas ("¿qué puedo cocinar con lo que hay de temporada?")
+  // las conversa el LLM, que recibe los resultados de búsqueda como contexto.
+  if (!productIntent && normalized.split(" ").length > 4) return null;
 
   const products = await searchProducts(term, marketId, 5);
   if (!products.length) {
     // Sin resultados: si parece pregunta de producto, responder "no encontré";
     // si no, dejar que el LLM responda (ej. "¿qué es CoDi?").
-    const productIntent = /\b(donde|hay|busco|buscar|venden|vender|precio|cuanto|vale|tienen|encuentro|quiero|quisiera)\b/.test(normalized);
     if (!productIntent) return null;
     return {
       reply: `No encontré "${term}" en los puestos activos${marketId ? " de este mercado" : ""}. Prueba con otro nombre (ej. "aguacate", "tortillas", "café") o explora los mercados.`,
@@ -239,15 +243,24 @@ async function handleStorefront(message: string, normalized: string, marketId?: 
     if (!markets.length) return { reply: "No hay mercados activos por ahora." };
     const lines = markets.map((m) => {
       const hasCoords = m.latitude != null && m.longitude != null;
-      const link = hasCoords
-        ? `[Cómo llegar](${`https://www.google.com/maps/dir/?api=1&destination=${Number(m.latitude)},${Number(m.longitude)}`})`
-        : m.address ?? "sin dirección registrada";
-      return `• **${m.name}** — ${m.address ?? "sin dirección"} ${link}`;
+      return `• **${m.name}** — ${m.address ?? "sin dirección"}${hasCoords || m.address ? " · usa el botón para ver la ruta" : ""}`;
     });
     return {
-      reply: `Aquí tienes los mercados y cómo llegar:\n\n${lines.join("\n")}\n\nTambién puedes ver el mapa con todos los puestos en cada mercado.`,
+      reply: `Aquí tienes los mercados y cómo llegar:\n\n${lines.join("\n")}\n\nLa ruta se abre aquí mismo en Puestito, con indicaciones paso a paso.`,
       suggestions: ["Buscar productos", "¿Qué promociones hay?"],
-      actions: markets.slice(0, 2).map((m) => ({ label: `Mapa de ${m.name}`, href: `/mercados/${m.id}/mapa` })),
+      actions: markets.slice(0, 3).flatMap((m) => {
+        const hasCoords = m.latitude != null && m.longitude != null;
+        if (!hasCoords && !m.address) return [{ label: `Mapa de ${m.name}`, href: `/mercados/${m.id}/mapa` }];
+        return [{
+          label: `Cómo llegar a ${m.name}`,
+          href: inAppDirectionsHref({
+            lat: hasCoords ? Number(m.latitude) : null,
+            lng: hasCoords ? Number(m.longitude) : null,
+            address: m.address,
+            name: m.name,
+          }),
+        }];
+      }),
     };
   }
 
@@ -520,4 +533,22 @@ export async function handleChatRules(
   if (context === "seller" && sellerStallIds?.length) return handleSeller(normalized, sellerStallIds);
   if (context === "admin") return handleAdmin(normalized);
   return null;
+}
+
+/**
+ * En la tienda, aterriza la conversación del LLM con productos reales
+ * relacionados con la pregunta del usuario.
+ */
+export async function groundedContext(
+  context: "storefront" | "seller" | "admin",
+  message: string,
+  dataContext: string,
+  marketId?: string,
+): Promise<string> {
+  if (context !== "storefront") return dataContext;
+  const term = extractSearchTerm(normalize(message));
+  if (!term) return dataContext;
+  const products = await searchProducts(term, marketId, 5).catch(() => []);
+  if (!products.length) return dataContext;
+  return `${dataContext}\nProductos encontrados para "${term}":\n${products.map(formatProductResult).join("\n")}`;
 }

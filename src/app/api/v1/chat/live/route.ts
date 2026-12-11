@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api";
 import { getPrincipalFromRequest } from "@/lib/api";
-import { verifyCsrf } from "@/lib/security";
+import { requireSameOrigin, verifyCsrf } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +42,15 @@ const CANELITO_INSTRUCTIONS = [
   "Ayudas a compradores a encontrar productos, comparar precios, ubicar mercados y puestos, y a vendedores con sus ventas, inventario y caja.",
   "NUNCA inventes precios, existencias, ventas ni ubicaciones. Si no tienes el dato, dilo y ofrece buscarlo.",
   "Cuando una acción modifique datos (inventario, caja, pedidos), explica que debe confirmarse en el panel; no afirmes haberla ejecutado.",
+  "Todo ocurre dentro de Puestito: no recomiendes otras apps, sitios, redes ni servicios externos (tampoco Google Maps; Puestito tiene su propia pantalla de rutas) y no dictes enlaces ni direcciones web.",
+  "Si te piden algo que no tiene que ver con Puestito, los mercados, la comida o el negocio del puesto (programación, tareas escolares, política, etc.), declina con amabilidad y regresa a lo que sí puedes hacer.",
 ].join(" ");
 
 export async function POST(req: NextRequest) {
+  // Solo desde la propia app: evita que otros sitios consuman la voz.
+  const originError = requireSameOrigin(req);
+  if (originError) return originError;
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!liveRateLimit(ip)) {
     return fail("Demasiadas sesiones de voz. Espera un momento.", 429);

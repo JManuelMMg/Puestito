@@ -30,7 +30,11 @@ class StoreApi {
         baseUrl: base,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 30),
-        headers: {'Accept': 'application/json'},
+        // Identifica a la app móvil de Puestito ante los endpoints "solo app".
+        headers: {
+          'Accept': 'application/json',
+          'X-Puestito-Client': 'mobile',
+        },
       ),
     );
 

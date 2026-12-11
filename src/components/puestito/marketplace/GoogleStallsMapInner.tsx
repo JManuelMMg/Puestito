@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { APIProvider, InfoWindow, Map, Marker, useMap } from "@vis.gl/react-google-maps";
 import type { StallMapItem } from "./StallsMapInner";
 import type { StallsMapProps } from "./StallsMap";
+import { inAppDirectionsHref } from "@/lib/directions";
 
 type LocatedStall = StallMapItem & { lat: number; lng: number };
 type MapPoint = { lat: number; lng: number };
@@ -125,7 +126,7 @@ export default function GoogleStallsMapInner({
               {selected.stall.ratingAvg != null && (
                 <p className="text-xs mt-1">
                   <span className="text-[#F2B544]">★</span>{" "}
-                  <span className="font-semibold text-[#17221C}">
+                  <span className="font-semibold text-[#17221C]">
                     {selected.stall.ratingAvg.toFixed(1)}
                   </span>
                   <span className="text-stone-400"> ({selected.stall.reviewCount})</span>
@@ -141,12 +142,14 @@ export default function GoogleStallsMapInner({
                   Ver puesto y catálogo →
                 </a>
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${selected.stall.lat},${selected.stall.lng}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={inAppDirectionsHref({
+                    lat: selected.stall.lat,
+                    lng: selected.stall.lng,
+                    name: `Puesto ${selected.stall.number} — ${selected.stall.name}`,
+                  })}
                   className="text-stone-500 hover:underline"
                 >
-                  Cómo llegar ↗
+                  Cómo llegar →
                 </a>
               </div>
             </div>

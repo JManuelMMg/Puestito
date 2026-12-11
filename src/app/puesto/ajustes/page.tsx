@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui";
-import { configureVoice, speak } from "@/modules/voice/client";
+import { configureVoice, phrases, speak } from "@/modules/voice/client";
 import { Send, TicketPercent } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
 
@@ -66,7 +66,7 @@ export default function AjustesPage() {
   }
 
   function test() {
-    speak("¡Te llegaron 85 pesos!", { ...cfg });
+    speak(phrases.paymentReceived(85), { ...cfg });
   }
 
   async function loadTelegram() {

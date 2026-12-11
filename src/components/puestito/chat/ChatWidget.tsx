@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   X,
   Send,
@@ -18,12 +19,18 @@ import {
   History,
   Trash2,
   PhoneCall,
+  Headphones,
+  Gauge,
 } from "lucide-react";
 import {
   isSpeechRecognitionSupported,
   createRecognizer,
   speakAssistant,
   stopSpeakingAudio,
+  recognitionErrorMessage,
+  loadVoicePrefs,
+  saveVoicePrefs,
+  type ChatVoicePrefs,
 } from "@/modules/voice/conversation";
 import {
   sendChatMessageStream,
@@ -34,6 +41,17 @@ import {
 } from "@/lib/chat-client";
 import LivePanel from "@/components/puestito/chat/LivePanel";
 import type { ChatContext } from "@/modules/chat/types";
+
+const RATES: { value: number; label: string }[] = [
+  { value: 0.85, label: "Lenta" },
+  { value: 1, label: "Normal" },
+  { value: 1.2, label: "Rápida" },
+];
+
+/** Solo rutas internas de Puestito: el chat nunca manda fuera de la app. */
+function isInternal(href: string) {
+  return href.startsWith("/") && !href.startsWith("//") && !href.includes("\\");
+}
 
 interface ChatAction {
   label: string;
@@ -111,12 +129,14 @@ function renderInline(text: string): React.ReactNode[] {
       parts.push(<em key={key++}>{token.slice(1, -1)}</em>);
     } else {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
-      if (linkMatch) {
+      if (linkMatch && isInternal(linkMatch[2])) {
         parts.push(
-          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#B75D29] underline underline-offset-2 dark:text-[#D99D48]">
+          <Link key={key++} href={linkMatch[2]} className="text-[#B75D29] underline underline-offset-2 dark:text-[#D99D48]">
             {linkMatch[1]}
-          </a>,
+          </Link>,
         );
+      } else if (linkMatch) {
+        parts.push(linkMatch[1]); // enlaces externos: solo el texto
       }
     }
     last = idx + token.length;
@@ -208,6 +228,12 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [lastUserMessage, setLastUserMessage] = useState<string | null>(null);
 
+  const [prefs, setPrefs] = useState<ChatVoicePrefs>({ rate: 1, handsFree: false });
+  const [micNotice, setMicNotice] = useState<string | null>(null);
+  const router = useRouter();
+  const handsFreeRef = useRef(false);
+  const silentTurnsRef = useRef(0);
+  const startListeningRef = useRef<(auto?: boolean) => void>(() => {});
   const recognizerRef = useRef<ReturnType<typeof createRecognizer>>(null);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -215,9 +241,20 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
   const [speechSupported, setSpeechSupported] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setSpeechSupported(isSpeechRecognitionSupported()), 0);
+    const t = setTimeout(() => {
+      setSpeechSupported(isSpeechRecognitionSupported());
+      const loaded = loadVoicePrefs();
+      setPrefs(loaded);
+      handsFreeRef.current = loaded.handsFree;
+    }, 0);
     return () => clearTimeout(t);
   }, []);
+
+  function updatePrefs(next: ChatVoicePrefs) {
+    setPrefs(next);
+    handsFreeRef.current = next.handsFree;
+    saveVoicePrefs(next);
+  }
 
   const welcome = WELCOME[context];
 
@@ -243,26 +280,37 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
     setInterim("");
   }
 
-  function startListening() {
-    if (listening) { stopListening(); return; }
-    stopSpeakingAudio();
+  function startListening(auto = false) {
+    if (listening && !auto) { stopListening(); return; }
+    stopSpeakingAudio(); // tocar el micrófono interrumpe a Canelito
+    setMicNotice(null);
+    let heard = false;
     const rec = createRecognizer({
       onInterim: (text) => setInterim(text),
       onFinal: (text) => {
+        heard = true;
+        silentTurnsRef.current = 0;
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
-        void send(text);
+        void send(text, { spoken: true });
       },
       onEnd: () => {
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
+        // Manos libres: si nadie habló dos veces seguidas, deja de escuchar.
+        if (!heard && handsFreeRef.current && ++silentTurnsRef.current >= 2) {
+          silentTurnsRef.current = 0;
+          setMicNotice("Manos libres en pausa: toca el micrófono para seguir.");
+        }
       },
-      onError: () => {
+      onError: (error) => {
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
+        const msg = recognitionErrorMessage(error);
+        if (msg) setMicNotice(msg);
       },
     });
     if (!rec) return;
@@ -296,9 +344,10 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
   }
 
   const send = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts: { spoken?: boolean } = {}) => {
       const trimmed = raw.trim();
       if (!trimmed || busy) return;
+      setMicNotice(null);
       setInput("");
       stopSpeakingAudio();
       abortRef.current?.abort();
@@ -313,8 +362,8 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
       setBusy(true);
 
       let accumulated = "";
-      let suggestions: string[] | undefined;
       let actions: ChatAction[] | undefined;
+      let navigateTo: string | null = null;
       let streamDone = false;
       let streamFailed = false;
 
@@ -339,16 +388,20 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
             });
           },
           onDone: (data) => {
-            suggestions = data.suggestions;
-            actions = data.actions;
+            actions = (data.actions ?? []).filter((a) => isInternal(a.href));
+            if (typeof data.navigate === "string" && isInternal(data.navigate)) {
+              navigateTo = data.navigate;
+            }
+            // El texto final (ya filtrado en el servidor) reemplaza al transmitido.
+            if (data.reply) accumulated = data.reply;
             if (data.conversationId) setConversationId(data.conversationId);
             setMessages((m) => {
               const copy = [...m];
               copy[assistantIdx] = {
                 role: "assistant",
-                content: data.reply || accumulated,
+                content: accumulated,
                 suggestions: data.suggestions,
-                actions: data.actions,
+                actions,
                 streaming: false,
               };
               return copy;
@@ -391,11 +444,25 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
       setBusy(false);
       abortRef.current = null;
 
+      // "Llévame a…": navega dentro de la app; el chat sigue abierto.
+      if (navigateTo) router.push(navigateTo);
+
+      // Respuesta por voz y, en manos libres, vuelve a escuchar al terminar.
       const finalText = accumulated || "";
-      if (voiceOn && finalText && !streamFailed) speakAssistant(finalText);
+      if (voiceOn && finalText && !streamFailed) {
+        await speakAssistant(finalText, { rate: prefs.rate });
+        if (handsFreeRef.current && (opts.spoken || prefs.handsFree) && silentTurnsRef.current < 2) {
+          startListeningRef.current(true);
+        }
+      }
     },
-    [busy, context, marketId, messages, voiceOn, conversationId],
+    [busy, context, marketId, messages, voiceOn, conversationId, prefs, router],
   );
+
+  // El modo manos libres vuelve a escuchar desde send.
+  useEffect(() => {
+    startListeningRef.current = startListening;
+  });
 
   // Limpiar al cerrar
   useEffect(() => {
@@ -503,7 +570,13 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{TITLES[context]}</p>
               <p className="text-[11px] text-white/70">
-                {listening ? "Escuchando…" : voiceOn ? "En línea · responde con voz" : "En línea · responde al instante"}
+                {listening
+                  ? "Escuchando…"
+                  : prefs.handsFree && voiceOn
+                    ? "Manos libres · habla cuando quieras"
+                    : voiceOn
+                      ? "En línea · responde con voz"
+                      : "En línea · responde al instante"}
               </p>
             </div>
             <button
@@ -689,6 +762,50 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
             className="border-t border-[#E4D8C3] bg-white p-3 dark:border-white/10 dark:bg-[#302D24]"
             onSubmit={(e) => { e.preventDefault(); void send(input); }}
           >
+            {voiceOn && (
+              <div className="mb-2 flex items-center gap-1.5 text-[11px]">
+                {speechSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...prefs, handsFree: !prefs.handsFree };
+                      updatePrefs(next);
+                      silentTurnsRef.current = 0;
+                      if (next.handsFree && !listening && !busy) startListening(true);
+                      if (!next.handsFree) stopListening();
+                    }}
+                    aria-pressed={prefs.handsFree}
+                    title="Conversa por voz sin tocar la pantalla"
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-semibold transition ${
+                      prefs.handsFree
+                        ? "border-[#168653] bg-[#168653] text-white"
+                        : "border-[#E4E9E6] bg-[#F7F9F7] text-[#68756D] hover:text-[#168653]"
+                    }`}
+                  >
+                    <Headphones size={12} /> Manos libres
+                  </button>
+                )}
+                <span className="ml-auto inline-flex items-center gap-1 text-[#68756D]">
+                  <Gauge size={12} /> Voz:
+                </span>
+                {RATES.map((r) => (
+                  <button
+                    key={r.value}
+                    type="button"
+                    onClick={() => updatePrefs({ ...prefs, rate: r.value })}
+                    aria-pressed={prefs.rate === r.value}
+                    className={`rounded-full px-2 py-0.5 font-semibold transition ${
+                      prefs.rate === r.value ? "bg-[#E8F5EE] text-[#105C3B]" : "text-[#68756D] hover:text-[#168653]"
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {micNotice && (
+              <p className="mb-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900">{micNotice}</p>
+            )}
             {listening && interim && (
               <p className="mb-2 rounded-xl bg-[#F3E9D7] px-3 py-1.5 text-xs text-[#302D24] dark:bg-[#3A352C] dark:text-[#EFE3C9]">
                 🎙️ {interim}
@@ -698,7 +815,7 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
               {speechSupported && (
                 <button
                   type="button"
-                  onClick={startListening}
+                  onClick={() => startListening()}
                   disabled={busy}
                   aria-label={listening ? "Detener escucha" : "Hablar con el asistente"}
                   title={listening ? "Detener" : "Hablar"}
@@ -716,7 +833,7 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={listening ? "Escuchando… habla ahora" : speechSupported ? "Escribe o toca el micrófono…" : "Escribe tu pregunta…"}
-                maxLength={500}
+                maxLength={800}
                 className="flex-1 rounded-full border border-[#E4D8C3] bg-[#F7F0E4] px-4 py-2.5 text-sm text-[#302D24] placeholder:text-[#6E675A]/70 focus:border-[#B75D29] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/20 dark:border-white/10 dark:bg-[#1E1B16] dark:text-[#EFE3C9]"
               />
               {busy ? (

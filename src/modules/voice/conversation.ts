@@ -6,6 +6,8 @@
  * - TTS: POST /api/v1/tts (NVIDIA Magpie) con fallback a speechSynthesis.
  */
 
+import { speak as browserSpeak } from "@/modules/voice/client";
+
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 interface SpeechRecognitionLike {
@@ -235,15 +237,70 @@ export function createLiveRecognizer(
   };
 }
 
+/** Mensaje claro para los errores de reconocimiento de voz del navegador. */
+export function recognitionErrorMessage(error: string): string | null {
+  switch (error) {
+    case "not-allowed":
+    case "service-not-allowed":
+      return "Permite el micrófono en tu navegador para hablar con Canelito.";
+    case "audio-capture":
+      return "No encontramos un micrófono en este dispositivo.";
+    case "network":
+      return "El reconocimiento de voz necesita conexión a internet.";
+    case "no-speech":
+    case "aborted":
+      return null;
+    default:
+      return "No te escuché bien. Intenta de nuevo.";
+  }
+}
+
+// ─── Preferencias de voz del asistente (solo en este dispositivo) ─────
+
+export interface ChatVoicePrefs {
+  /** Velocidad de lectura: 0.85 lenta, 1 normal, 1.2 rápida. */
+  rate: number;
+  /** Modo manos libres: tras responder, vuelve a escuchar solo. */
+  handsFree: boolean;
+}
+
+const PREFS_KEY = "puestito.chat.voice";
+const DEFAULT_PREFS: ChatVoicePrefs = { rate: 1, handsFree: false };
+
+export function loadVoicePrefs(): ChatVoicePrefs {
+  if (typeof window === "undefined") return DEFAULT_PREFS;
+  try {
+    const raw = window.localStorage.getItem(PREFS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<ChatVoicePrefs>) : {};
+    const rate = typeof parsed.rate === "number" && parsed.rate >= 0.7 && parsed.rate <= 1.5 ? parsed.rate : 1;
+    return { rate, handsFree: parsed.handsFree === true };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export function saveVoicePrefs(prefs: ChatVoicePrefs) {
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* almacenamiento no disponible */
+  }
+}
+
 // ─── TTS (NVIDIA Magpie vía /api/v1/tts) ───────────────────────────
 
 let currentAudio: HTMLAudioElement | null = null;
+let currentDone: (() => void) | null = null;
 
 export function stopSpeakingAudio() {
   if (currentAudio) {
     currentAudio.pause();
     currentAudio = null;
   }
+  // Una lectura interrumpida cuenta como terminada (libera a quien espera).
+  const done = currentDone;
+  currentDone = null;
+  done?.();
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
@@ -343,64 +400,56 @@ function toSpeakable(text: string): string {
   return t.slice(0, 600);
 }
 
-export async function speakAssistant(text: string): Promise<void> {
+/**
+ * Lee la respuesta del asistente y resuelve cuando TERMINA de hablar
+ * (o se interrumpe), para que el modo manos libres sepa cuándo volver a escuchar.
+ */
+export function speakAssistant(text: string, opts: { rate?: number } = {}): Promise<void> {
   stopSpeakingAudio();
   const clean = toSpeakable(text);
-  if (!clean) return;
+  if (!clean) return Promise.resolve();
+  const rate = opts.rate ?? 1;
 
-  // Fallback del navegador: resolver al terminar la utterance.
-  const speakBrowser = (): Promise<void> =>
-    new Promise((resolve) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        resolve();
-        return;
-      }
-      const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = "es-MX";
-      utter.onend = () => resolve();
-      utter.onerror = () => resolve();
-      window.speechSynthesis.speak(utter);
-      // Salvaguarda: algunas voces nunca disparan onend.
-      setTimeout(resolve, 30_000);
-    });
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (currentDone === finish) currentDone = null;
+      resolve();
+    };
+    currentDone = finish;
 
-  try {
-    const res = await fetch("/api/v1/tts", {
+    const fallback = () => {
+      if (settled) return;
+      browserSpeak(clean, { lang: "es-MX", rate }, finish);
+    };
+
+    fetch("/api/v1/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: clean }),
-    });
-    if (!res.ok) throw new Error(`tts ${res.status}`);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
-    currentAudio = audio;
-    const done = new Promise<void>((resolve) => {
-      audio.onended = () => {
-        URL.revokeObjectURL(url);
-        if (currentAudio === audio) currentAudio = null;
-        resolve();
-      };
-      audio.onerror = () => {
-        URL.revokeObjectURL(url);
-        if (currentAudio === audio) currentAudio = null;
-        resolve();
-      };
-    });
-    await audio.play();
-    // Si el usuario interrumpe (stopSpeakingAudio), resolver también.
-    const interrupted = new Promise<void>((resolve) => {
-      const check = setInterval(() => {
-        if (currentAudio !== audio) {
-          clearInterval(check);
-          resolve();
-        }
-      }, 200);
-      setTimeout(() => clearInterval(check), 120_000);
-    });
-    await Promise.race([done, interrupted]);
-    return;
-  } catch {
-    await speakBrowser();
-  }
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`tts ${res.status}`);
+        const blob = await res.blob();
+        if (settled) return; // se interrumpió mientras llegaba el audio
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.playbackRate = rate;
+        currentAudio = audio;
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          if (currentAudio === audio) currentAudio = null;
+          finish();
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          if (currentAudio === audio) currentAudio = null;
+          fallback();
+        };
+        await audio.play();
+      })
+      .catch(fallback);
+  });
 }

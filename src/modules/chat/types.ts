@@ -9,6 +9,8 @@ export interface ChatReply {
   reply: string;
   suggestions?: string[];
   actions?: ChatAction[];
+  /** Ruta interna a la que la app navega automáticamente (p. ej. "llévame a caja"). */
+  navigate?: string;
 }
 
 export interface ChatRequest {

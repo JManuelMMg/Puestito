@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, fail, parseBody, requirePermissionFromRequest } from "@/lib/api";
 import { createStallQr, getOrCreatePermanentQr } from "@/modules/payments/pey/qr";
+import { PeyError } from "@/modules/payments/pey/client";
 import { prisma } from "@/lib/prisma";
 import { verifyCsrf } from "@/lib/security";
 
@@ -58,6 +59,21 @@ export async function POST(req: NextRequest) {
     });
     return ok({ qr: serializeQr(qr) });
   } catch (e) {
+    if (e instanceof PeyError) {
+      // La API key de PEY no tiene una cuenta de pago CoDi vinculada
+      // (portal.pey.mx → Desarrollador → API Key). No es un error de código.
+      if (e.type === "INVALID_STATE" && /codi/i.test(e.message)) {
+        console.error("[pey] API key sin CoDi habilitado", { requestId: e.requestId });
+        return fail(
+          "Los cobros CoDi aún no están habilitados en la cuenta PEY de Puestito. " +
+            "Vincula una cuenta de pago CoDi a la API key en portal.pey.mx.",
+          409,
+        );
+      }
+      if (e.type === "NOT_CONFIGURED") return fail(e.message, 503);
+      // Errores de validación de PEY (4xx) se devuelven tal cual; el resto es 502.
+      return fail(e.message, e.status >= 400 && e.status < 500 ? 400 : 502);
+    }
     const message = e instanceof Error ? e.message : "Error generando QR";
     return fail(message, 502);
   }

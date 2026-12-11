@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { UserRound, Search, Home, ShoppingBag } from "lucide-react";
 import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
+import { BrandLogo } from "@/components/puestito/BrandLogo";
 
 /**
  * Shell único del comprador: la misma barra superior, navegación y footer
@@ -22,9 +23,7 @@ export default function StoreShell({ children }: { children: React.ReactNode }) 
       <header className="bg-white/95 backdrop-blur-md border-b border-[#E4D8C3] sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#B75D29] text-white font-extrabold text-sm">
-              P
-            </span>
+            <BrandLogo size={40} />
             <span className="font-bold text-lg text-[#302D24] tracking-tight hidden xs:inline sm:inline">
               Puestito
             </span>

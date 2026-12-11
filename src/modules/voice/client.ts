@@ -36,10 +36,16 @@ export function getVoiceConfig() {
   return currentConfig;
 }
 
-export function speak(text: string, override?: Partial<VoiceConfig>) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+export function speak(text: string, override?: Partial<VoiceConfig>, onEnd?: () => void) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    onEnd?.();
+    return;
+  }
   const cfg = { ...currentConfig, ...override };
-  if (!cfg.enabled) return;
+  if (!cfg.enabled) {
+    onEnd?.();
+    return;
+  }
 
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
@@ -53,15 +59,25 @@ export function speak(text: string, override?: Partial<VoiceConfig>) {
     voices.find((v) => v.lang === "es-MX") ??
     voices.find((v) => v.lang.startsWith("es"));
   if (preferred) utter.voice = preferred;
+  if (onEnd) {
+    utter.onend = () => onEnd();
+    utter.onerror = () => onEnd();
+  }
 
   window.speechSynthesis.speak(utter);
 }
 
+/** "85" → "85 pesos", 85.5 → "85 pesos con 50 centavos" (sin "$", que se lee "dólares"). */
+export function pesosHablados(amount: number | string): string {
+  const n = typeof amount === "number" ? amount : Number(String(amount).replace(/[$,\s]|MXN|pesos/gi, ""));
+  if (!Number.isFinite(n)) return `${amount} pesos`;
+  const pesos = Math.floor(n);
+  const centavos = Math.round((n - pesos) * 100);
+  return `${pesos} ${pesos === 1 ? "peso" : "pesos"}${centavos ? ` con ${centavos} centavos` : ""}`;
+}
+
 export const phrases = {
-  paymentReceived: (amount: number | string) =>
-    `¡Te llegaron ${typeof amount === "number" ? "$" + amount.toFixed(2) : amount} pesos!`,
-  saleCompleted: (amount: number | string) =>
-    `¡Venta completada por ${typeof amount === "number" ? "$" + amount.toFixed(2) : amount} pesos!`,
-  dailyTotal: (amount: number | string) =>
-    `¡Llevas ${typeof amount === "number" ? "$" + amount.toFixed(2) : amount} pesos vendidos hoy!`,
+  paymentReceived: (amount: number | string) => `¡Pago recibido! ${pesosHablados(amount)}.`,
+  saleCompleted: (amount: number | string) => `¡Venta completada por ${pesosHablados(amount)}!`,
+  dailyTotal: (amount: number | string) => `¡Llevas ${pesosHablados(amount)} vendidos hoy!`,
 };

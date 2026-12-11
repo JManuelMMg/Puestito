@@ -145,7 +145,7 @@ export async function resolveChatSession(
       context,
       principal,
       stallIds: null,
-      dataContext: await storefrontDataContext(),
+      dataContext: await storefrontDataContext().catch(() => ""),
       userId: principal?.userId ?? null,
       guestToken: principal ? null : guestToken,
     };
@@ -178,7 +178,7 @@ export async function resolveChatSession(
       context,
       principal,
       stallIds,
-      dataContext: await sellerDataContext(stallIds),
+      dataContext: await sellerDataContext(stallIds).catch(() => ""),
       userId: principal.userId,
       guestToken: null,
     };
@@ -196,7 +196,7 @@ export async function resolveChatSession(
     context,
     principal,
     stallIds: null,
-    dataContext: await adminDataContext(),
+    dataContext: await adminDataContext().catch(() => ""),
     userId: principal.userId,
     guestToken: null,
   };

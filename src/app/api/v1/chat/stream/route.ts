@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { fail, parseBody } from "@/lib/api";
-import { handleChatRules } from "@/modules/chat/intents";
+import { requireSameOrigin } from "@/lib/security";
+import { groundedContext, handleChatRules, normalize } from "@/modules/chat/intents";
+import { extractActionTags, navigationIntent, sanitizeReply } from "@/modules/chat/app-scope";
 import { askLlmStream, llmConfigured } from "@/modules/chat/llm";
 import { resolveChatSession } from "@/modules/chat/context";
 import {
@@ -15,7 +17,7 @@ import type { ChatContext, ChatReply } from "@/modules/chat/types";
 export const dynamic = "force-dynamic";
 
 const chatSchema = z.object({
-  message: z.string().min(1).max(500),
+  message: z.string().min(1).max(800),
   context: z.enum(["storefront", "seller", "admin"]),
   marketId: z.string().max(64).optional(),
   conversationId: z.string().max(64).optional(),
@@ -39,18 +41,15 @@ function chatRateLimit(ip: string): boolean {
 
 const FALLBACKS: Record<ChatContext, ChatReply> = {
   storefront: {
-    reply:
-      "Hmm, no estoy seguro de cómo ayudarte con eso. Puedo buscar productos, mostrar promociones, horarios y cómo llegar a los mercados.\n\nPrueba con: *\"¿dónde hay aguacate?\"* o *\"¿qué promociones hay?\"*",
-    suggestions: ["Buscar aguacate", "¿Qué promociones hay?", "¿Qué mercados hay?"],
+    reply: "Hmm, no estoy seguro de cómo ayudarte con eso. Puedo buscar productos, mostrar promociones, horarios, darte la ruta a un mercado o llevarte a cualquier sección de Puestito.\n\nPrueba con: *\"¿dónde hay aguacate?\"*, *\"¿cómo llego?\"* o *\"llévame a registrar mi puesto\"*",
+    suggestions: ["Buscar aguacate", "¿Qué promociones hay?", "¿Qué mercados hay?", "¿A qué hora abren?"],
   },
   seller: {
-    reply:
-      "No entendí del todo. Puedo decirte tus ventas de hoy, inventario bajo, estado de caja, pedidos pendientes y lo que más se vende.\n\nEjemplos: *\"¿cuánto vendí hoy?\"*, *\"¿qué se me está acabando?\"*, *\"¿cómo va mi caja?\"*",
-    suggestions: ["¿Cuánto vendí hoy?", "¿Qué se me está acabando?", "¿Cómo va mi caja?"],
+    reply: "No entendí del todo. Puedo decirte tus ventas de hoy, inventario bajo, estado de caja, pedidos pendientes y lo que más se vende, o llevarte a cualquier pantalla.\n\nEjemplos: *\"¿cuánto vendí hoy?\"*, *\"¿qué se me está acabando?\"*, *\"llévame a la caja\"*",
+    suggestions: ["¿Cuánto vendí hoy?", "¿Qué se me está acabando?", "¿Cómo va mi caja?", "¿Tengo pedidos nuevos?"],
   },
   admin: {
-    reply:
-      "No entendí del todo. Puedo darte el resumen general, mercados, puestos y ventas.\n\nEjemplos: *\"resumen general\"*, *\"¿qué mercados hay?\"*, *\"¿cuánto se vendió hoy?\"*",
+    reply: "No entendí del todo. Puedo darte el resumen general, mercados, puestos y ventas, o llevarte a cualquier sección del panel.\n\nEjemplos: *\"resumen general\"*, *\"¿cuánto se vendió hoy?\"*, *\"abre los reportes\"*",
     suggestions: ["Resumen general", "¿Qué mercados hay?", "¿Cuánto se vendió hoy?"],
   },
 };
@@ -65,6 +64,10 @@ function sseEncode(event: string, data: unknown): Uint8Array {
  *            → error {message}
  */
 export async function POST(req: NextRequest) {
+  // El asistente solo se usa desde la propia app (nada de uso externo).
+  const originError = requireSameOrigin(req);
+  if (originError) return originError;
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!chatRateLimit(ip)) {
     return fail("Demasiados mensajes. Espera un momento e intenta de nuevo.", 429);
@@ -85,7 +88,7 @@ export async function POST(req: NextRequest) {
     guestToken: session.guestToken,
     context,
     firstMessage: message,
-  });
+  }).catch(() => null);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -96,19 +99,21 @@ export async function POST(req: NextRequest) {
         send("meta", { conversationId });
 
         const persisted = conversationId
-          ? await loadHistory(conversationId)
+          ? await loadHistory(conversationId).catch(() => [])
           : [];
 
         let reply: ChatReply;
         let streamed = "";
 
+        // 0) Navegación dentro de la app ("llévame a la caja")
+        const nav = navigationIntent(normalize(message), context);
         // 1) Reglas con datos reales → respuesta completa en un solo token
-        const ruleReply = await handleChatRules(
-          message,
-          context,
-          data.marketId,
-          session.stallIds,
-        );
+        const ruleReply =
+          nav ??
+          (await handleChatRules(message, context, data.marketId, session.stallIds).catch((e) => {
+            console.error("[chat] reglas fallaron, se usa el LLM:", e);
+            return null;
+          }));
 
         if (ruleReply) {
           reply = ruleReply;
@@ -120,15 +125,17 @@ export async function POST(req: NextRequest) {
             context,
             message,
             persisted,
-            session.dataContext,
+            await groundedContext(context, message, session.dataContext, data.marketId),
           );
           if (gen) {
             for await (const delta of gen) {
               streamed += delta;
               send("token", { text: delta });
             }
+            const { text, actions } = extractActionTags(streamed.trim(), context);
             reply = {
-              reply: streamed.trim() || FALLBACKS[context].reply,
+              reply: text || FALLBACKS[context].reply,
+              actions: actions.length ? actions : undefined,
               suggestions: FALLBACKS[context].suggestions,
             };
           } else {
@@ -141,6 +148,9 @@ export async function POST(req: NextRequest) {
           send("token", { text: reply.reply });
           streamed = reply.reply;
         }
+
+        // Nada de enlaces externos: el texto final reemplaza al transmitido.
+        reply = sanitizeReply(reply, context);
 
         // Persistir turno.
         if (conversationId) {
@@ -156,6 +166,7 @@ export async function POST(req: NextRequest) {
           reply: reply.reply,
           suggestions: reply.suggestions,
           actions: reply.actions,
+          navigate: reply.navigate,
           conversationId,
         });
       } catch (e) {

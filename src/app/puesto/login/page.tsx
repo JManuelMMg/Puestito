@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/puestito/BrandLogo";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -39,9 +40,7 @@ export default function PuestitoLoginPage() {
         <div className="absolute inset-x-0 bottom-0 h-1 bg-[#B75D29]" aria-hidden="true" />
 
         <Link href="/mercados" className="relative flex items-center gap-2.5 w-fit">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white font-bold text-xl">
-            P
-          </span>
+          <BrandLogo size={48} onDark />
           <span className="font-bold text-2xl tracking-tight">Puestito</span>
         </Link>
 
@@ -76,9 +75,7 @@ export default function PuestitoLoginPage() {
       <div className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-2.5 mb-8">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#B75D29] text-white font-bold text-xl">
-              P
-            </span>
+            <BrandLogo size={48} />
             <div>
               <p className="font-bold text-xl tracking-tight text-[#302D24]">Puestito</p>
               <p className="text-xs text-[#6E675A]">El poder de tu negocio, en tu mano</p>

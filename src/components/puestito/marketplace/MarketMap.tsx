@@ -19,7 +19,7 @@ export interface MarketMapProps {
   title: string;
   subtitle?: string | null;
   zoom?: number;
-  /** URL externa para "Cómo llegar" (Google Maps / OSM). */
+  /** Ruta interna para "Cómo llegar" (ver inAppDirectionsHref). */
   directionsUrl?: string | null;
 }
 

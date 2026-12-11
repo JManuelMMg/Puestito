@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, fail, parseBody } from "@/lib/api";
-import { handleChatRules } from "@/modules/chat/intents";
+import { requireSameOrigin } from "@/lib/security";
+import { groundedContext, handleChatRules, normalize } from "@/modules/chat/intents";
+import { extractActionTags, navigationIntent, sanitizeReply } from "@/modules/chat/app-scope";
 import { askLlm, llmConfigured } from "@/modules/chat/llm";
 import { resolveChatSession } from "@/modules/chat/context";
 import {
@@ -15,7 +17,7 @@ import type { ChatContext, ChatReply } from "@/modules/chat/types";
 export const dynamic = "force-dynamic";
 
 const chatSchema = z.object({
-  message: z.string().min(1).max(500),
+  message: z.string().min(1).max(800),
   context: z.enum(["storefront", "seller", "admin"]),
   marketId: z.string().max(64).optional(),
   conversationId: z.string().max(64).optional(),
@@ -23,10 +25,10 @@ const chatSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(1000),
+        content: z.string().max(2000),
       }),
     )
-    .max(10)
+    .max(12)
     .optional(),
 });
 
@@ -49,23 +51,24 @@ function chatRateLimit(ip: string): boolean {
 
 const FALLBACKS: Record<ChatContext, ChatReply> = {
   storefront: {
-    reply:
-      "Hmm, no estoy seguro de cómo ayudarte con eso. Puedo buscar productos, mostrar promociones, horarios y cómo llegar a los mercados.\n\nPrueba con: *\"¿dónde hay aguacate?\"* o *\"¿qué promociones hay?\"*",
+    reply: "Hmm, no estoy seguro de cómo ayudarte con eso. Puedo buscar productos, mostrar promociones, horarios, darte la ruta a un mercado o llevarte a cualquier sección de Puestito.\n\nPrueba con: *\"¿dónde hay aguacate?\"*, *\"¿cómo llego?\"* o *\"llévame a registrar mi puesto\"*",
     suggestions: ["Buscar aguacate", "¿Qué promociones hay?", "¿Qué mercados hay?", "¿A qué hora abren?"],
   },
   seller: {
-    reply:
-      "No entendí del todo. Puedo decirte tus ventas de hoy, inventario bajo, estado de caja, pedidos pendientes y lo que más se vende.\n\nEjemplos: *\"¿cuánto vendí hoy?\"*, *\"¿qué se me está acabando?\"*, *\"¿cómo va mi caja?\"*",
-    suggestions: ["¿Cuánto vendí hoy?", "¿Qué se me está acabando?", "¿Cómo va mi caja?"],
+    reply: "No entendí del todo. Puedo decirte tus ventas de hoy, inventario bajo, estado de caja, pedidos pendientes y lo que más se vende, o llevarte a cualquier pantalla.\n\nEjemplos: *\"¿cuánto vendí hoy?\"*, *\"¿qué se me está acabando?\"*, *\"llévame a la caja\"*",
+    suggestions: ["¿Cuánto vendí hoy?", "¿Qué se me está acabando?", "¿Cómo va mi caja?", "¿Tengo pedidos nuevos?"],
   },
   admin: {
-    reply:
-      "No entendí del todo. Puedo darte el resumen general, mercados, puestos y ventas.\n\nEjemplos: *\"resumen general\"*, *\"¿qué mercados hay?\"*, *\"¿cuánto se vendió hoy?\"*",
+    reply: "No entendí del todo. Puedo darte el resumen general, mercados, puestos y ventas, o llevarte a cualquier sección del panel.\n\nEjemplos: *\"resumen general\"*, *\"¿cuánto se vendió hoy?\"*, *\"abre los reportes\"*",
     suggestions: ["Resumen general", "¿Qué mercados hay?", "¿Cuánto se vendió hoy?"],
   },
 };
 
 export async function POST(req: NextRequest) {
+  // El asistente solo se usa desde la propia app (nada de uso externo).
+  const originError = requireSameOrigin(req);
+  if (originError) return originError;
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!chatRateLimit(ip)) {
     return fail("Demasiados mensajes. Espera un momento e intenta de nuevo.", 429);
@@ -87,40 +90,62 @@ export async function POST(req: NextRequest) {
     guestToken: session.guestToken,
     context,
     firstMessage: message,
-  });
+  }).catch(() => null);
 
   // Historial: el persistido tiene prioridad; el del cliente es fallback
   // para el primer mensaje de una conversación recién creada.
-  const persisted = conversationId ? await loadHistory(conversationId) : [];
+  const persisted = conversationId ? await loadHistory(conversationId).catch(() => []) : [];
   const history = persisted.length ? persisted : (data.history ?? []);
 
-  // 1) Reglas con datos reales
-  const ruleReply = await handleChatRules(
-    message,
-    context,
-    data.marketId,
-    session.stallIds,
-  );
   let reply: ChatReply;
-  if (ruleReply) {
+
+  // 0) Navegación libre dentro de la app: "llévame a caja", "abre inventario"
+  const nav = navigationIntent(normalize(message), context);
+  // 1) Reglas con datos reales
+  const ruleReply = nav
+    ? null
+    : await handleChatRules(message, context, data.marketId, session.stallIds).catch((e) => {
+        console.error("[chat] reglas fallaron, se usa el LLM:", e);
+        return null;
+      });
+
+  if (nav) {
+    reply = nav;
+  } else if (ruleReply) {
     reply = ruleReply;
   } else if (llmConfigured()) {
-    const llmText = await askLlm(context, message, history, session.dataContext);
-    reply = llmText
-      ? { reply: llmText, suggestions: FALLBACKS[context].suggestions }
-      : FALLBACKS[context];
+    // 2) LLM: conversación libre, acotada a Puestito
+    const dataContext = await groundedContext(context, message, session.dataContext, data.marketId);
+    const llmText = await askLlm(context, message, history, dataContext);
+    if (llmText) {
+      const { text, actions } = extractActionTags(llmText, context);
+      reply = {
+        reply: text,
+        actions: actions.length ? actions : undefined,
+        suggestions: FALLBACKS[context].suggestions,
+      };
+    } else {
+      reply = FALLBACKS[context];
+    }
   } else {
     reply = FALLBACKS[context];
   }
 
+  // Nada de enlaces externos: solo rutas internas permitidas.
+  reply = sanitizeReply(reply, context);
+
   // Persistir turno (usuario + asistente).
   if (conversationId) {
-    await appendMessage(conversationId, "user", message);
-    await appendMessage(conversationId, "assistant", reply.reply);
-    void pruneConversations({
-      userId: session.userId,
-      guestToken: session.guestToken,
-    });
+    try {
+      await appendMessage(conversationId, "user", message);
+      await appendMessage(conversationId, "assistant", reply.reply);
+      void pruneConversations({
+        userId: session.userId,
+        guestToken: session.guestToken,
+      }).catch(() => {});
+    } catch (e) {
+      console.error("[chat] no se pudo guardar el turno:", e);
+    }
   }
 
   return ok({ ...reply, conversationId });
