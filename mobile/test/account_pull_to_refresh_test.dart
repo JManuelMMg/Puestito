@@ -152,7 +152,7 @@ void main() {
       _app(
         BlocProvider<ReviewBloc>.value(
           value: bloc,
-          child: const ReviewsPage(productId: 22),
+          child: const ReviewsPage(productId: '22'),
         ),
       ),
     );
@@ -310,9 +310,9 @@ class _FakeAccountRepository extends AccountRepository {
   Future<({List<ProductReview> reviews, int totalCount})> getProductReviews({
     int first = 10,
     int? status,
-    int? productId,
+    String? productId,
   }) async {
-    productReviewCalls.add(productId);
+    productReviewCalls.add(productId == null ? null : int.tryParse(productId));
     return (reviews: const <ProductReview>[], totalCount: 0);
   }
 

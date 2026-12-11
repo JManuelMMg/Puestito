@@ -375,11 +375,11 @@ class _ProductActionBarState extends State<ProductActionBar> {
           );
           return false;
         }
-        // Legacy: send variant ID as productId
-        final variantNumericId = variant.id;
+        // La variante viaja como variantId; el producto es el padre.
         context.read<CartBloc>().add(
           AddToCart(
-            productId: variantNumericId,
+            productId: productId,
+            variantId: variant.id,
             quantity: productState.quantity,
             customizableOptions: customizableOptions,
           ),

@@ -29,6 +29,7 @@ class AddToCart extends CartEvent {
   final List<Map<String, dynamic>> bundleOptions;
   final Map<String, dynamic> bookingData;
   final int? selectedConfigurableOption; // variant ID for configurable
+  final String? variantId; // variant cuid para la API REST
   final List<Map<String, dynamic>> superAttribute; // [{attrId: optionId}, ...]
   final Map<String, dynamic> customizableOptions;
 
@@ -40,6 +41,7 @@ class AddToCart extends CartEvent {
     this.bundleOptions = const [],
     this.bookingData = const {},
     this.selectedConfigurableOption,
+    this.variantId,
     this.superAttribute = const [],
     this.customizableOptions = const {},
   });
@@ -53,6 +55,7 @@ class AddToCart extends CartEvent {
     bundleOptions,
     bookingData,
     selectedConfigurableOption,
+    variantId,
     superAttribute,
     customizableOptions,
   ];
@@ -616,6 +619,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         bundleOptions: event.bundleOptions,
         bookingData: event.bookingData,
         selectedConfigurableOption: event.selectedConfigurableOption,
+        variantId: event.variantId,
         superAttribute: event.superAttribute,
         customizableOptions: event.customizableOptions,
       );

@@ -313,7 +313,7 @@ class _WishlistListState extends State<_WishlistList> {
         MaterialPageRoute(
           builder: (_) => ProductDetailPage(
             urlKey: item.urlKey!,
-            productId: item.productNumericId?.toString(),
+            productId: item.id ?? item.urlKey,
             productName: item.name,
             productType: item.type,
           ),
@@ -322,11 +322,12 @@ class _WishlistListState extends State<_WishlistList> {
       return;
     }
 
-    if (item.numericId == null) return;
+    final productId = item.id ?? item.urlKey;
+    if (productId == null || productId.isEmpty) return;
 
     context.read<WishlistBloc>().add(
       MoveWishlistItemToCart(
-        numericId: item.numericId!,
+        productId: productId,
         quantity: quantity,
       ),
     );
@@ -477,7 +478,7 @@ class _WishlistItemCard extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (_) => ProductDetailPage(
                         urlKey: item.urlKey!,
-                        productId: item.productNumericId?.toString(),
+                        productId: item.id ?? item.urlKey,
                         productName: item.name,
                         productType: item.type,
                       ),
@@ -537,7 +538,7 @@ class _WishlistItemCard extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) => ProductDetailPage(
                               urlKey: item.urlKey!,
-                              productId: item.productNumericId?.toString(),
+                              productId: item.id ?? item.urlKey,
                               productName: item.name,
                               productType: item.type,
                             ),

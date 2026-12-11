@@ -203,7 +203,7 @@ class ProductInfoSection extends StatelessWidget {
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: () async {
-                  final productId = product.numericId;
+                  final productId = product.id;
                   if (productId == null) return;
                   if (openLoginForReview(context, reviewEntry)) return;
 

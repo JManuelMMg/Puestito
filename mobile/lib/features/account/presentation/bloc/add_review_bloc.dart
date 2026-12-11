@@ -20,7 +20,7 @@ abstract class AddReviewEvent extends Equatable {
 /// is looked up from their own profile when the review is sent. Guests have
 /// no profile to pull from, so they type a name in and it's carried here.
 class SubmitReview extends AddReviewEvent {
-  final int productId;
+  final String productId;
   final String title;
   final String comment;
   final int rating;

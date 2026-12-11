@@ -30,7 +30,7 @@ import 'eu_withdrawal_receipt_page.dart';
 /// Architecture:
 ///   BlocProvider OrderDetailBloc -> OrderDetailPage -> Repository -> GraphQL
 class OrderDetailPage extends StatelessWidget {
-  final int orderId;
+  final String orderId;
   final String? orderNumber; // Pre-populated from list for instant AppBar title
 
   const OrderDetailPage({super.key, required this.orderId, this.orderNumber});
@@ -39,7 +39,7 @@ class OrderDetailPage extends StatelessWidget {
   /// Requires an [AccountRepository] in the widget tree.
   static void navigate(
     BuildContext context, {
-    required int orderId,
+    required String orderId,
     String? orderNumber,
     required AccountRepository repository,
   }) {
@@ -240,7 +240,7 @@ enum _OrderTab { details, invoices, shipments, refunds }
 
 class _OrderDetailBody extends StatefulWidget {
   final OrderDetail order;
-  final int orderId;
+  final String orderId;
   const _OrderDetailBody({required this.order, required this.orderId});
 
   @override
@@ -2344,7 +2344,7 @@ class _BookingNotCanceledNote extends StatelessWidget {
 /// EU right of withdrawal for this order: a "Withdraw from Contract" action
 /// when the channel has it enabled, or the status of the existing request.
 class _EuWithdrawalSection extends StatelessWidget {
-  final int orderId;
+  final String orderId;
   final bool isDark;
   final String? customerEmail;
 

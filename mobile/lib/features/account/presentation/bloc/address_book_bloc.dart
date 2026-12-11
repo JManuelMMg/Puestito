@@ -33,7 +33,7 @@ class RefreshAddresses extends AddressBookEvent {
 
 /// Set an address as default
 class SetDefaultAddress extends AddressBookEvent {
-  final int addressId;
+  final String addressId;
 
   final String? firstName;
   final String? lastName;
@@ -80,7 +80,7 @@ class SetDefaultAddress extends AddressBookEvent {
 
 /// Delete an address
 class DeleteAddress extends AddressBookEvent {
-  final int addressId;
+  final String addressId;
 
   const DeleteAddress({required this.addressId});
 
@@ -137,7 +137,7 @@ class CreateAddress extends AddressBookEvent {
 
 /// Update an existing address
 class UpdateAddress extends AddressBookEvent {
-  final int addressId;
+  final String addressId;
   final String firstName;
   final String lastName;
   final String address;
@@ -363,7 +363,7 @@ class AddressBookBloc extends Bloc<AddressBookEvent, AddressBookState> {
 
       // Remove from local list
       final updatedAddresses = state.addresses
-          .where((a) => a.numericId != event.addressId)
+          .where((a) => a.id != event.addressId)
           .toList();
 
       emit(
@@ -468,7 +468,7 @@ class AddressBookBloc extends Bloc<AddressBookEvent, AddressBookState> {
 
       // Replace the old address in the local list
       final updatedAddresses = state.addresses.map((addr) {
-        if (addr.numericId == event.addressId || addr.id == updatedAddress.id) {
+        if (addr.id == event.addressId || addr.id == updatedAddress.id) {
           return updatedAddress;
         }
         return addr;

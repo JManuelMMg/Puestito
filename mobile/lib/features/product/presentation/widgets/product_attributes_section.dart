@@ -604,10 +604,9 @@ class ProductAttributesSection extends StatelessWidget {
     final product = productState.product;
     if (product == null) return;
 
-    // Get product ID
-    final productId =
-        product.numericId ?? int.tryParse(product.id.split('/').last) ?? 0;
-    if (productId == 0) return;
+    // Get product ID (cuid REST)
+    final productId = product.id;
+    if (productId.isEmpty) return;
 
     try {
       // Get authenticated client

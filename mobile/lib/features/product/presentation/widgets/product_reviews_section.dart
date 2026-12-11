@@ -459,7 +459,7 @@ class ProductReviewsSection extends StatelessWidget {
         if (entry == ReviewEntry.hidden) return const SizedBox.shrink();
         return GestureDetector(
           onTap: () async {
-            final productId = product.numericId;
+            final productId = product.id;
             if (productId == null) return;
             if (openLoginForReview(context, entry)) return;
 
@@ -545,10 +545,10 @@ class ProductReviewsSection extends StatelessWidget {
                   ..add(
                     LoadReviews(
                       mode: ReviewMode.product,
-                      productId: product.numericId,
+                      productId: product.id,
                     ),
                   ),
-                child: ReviewsPage(productId: product.numericId),
+                child: ReviewsPage(productId: product.id),
               ),
             ),
           ),

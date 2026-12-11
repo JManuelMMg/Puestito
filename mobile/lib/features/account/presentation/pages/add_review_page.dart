@@ -35,7 +35,7 @@ class _ReviewAttachment {
 /// to display the product card and submit the review.
 class AddReviewPage extends StatefulWidget {
   /// Numeric product ID for the API mutation
-  final int productId;
+  final String productId;
 
   /// Product name shown in the card header
   final String productName;
@@ -68,7 +68,7 @@ class AddReviewPage extends StatefulWidget {
   /// Returns `true` if a review was successfully submitted.
   static Future<bool?> navigate(
     BuildContext context, {
-    required int productId,
+    required String productId,
     required String productName,
     String? productImageUrl,
   }) {

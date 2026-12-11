@@ -201,7 +201,7 @@ class ReturnDetailBloc extends Bloc<ReturnDetailEvent, ReturnDetailState> {
       OrderDetail? orderDetail;
       if (detail.orderId != null) {
         try {
-          orderDetail = await repository.getCustomerOrder(detail.orderId!);
+          orderDetail = await repository.getCustomerOrder(detail.orderId!.toString());
         } catch (e) {
           debugPrint('⚠️ Could not fetch order detail for RMA: $e');
         }

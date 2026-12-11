@@ -493,7 +493,7 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
   ) {
     final order = state.orderResponse!;
     final orderNumber = order.orderIncrementId ?? order.orderId;
-    final numericOrderId = int.tryParse(order.orderId ?? '');
+    final numericOrderId = order.orderId;
 
     return Container(
       width: double.infinity,

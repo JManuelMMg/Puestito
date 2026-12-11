@@ -376,7 +376,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
                 if (detail.orderId != null && widget.repository != null) {
                   OrderDetailPage.navigate(
                     context,
-                    orderId: detail.orderId!,
+                    orderId: detail.orderId!.toString(),
                     orderNumber: detail.orderNumber,
                     repository: widget.repository!,
                   );

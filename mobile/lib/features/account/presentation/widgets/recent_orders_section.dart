@@ -64,19 +64,13 @@ class RecentOrdersSection extends StatelessWidget {
                   final order = orders[index];
                   return GestureDetector(
                     onTap: () {
-                      // The detail query needs the order database id, not
-                      // the increment id shown as the order number.
-                      final numId = order.numericId ??
-                          int.tryParse(order.incrementId ?? '');
-                      debugPrint(
-                        '📦 RecentOrder tap: id=${order.id}, '
-                        'incrementId=${order.incrementId}, numId=$numId',
-                      );
-                      if (numId != null) {
+                      // El detalle usa el id REST del pedido (cuid).
+                      final orderId = order.id;
+                      if (orderId != null && orderId.isNotEmpty) {
                         final repo = context.read<AccountRepository>();
                         OrderDetailPage.navigate(
                           context,
-                          orderId: numId,
+                          orderId: orderId,
                           orderNumber: order.orderNumber,
                           repository: repo,
                         );

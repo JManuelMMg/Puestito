@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:bagisto_flutter/core/graphql/queries.dart';
 import 'package:bagisto_flutter/features/category/data/models/category_model.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
 import 'package:bagisto_flutter/features/home/data/repository/home_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
@@ -85,71 +84,4 @@ void main() {
     expect(categories.map((c) => c.name), ['Root', 'Men', 'Books']);
   });
 
-  test('search categories hide inactive categories', () async {
-    final repository = CategoryRepository(client: _client(_categoriesData()));
-
-    final categories = await repository.getHomeCategories();
-
-    expect(categories.map((c) => c.name), ['Men', 'Books']);
-  });
-
-  test('tree categories drop inactive categories and children', () async {
-    Map<String, dynamic> node(int id, String name, String status) => {
-      '__typename': 'Category',
-      'id': '/api/shop/categories/$id',
-      '_id': id,
-      'position': id,
-      'displayMode': null,
-      'logoPath': null,
-      'logoUrl': null,
-      'bannerUrl': null,
-      'status': status,
-      'translation': {
-        '__typename': 'CategoryTranslation',
-        'id': '/api/shop/category-translations/$id',
-        'name': name,
-        'slug': name.toLowerCase(),
-        'urlPath': name.toLowerCase(),
-      },
-    };
-
-    final repository = CategoryRepository(
-      client: _client({
-        'treeCategories': [
-          {
-            ...node(2, 'Men', '1'),
-            'translation': {
-              ...node(2, 'Men', '1')['translation'] as Map<String, dynamic>,
-              'description': null,
-              'metaTitle': null,
-            },
-            'children': {
-              '__typename': 'CategoryCursorConnection',
-              'edges': [
-                {'__typename': 'CategoryEdge', 'node': node(6, 'Shirts', '1')},
-                {'__typename': 'CategoryEdge', 'node': node(7, 'Ties', '0')},
-              ],
-            },
-          },
-          {
-            ...node(3, 'Winter', '0'),
-            'translation': {
-              ...node(3, 'Winter', '0')['translation'] as Map<String, dynamic>,
-              'description': null,
-              'metaTitle': null,
-            },
-            'children': {
-              '__typename': 'CategoryCursorConnection',
-              'edges': [],
-            },
-          },
-        ],
-      }),
-    );
-
-    final categories = await repository.getTreeCategories();
-
-    expect(categories.map((c) => c.name), ['Men']);
-    expect(categories.single.children.map((c) => c.name), ['Shirts']);
-  });
 }

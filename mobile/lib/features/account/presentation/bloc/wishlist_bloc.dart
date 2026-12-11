@@ -35,12 +35,13 @@ class RemoveWishlistItem extends WishlistEvent {
 
 /// Move item to cart
 class MoveWishlistItemToCart extends WishlistEvent {
-  final int numericId; // _id
+  /// Id del producto (cuid REST); en WishlistItem.id/urlKey.
+  final String productId;
   final int quantity;
-  const MoveWishlistItemToCart({required this.numericId, this.quantity = 1});
+  const MoveWishlistItemToCart({required this.productId, this.quantity = 1});
 
   @override
-  List<Object?> get props => [numericId, quantity];
+  List<Object?> get props => [productId, quantity];
 }
 
 /// Update local quantity for a wishlist item (before adding to cart)
@@ -283,7 +284,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
   ) async {
     // Find the item to get its IRI id for processing indicator
     final item = state.items.firstWhere(
-      (i) => i.numericId == event.numericId,
+      (i) => i.id == event.productId || i.urlKey == event.productId,
       orElse: () => state.items.first,
     );
     final itemId = item.id ?? '';
@@ -292,22 +293,22 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
 
     try {
       final message = await repository.moveWishlistToCart(
-        wishlistItemId: event.numericId,
+        wishlistItemId: event.productId,
         quantity: event.quantity,
       );
 
       // Remove from local list since it's moved to cart
       final updatedItems = state.items
-          .where((i) => i.numericId != event.numericId)
+          .where((i) => i.id != event.productId && i.urlKey != event.productId)
           .toList();
       final updatedProcessing = Set<String>.from(state.processingIds)
         ..remove(itemId);
 
       // Also sync with global WishlistCubit if available
       if (wishlistCubit != null) {
-        final productId = item.productNumericId;
-        if (productId != null) {
-          wishlistCubit!.removeProductFromWishlist(productId.toString());
+        final productId = item.id ?? item.urlKey;
+        if (productId != null && productId.isNotEmpty) {
+          wishlistCubit!.removeProductFromWishlist(productId);
         }
         debugPrint('❤️ WishlistBloc: synced move-to-cart with WishlistCubit');
       }

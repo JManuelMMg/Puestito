@@ -26,7 +26,7 @@ abstract class ReviewEvent extends Equatable {
 /// [productId] — optional product ID to filter reviews (used when mode is product).
 class LoadReviews extends ReviewEvent {
   final ReviewMode mode;
-  final int? productId;
+  final String? productId;
   const LoadReviews({this.mode = ReviewMode.customer, this.productId});
 
   @override

@@ -216,7 +216,7 @@ Widget _buildTestApp({
         ),
       ],
       child: AddReviewPage(
-        productId: 10,
+        productId: '10',
         productName: 'Arctic Frost Winter Accessories Bundle',
         isGuest: isGuest,
         initialAttachmentPaths: initialAttachments.map((f) => f.path).toList(),
@@ -240,7 +240,7 @@ class _FakeAccountRepository extends AccountRepository {
 
   @override
   Future<ProductReview> createProductReview({
-    required int productId,
+    required String productId,
     required String title,
     required String comment,
     required int rating,

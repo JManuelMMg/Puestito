@@ -379,7 +379,7 @@ class _AddAddressPageState extends State<AddAddressPage> {
     context.read<AddressBookBloc>().add(
       _isEditing
           ? UpdateAddress(
-              addressId: widget.editingAddress!.numericId!,
+              addressId: widget.editingAddress!.id!,
               firstName: _firstNameCtrl.text.trim(),
               lastName: _lastNameCtrl.text.trim(),
               email: _emailCtrl.text.trim(),

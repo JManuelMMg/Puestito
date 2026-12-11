@@ -15,7 +15,7 @@ abstract class OrderDetailEvent extends Equatable {
 
 /// Load a single order detail by numeric ID.
 class LoadOrderDetail extends OrderDetailEvent {
-  final int orderId;
+  final String orderId;
   const LoadOrderDetail(this.orderId);
 
   @override
@@ -24,7 +24,7 @@ class LoadOrderDetail extends OrderDetailEvent {
 
 /// Load invoices for the order.
 class LoadOrderInvoices extends OrderDetailEvent {
-  final int orderId;
+  final String orderId;
   const LoadOrderInvoices(this.orderId);
 
   @override
@@ -38,7 +38,7 @@ class ClearOrderDetailMessage extends OrderDetailEvent {
 
 /// Load shipments for the order.
 class LoadOrderShipments extends OrderDetailEvent {
-  final int orderId;
+  final String orderId;
   const LoadOrderShipments(this.orderId);
 
   @override
@@ -56,7 +56,7 @@ class LoadShipmentDetail extends OrderDetailEvent {
 
 /// Reorder an existing order.
 class ReorderOrder extends OrderDetailEvent {
-  final int orderId;
+  final String orderId;
   const ReorderOrder(this.orderId);
 
   @override
@@ -65,7 +65,7 @@ class ReorderOrder extends OrderDetailEvent {
 
 /// Cancel an existing order.
 class CancelOrder extends OrderDetailEvent {
-  final int orderId;
+  final String orderId;
   const CancelOrder(this.orderId);
 
   @override
@@ -74,7 +74,7 @@ class CancelOrder extends OrderDetailEvent {
 
 /// Withdraw from the contract of an order (EU right of withdrawal).
 class WithdrawFromContract extends OrderDetailEvent {
-  final int orderId;
+  final String orderId;
   final String? reasonText;
   const WithdrawFromContract({required this.orderId, this.reasonText});
 
@@ -276,7 +276,7 @@ class OrderDetailBloc extends Bloc<OrderDetailEvent, OrderDetailState> {
         ),
       );
       await _checkBookingCancellation(order, emit);
-      await _checkEuWithdrawal(order, emit);
+      await _checkEuWithdrawal(order, event.orderId, emit);
       await _checkReturnEligibility(order, emit);
     } catch (e) {
       debugPrint('❌ OrderDetailBloc._onLoad error: $e');
@@ -295,10 +295,10 @@ class OrderDetailBloc extends Bloc<OrderDetailEvent, OrderDetailState> {
   /// this order.
   Future<void> _checkEuWithdrawal(
     OrderDetail order,
+    String orderId,
     Emitter<OrderDetailState> emit,
   ) async {
-    final orderId = order.numericId;
-    if (orderId == null) return;
+    if (orderId.isEmpty) return;
     try {
       final isEnabled = await repository.isEuWithdrawalEnabled();
       if (!isEnabled) return;

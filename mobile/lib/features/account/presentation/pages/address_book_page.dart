@@ -522,11 +522,11 @@ class _AddressListWithScrollState extends State<_AddressListWithScroll> {
                       onSetDefault: address.isDefault
                           ? null
                           : () {
-                              final numericId = address.numericId;
-                              if (numericId != null && numericId > 0) {
+                              final addressId = address.id;
+                              if (addressId != null && addressId.isNotEmpty) {
                                 context.read<AddressBookBloc>().add(
                                   SetDefaultAddress(
-                                    addressId: numericId,
+                                    addressId: addressId,
                                     firstName: address.firstName,
                                     lastName: address.lastName,
                                     address: address.address,
@@ -585,10 +585,10 @@ class _AddressListWithScrollState extends State<_AddressListWithScroll> {
                           ),
                         );
                         if (confirmed == true && context.mounted) {
-                          final numericId = address.numericId;
-                          if (numericId != null && numericId > 0) {
+                          final addressId = address.id;
+                          if (addressId != null && addressId.isNotEmpty) {
                             context.read<AddressBookBloc>().add(
-                              DeleteAddress(addressId: numericId),
+                              DeleteAddress(addressId: addressId),
                             );
                           }
                         }

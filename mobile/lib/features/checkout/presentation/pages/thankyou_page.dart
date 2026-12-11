@@ -236,8 +236,8 @@ class ThankyouPage extends StatelessWidget {
     // Reload cart
     context.read<CartBloc>().add(LoadCart());
 
-    final orderIdNum = int.tryParse(orderId ?? '');
-    if (orderIdNum != null) {
+    final orderIdNum = orderId;
+    if (orderIdNum != null && orderIdNum.isNotEmpty) {
       // Pop checkout and navigate to order detail
       Navigator.of(context).popUntil((route) => route.isFirst);
 

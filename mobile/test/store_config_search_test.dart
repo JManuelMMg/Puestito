@@ -23,13 +23,8 @@ void main() {
         addTearDown(cubit.close);
 
         await tester.pumpWidget(
-          RepositoryProvider(
-            create: (_) => CategoryRepository(
-              client: GraphQLClient(
-                link: HttpLink('https://example.com/graphql'),
-                cache: GraphQLCache(),
-              ),
-            ),
+          RepositoryProvider<CategoryRepository>(
+            create: (_) => EmptyCategoryRepository(),
             child: MultiBlocProvider(
               providers: [
                 BlocProvider.value(value: cubit),

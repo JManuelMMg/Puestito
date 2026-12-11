@@ -29,7 +29,7 @@ void main() {
             body: RecentOrdersSection(
               orders: [
                 RecentOrder.fromJson(const {
-                  'id': '/api/shop/customer-orders/7',
+                  'id': 'ord_7',
                   '_id': 7,
                   'incrementId': 2,
                   'status': 'pending',
@@ -48,6 +48,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     final page = tester.widget<OrderDetailPage>(find.byType(OrderDetailPage));
-    expect(page.orderId, 7);
+    expect(page.orderId, 'ord_7');
   });
 }

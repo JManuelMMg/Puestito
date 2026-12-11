@@ -17,8 +17,8 @@ void main() {
     home: BlocProvider(
       create: (_) =>
           OrderDetailBloc(repository: _FakeAccountRepository(order: order))
-            ..add(const LoadOrderDetail(2470)),
-      child: const OrderDetailPage(orderId: 2470),
+            ..add(const LoadOrderDetail('2470')),
+      child: const OrderDetailPage(orderId: '2470'),
     ),
   );
 
@@ -171,8 +171,8 @@ void main() {
               ),
               euWithdrawalEnabled: true,
             ),
-          )..add(const LoadOrderDetail(2)),
-          child: const OrderDetailPage(orderId: 2),
+          )..add(const LoadOrderDetail('2')),
+          child: const OrderDetailPage(orderId: '2'),
         ),
       ),
     );
@@ -293,8 +293,8 @@ void main() {
         home: BlocProvider(
           create: (_) =>
               OrderDetailBloc(repository: repository)
-                ..add(const LoadOrderDetail(2466)),
-          child: const OrderDetailPage(orderId: 2466),
+                ..add(const LoadOrderDetail('2466')),
+          child: const OrderDetailPage(orderId: '2466'),
         ),
       ),
     );
@@ -348,8 +348,8 @@ void main() {
         home: BlocProvider(
           create: (_) =>
               OrderDetailBloc(repository: repository)
-                ..add(const LoadOrderDetail(2466)),
-          child: const OrderDetailPage(orderId: 2466),
+                ..add(const LoadOrderDetail('2466')),
+          child: const OrderDetailPage(orderId: '2466'),
         ),
       ),
     );
@@ -374,13 +374,13 @@ class _FakeAccountRepository extends AccountRepository {
       );
 
   @override
-  Future<OrderDetail> getCustomerOrder(int orderId) async => order;
+  Future<OrderDetail> getCustomerOrder(String orderId) async => order;
 
   @override
   Future<bool> isEuWithdrawalEnabled() async => euWithdrawalEnabled;
 
   @override
-  Future<EuWithdrawal?> getEuWithdrawalForOrder(int orderId) async => null;
+  Future<EuWithdrawal?> getEuWithdrawalForOrder(String orderId) async => null;
 
   @override
   Future<List<CustomerOrder>> getReturnableOrders({String? incrementId}) async =>

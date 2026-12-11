@@ -284,11 +284,11 @@ class _OrderListState extends State<_OrderList> {
           padding: const EdgeInsets.only(bottom: 4),
           child: GestureDetector(
             onTap: () {
-              if (order.numericId != null) {
+              if (order.id != null && order.id!.isNotEmpty) {
                 final repo = RepositoryProvider.of<AccountRepository>(context);
                 OrderDetailPage.navigate(
                   context,
-                  orderId: order.numericId!,
+                  orderId: order.id!,
                   orderNumber: order.orderNumber,
                   repository: repo,
                 );

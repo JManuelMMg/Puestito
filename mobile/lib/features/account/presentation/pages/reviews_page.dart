@@ -21,7 +21,7 @@ import '../widgets/product_reviews_section.dart' show openReviewedProduct;
 class ReviewsPage extends StatelessWidget {
   /// Product the reviews were loaded for in [ReviewMode.product]; needed to
   /// reload the same list on pull-to-refresh.
-  final int? productId;
+  final String? productId;
 
   const ReviewsPage({super.key, this.productId});
 
