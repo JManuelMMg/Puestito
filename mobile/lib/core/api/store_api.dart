@@ -16,6 +16,9 @@ class StoreApi {
   static Dio? _dio;
   static Dio get dio => _dio ??= _buildDio();
 
+  /// Fallback del guest token cuando SharedPreferences no está disponible.
+  static String? _memoryGuestToken;
+
   static Dio _buildDio() {
     // Misma base que PuestitoApi (backend Next.js).
     const base = String.fromEnvironment(
@@ -34,15 +37,25 @@ class StoreApi {
     client.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final prefs = await SharedPreferences.getInstance();
-          var guest = prefs.getString(_guestTokenKey);
-          if (guest == null || guest.isEmpty) {
-            guest = _newToken();
-            await prefs.setString(_guestTokenKey, guest);
+          var guest = _memoryGuestToken;
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            guest = prefs.getString(_guestTokenKey);
+            if (guest == null || guest.isEmpty) {
+              guest = _newToken();
+              await prefs.setString(_guestTokenKey, guest);
+            }
+          } catch (_) {
+            // SharedPreferences no disponible (tests): token en memoria.
+            guest ??= _newToken();
+            _memoryGuestToken = guest;
           }
           options.headers['x-guest-token'] = guest;
 
-          final token = await PuestitoApi.accessToken;
+          String? token;
+          try {
+            token = await PuestitoApi.accessToken;
+          } catch (_) {}
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -60,8 +73,11 @@ class StoreApi {
 
   /// Limpia el token de invitado (p. ej. tras login para fusionar carritos).
   static Future<void> resetGuestToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_guestTokenKey);
+    _memoryGuestToken = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_guestTokenKey);
+    } catch (_) {}
   }
 
   static Future<T> get<T>(

@@ -86,9 +86,6 @@ class AccountRepository {
 
   // ─── Conversores REST → modelos de presentación ──────────────────
 
-  static String _fmt(num? v) =>
-      CurrencyFormatter.formatAmount(v, fractionDigits: 2);
-
   static ({String first, String last}) _splitName(String full) {
     final parts = full.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return (first: '', last: '');

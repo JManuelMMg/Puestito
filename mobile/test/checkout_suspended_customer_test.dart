@@ -30,7 +30,7 @@ class _FakeCheckoutRepository extends CheckoutRepository {
   Future<List<CheckoutAddress>> getCustomerAddresses() async => const [];
 
   @override
-  Future<List<BagistoCountry>> getCountries() async => const [];
+  Future<List<BagistoCountry>> getCountries() async => <BagistoCountry>[];
 }
 
 void main() {
