@@ -45,6 +45,50 @@ export async function getOrCreateCart(req: NextRequest | Request) {
       include: { items: true },
     });
   }
+
+  // Comprador autenticado que también trae x-guest-token: fusionar el
+  // carrito de invitado dentro del carrito del usuario y eliminarlo.
+  // Idempotente — tras la primera fusión el carrito invitado ya no existe.
+  if (principal && guestToken) {
+    const guestCart = await prisma.storeCart.findFirst({
+      where: { guestToken, userId: null },
+      include: { items: true },
+    });
+    if (guestCart && guestCart.id !== cart.id && guestCart.items.length > 0) {
+      await prisma.$transaction(async (tx) => {
+        for (const item of guestCart.items) {
+          const existing = await tx.storeCartItem.findFirst({
+            where: {
+              cartId: cart!.id,
+              productId: item.productId,
+              variantId: item.variantId,
+            },
+          });
+          if (existing) {
+            await tx.storeCartItem.update({
+              where: { id: existing.id },
+              data: { quantity: existing.quantity.plus(item.quantity) },
+            });
+          } else {
+            await tx.storeCartItem.create({
+              data: {
+                cartId: cart!.id,
+                productId: item.productId,
+                variantId: item.variantId,
+                quantity: item.quantity,
+              },
+            });
+          }
+        }
+        await tx.storeCart.delete({ where: { id: guestCart.id } });
+      });
+      cart = await prisma.storeCart.findUniqueOrThrow({
+        where: { id: cart.id },
+        include: { items: true },
+      });
+    }
+  }
+
   return { cart, principal, guestToken };
 }
 
