@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, fmtMXN, Badge } from "@/components/puestito/ui";
 import Link from "next/link";
-import { speak, phrases } from "@/modules/voice/client";
-import { ShoppingCart, QrCode, Package, ClipboardList, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
+import DailySummary, { type DailySummaryData } from "@/components/puestito/daily-summary";
+import { PAYMENT_CONFIRMED_EVENT } from "@/lib/payment-alert";
+import { ShoppingCart, QrCode, Package, ClipboardList, ArrowRight, Zap } from "lucide-react";
 
 interface DashboardData {
   stalls: { id: string; number: string; name: string; status: string }[];
-  today: { total: string; count: number; codi: string; cash: string; mixed: string } | null;
-  yesterday: { total: string; count: number };
+  today: { total: string; count: number; codi: string; cash: string; mixed: string; card?: string } | null;
+  yesterday: { total: string; count: number; sameTime?: string };
+  hourly?: DailySummaryData["hourly"];
+  topProduct?: DailySummaryData["topProduct"];
   openSession: { id: string; openingFloat: string } | null;
   recentSales: {
     id: string; number: string; total: string; status: string; createdAt: string;
@@ -22,7 +25,6 @@ export default function MerchantDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [stallId, setStallId] = useState<string>("");
   const [error, setError] = useState("");
-  const lastNotified = useRef<string | null>(null);
 
   async function load(sid?: string) {
     const res = await fetch(`/api/v1/dashboard${sid ? `?stallId=${sid}` : ""}`);
@@ -37,36 +39,22 @@ export default function MerchantDashboard() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetching inicial + polling
     load(stallId || undefined);
-    const t = setInterval(() => load(stallId || undefined), 15000); // polling p/ notificaciones
-    return () => clearInterval(t);
+    // Resumen en vivo: cada 30 s y en cuanto se confirma un pago.
+    const t = setInterval(() => load(stallId || undefined), 30000);
+    const onPaid = () => setTimeout(() => load(stallId || undefined), 1200);
+    window.addEventListener(PAYMENT_CONFIRMED_EVENT, onPaid);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener(PAYMENT_CONFIRMED_EVENT, onPaid);
+    };
   }, [stallId]);
 
-  // Anuncios de voz al detectar notificación de pago
-  useEffect(() => {
-    if (!data) return;
-    fetch("/api/v1/notifications?unread=true")
-      .then((r) => r.json())
-      .then((j) => {
-        if (!j.ok) return;
-        for (const n of j.data.notifications) {
-          if (n.id === lastNotified.current) continue;
-          lastNotified.current = n.id;
-          if (n.type === "payment.received") {
-            const amount = (n.data as { amount?: number })?.amount;
-            if (amount != null) speak(phrases.paymentReceived(amount));
-          }
-        }
-      })
-      .catch(() => {});
-  }, [data]);
+  // El aviso de pago (voz, sonido, vibración y animación) lo hace PaymentConfirmation en el panel.
 
   if (error) return <p className="text-[#D94B4B]">{error}</p>;
   if (!data) return <Spinner />;
 
   const today = data.today;
-  const diff = today && data.yesterday.total !== "0"
-    ? ((Number(today.total) - Number(data.yesterday.total)) / Number(data.yesterday.total)) * 100
-    : null;
 
   const quickActions = [
     { href: "/puesto/cobrar", label: "Cobrar", desc: "Venta rápida", icon: <ShoppingCart size={20} strokeWidth={1.8} />, primary: true },
@@ -104,45 +92,13 @@ export default function MerchantDashboard() {
 
       {today && (
         <>
-          {/* Hero: vendido hoy */}
-          <Card className="relative overflow-hidden bg-[#302D24] border-transparent text-white">
-            <div className="relative p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[13px] font-medium text-white/70">Vendido hoy</p>
-                  <p className="text-4xl sm:text-5xl font-bold tracking-tight tnum mt-1">
-                    {fmtMXN(today.total)}
-                  </p>
-                  <p className="text-xs text-white/60 mt-2 flex items-center gap-1.5">
-                    {diff != null && diff >= 0 ? (
-                      <TrendingUp size={13} className="text-[#D99D48]" />
-                    ) : diff != null ? (
-                      <TrendingDown size={13} className="text-white/50" />
-                    ) : null}
-                    {diff != null
-                      ? `${diff >= 0 ? "+" : ""}${diff.toFixed(0)}% vs ayer (${fmtMXN(data.yesterday.total)})`
-                      : `Ayer: ${fmtMXN(data.yesterday.total)}`}
-                  </p>
-                </div>
-                <Badge tone={data.openSession ? "green" : "yellow"}>
-                  {data.openSession ? "Caja abierta" : "Caja cerrada"}
-                </Badge>
-              </div>
-
-              <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-                {[
-                  { label: "CoDi", value: today.codi },
-                  { label: "Efectivo", value: today.cash },
-                  { label: "Operaciones", value: String(today.count) },
-                ].map((m) => (
-                  <div key={m.label} className="rounded-xl bg-white/10 px-2 py-2.5">
-                    <p className="text-sm font-bold tnum">{m.label === "Operaciones" ? m.value : fmtMXN(m.value)}</p>
-                    <p className="text-[11px] font-medium text-white/60">{m.label}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Card>
+          <DailySummary
+            today={today}
+            yesterday={data.yesterday}
+            hourly={data.hourly}
+            topProduct={data.topProduct}
+            cashOpen={!!data.openSession}
+          />
 
           {/* Acción principal + accesos rápidos */}
           <div>
@@ -160,6 +116,23 @@ export default function MerchantDashboard() {
                 </span>
               </span>
               <ArrowRight size={20} className="transition-transform duration-150 group-hover:translate-x-1" />
+            </Link>
+
+            <Link
+              href="/puesto/cobrar-rapido"
+              aria-label="Solo cobrar: teclado grande y QR CoDi, sin distracciones"
+              className="puestito-touch puestito-focus mt-3 flex items-center justify-between rounded-2xl border-2 border-[#302D24] bg-white px-5 py-4 text-[#302D24] transition-[background-color,color,transform] duration-150 hover:bg-[#302D24] hover:text-white active:scale-[0.98]"
+            >
+              <span className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#D99D48]/25">
+                  <Zap size={22} aria-hidden />
+                </span>
+                <span>
+                  <span className="block text-lg font-bold tracking-tight">Solo cobrar</span>
+                  <span className="block text-xs opacity-70">Teclado grande y QR CoDi · Ctrl+Shift+C</span>
+                </span>
+              </span>
+              <ArrowRight size={20} aria-hidden />
             </Link>
 
             <div className="mt-3 grid grid-cols-3 gap-3">

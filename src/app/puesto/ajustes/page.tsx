@@ -6,6 +6,7 @@ import { configureVoice, phrases, speak } from "@/modules/voice/client";
 import { Send, TicketPercent } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
 import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
+import PaymentAlertSettings from "@/components/puestito/seller/PaymentAlertSettings";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -94,6 +95,8 @@ export default function AjustesPage() {
   return (
     <div className="space-y-4 max-w-lg">
       <PageHeader title="Ajustes" subtitle="Tu puesto, voz y notificaciones" />
+
+      <PaymentAlertSettings />
 
       <Card className="p-5 space-y-4">
         <h2 className="font-bold">Anuncios de voz</h2>

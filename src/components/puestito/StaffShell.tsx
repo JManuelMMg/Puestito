@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
+import PaymentConfirmation from "@/components/puestito/payment-confirmation";
+
+/** Vista de cobro sin distracciones: sin menús ni asistente. */
+export const QUICK_CHARGE_PATH = "/puesto/cobrar-rapido";
 
 interface NavItem { href: string; label: string; icon: ReactNode }
 
@@ -76,6 +80,20 @@ export function StaffShell({
     }
   }, [status, isStaff, router, isLoginPage]);
 
+  // Ctrl+Shift+C abre "Solo cobrar" desde cualquier vista del panel del vendedor.
+  useEffect(() => {
+    if (mode !== "merchant") return;
+    router.prefetch(QUICK_CHARGE_PATH);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        router.push(QUICK_CHARGE_PATH);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, router]);
+
   if (isLoginPage) return <>{children}</>;
 
   if (status === "loading" || !isStaff) {
@@ -83,6 +101,15 @@ export function StaffShell({
       <div className="min-h-screen flex items-center justify-center bg-[#F7F0E4]">
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#B75D29]/20 border-t-[#B75D29]" />
       </div>
+    );
+  }
+
+  if (mode === "merchant" && pathname === QUICK_CHARGE_PATH) {
+    return (
+      <>
+        {children}
+        <PaymentConfirmation />
+      </>
     );
   }
 
@@ -191,6 +218,7 @@ export function StaffShell({
       </main>
 
       <ChatWidget context={mode === "admin" ? "admin" : "seller"} />
+      {mode === "merchant" && <PaymentConfirmation />}
 
       {/* Bottom nav merchant (mobile) — COBRAR elevado al centro */}
       {mode === "merchant" && (

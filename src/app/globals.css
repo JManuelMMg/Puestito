@@ -591,3 +591,34 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pulso { animation: none; }
 }
+
+/* Aviso de pago confirmado (pantalla completa) */
+.pago-overlay { animation: pago-fondo 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pago-check { animation: pago-crece 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pago-aro {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: pago-trazo 0.55s 0.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pago-palomita {
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: pago-trazo 0.4s 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes pago-fondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pago-crece { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pago-trazo { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pago-overlay, .pago-check { animation: none; }
+  .pago-aro, .pago-palomita { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Ticket digital: al imprimir solo sale el ticket (solo en páginas que lo tienen). */
+@media print {
+  body:has(.ticket-print) * { visibility: hidden; }
+  body:has(.ticket-print) .ticket-print,
+  body:has(.ticket-print) .ticket-print * { visibility: visible; }
+  body:has(.ticket-print) .ticket-print { position: absolute; left: 0; top: 0; width: 80mm; }
+}

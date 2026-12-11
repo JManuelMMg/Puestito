@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ReceiptText } from "lucide-react";
 import { Card, PageHeader, Spinner, fmtMXN, Badge, EmptyState } from "@/components/puestito/ui";
 
 interface Sale {
@@ -68,6 +70,13 @@ export default function VentasPage() {
                       </li>
                     ))}
                   </ul>
+                  <Link
+                    href={`/puesto/ventas/${s.id}`}
+                    aria-label={`Ver ticket de la venta ${s.number}`}
+                    className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#B75D29] hover:underline"
+                  >
+                    <ReceiptText size={15} aria-hidden /> Ver ticket
+                  </Link>
                   <div className="flex gap-2 flex-wrap">
                     {s.payments.map((p) => (
                       <Badge key={p.id} tone={p.status === "CONFIRMED" ? "green" : "yellow"}>
