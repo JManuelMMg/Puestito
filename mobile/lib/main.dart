@@ -80,7 +80,7 @@ class BagistoApp extends StatelessWidget {
             create: (_) => CartRepository(client: clientNotifier.value),
           ),
           RepositoryProvider<AuthRepository>(
-            create: (_) => AuthRepository(client: clientNotifier.value),
+            create: (_) => AuthRepository(),
           ),
           RepositoryProvider<HomeRepository>(
             create: (_) => HomeRepository(client: clientNotifier.value),

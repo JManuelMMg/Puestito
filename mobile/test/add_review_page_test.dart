@@ -209,14 +209,7 @@ Widget _buildTestApp({
     home: MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => AuthBloc(
-            repository: AuthRepository(
-              client: GraphQLClient(
-                link: HttpLink('https://example.com/graphql'),
-                cache: GraphQLCache(store: InMemoryStore()),
-              ),
-            ),
-          ),
+          create: (_) => AuthBloc(repository: AuthRepository()),
         ),
         BlocProvider(
           create: (_) => AddReviewBloc(repository: accountRepository),

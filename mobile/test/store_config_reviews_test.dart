@@ -9,19 +9,13 @@ import 'package:bagisto_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import 'store_config_fakes.dart';
 
 class _SeededAuthBloc extends AuthBloc {
   _SeededAuthBloc(AuthState seeded)
     : super(
-        repository: AuthRepository(
-          client: GraphQLClient(
-            link: HttpLink('https://example.com/graphql'),
-            cache: GraphQLCache(store: InMemoryStore()),
-          ),
-        ),
+        repository: AuthRepository(),
       ) {
     emit(seeded);
   }

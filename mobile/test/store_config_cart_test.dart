@@ -76,7 +76,7 @@ Future<_RecordingCartRepository> _pumpCart(
 }) async {
   final repository = _RecordingCartRepository();
   final cartBloc = _TestCartBloc(repository)..seed(cart);
-  final auth = AuthBloc(repository: AuthRepository(client: _client()));
+  final auth = AuthBloc(repository: AuthRepository());
   addTearDown(cartBloc.close);
   addTearDown(auth.close);
   addTearDown(config.close);

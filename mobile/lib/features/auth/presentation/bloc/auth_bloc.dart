@@ -2,8 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import '../../data/repository/auth_repository.dart';
-import '../../domain/services/auth_storage.dart';
-import '../../../../core/graphql/graphql_client.dart';
+import '../../../../core/api/puestito_api.dart';
 
 // ─── EVENTS ───
 
@@ -148,16 +147,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthCheckStatus event,
     Emitter<AuthState> emit,
   ) async {
-    final token = await AuthStorage.getToken();
-    if (token != null && token.isNotEmpty) {
-      final name = await AuthStorage.getUserName();
-      final email = await AuthStorage.getUserEmail();
-      final userId = await AuthStorage.getUserId();
+    if (await PuestitoApi.hasSession()) {
+      final user = await PuestitoApi.currentUser();
       emit(AuthAuthenticated(
-        token: token,
-        userName: name,
-        userEmail: email,
-        userId: userId,
+        token: await PuestitoApi.accessToken ?? '',
+        userName: user?['name']?.toString(),
+        userEmail: user?['email']?.toString(),
+        userId: user?['id']?.toString(),
       ));
     } else {
       emit(const AuthUnauthenticated());
@@ -170,36 +166,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     try {
-      final loginResult = await repository.login(
+      final session = await repository.login(
         email: event.email,
         password: event.password,
       );
 
-      final token = loginResult.token ?? loginResult.apiToken ?? '';
-      if (token.isEmpty) {
-        emit(const AuthError(message: 'No token received from server'));
-        return;
-      } else {
-        debugPrint("✅ Login token received");
-      }
-
-      final userId = loginResult.id;
-
-      // Persist token and user info
-      await AuthStorage.saveToken(token);
-      await AuthStorage.saveUserInfo(
-        name: event.email,
-        email: event.email,
-        userId: userId,
-      );
-
-      debugPrint('✅ Login successful — token: ${token.substring(0, 10)}..., userId: $userId');
+      debugPrint('✅ Login successful — user: ${session.user.email}');
       emit(
         AuthAuthenticated(
-          token: token,
-          userName: event.email,
-          userEmail: event.email,
-          userId: userId,
+          token: session.accessToken,
+          userName: session.user.name,
+          userEmail: session.user.email,
+          userId: session.user.id,
         ),
       );
     } on AuthException catch (e) {
@@ -217,7 +195,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     try {
-      final customer = await repository.register(
+      // El repositorio registra y encadena login automático: si vuelve
+      // una sesión, la cuenta ya está autenticada.
+      final session = await repository.register(
         firstName: event.firstName,
         lastName: event.lastName,
         email: event.email,
@@ -226,49 +206,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         subscribeToNewsletter: event.subscribeToNewsletter,
       );
 
-      debugPrint('✅ Registration successful — ${customer.displayName}');
-
-      // If the API returns a token, auto-login — but only once the server
-      // has actually marked the account verified. It may issue a token
-      // alongside isVerified: "0" when the admin requires email
-      // verification, and auto-logging in on that token would let an
-      // unverified customer straight past the check.
-      final token = customer.token ?? customer.apiToken ?? '';
-      if (token.isNotEmpty && customer.isVerified != '0') {
-        await AuthStorage.saveToken(token);
-        await AuthStorage.saveUserInfo(
-          name: customer.displayName,
-          email: customer.email,
-          userId: customer.id,
-        );
-        emit(
-          AuthAuthenticated(
-            token: token,
-            userName: customer.displayName,
-            userEmail: customer.email,
-            userId: customer.id,
-          ),
-        );
-      } else if (token.isNotEmpty) {
-        // A token came back, but the account is not verified — the account
-        // was created, but do not sign the customer in. Reusing
-        // AuthRegistrationSuccess (rather than AuthError) gets the same
-        // green toast + navigate-to-login handling the no-token branch
-        // below already has, which also clears the form for free by
-        // replacing this page.
-        emit(
-          const AuthRegistrationSuccess(
-            message:
-                'Registration successful! Verify your email account first.',
-          ),
-        );
-      } else {
-        emit(
-          const AuthRegistrationSuccess(
-            message: 'Account created successfully! Please login.',
-          ),
-        );
-      }
+      debugPrint('✅ Registration + login successful — ${session.user.name}');
+      emit(
+        AuthAuthenticated(
+          token: session.accessToken,
+          userName: session.user.name,
+          userEmail: session.user.email,
+          userId: session.user.id,
+        ),
+      );
     } on AuthException catch (e) {
       debugPrint('❌ Registration failed: ${e.message}');
       emit(AuthError(message: e.message));
@@ -306,9 +252,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (e) {
       debugPrint('Logout API error (clearing local data anyway): $e');
     }
-    await AuthStorage.clearAuth();
-    // Clear GraphQL HiveStore cache on logout
-    await GraphQLClientProvider.clearCache();
     debugPrint('✅ Logged out');
     emit(const AuthUnauthenticated());
   }

@@ -1,97 +1,41 @@
-/// Auth data models for Bagisto customer API
-///
-/// IMPORTANT: The Bagisto API returns some fields as strings that might
-/// look like booleans (e.g. status="1", isVerified="1"). We store them
-/// as Strings to avoid type-cast crashes.
+/// Modelos de autenticación del comprador sobre la API REST de Puestito
+/// (`/api/v1/auth/*`). Sustituyen a los modelos GraphQL de Bagisto.
 
-class CustomerLogin {
-  final String? id;
-  final String? apiToken;
-  final String? token;
-  final String? message;
-  final bool success;
-
-  const CustomerLogin({
-    this.id,
-    this.apiToken,
-    this.token,
-    this.message,
-    this.success = false,
-  });
-
-  factory CustomerLogin.fromJson(Map<String, dynamic> json) {
-    return CustomerLogin(
-      id: json['id']?.toString(),
-      apiToken: json['apiToken']?.toString(),
-      token: json['token']?.toString(),
-      message: json['message']?.toString(),
-      success: _parseBool(json['success']),
-    );
-  }
-}
-
-class Customer {
-  final String? id;
-  final String firstName;
-  final String lastName;
+class BuyerUser {
+  final String id;
   final String email;
+  final String name;
   final String? phone;
-  final String? status;
-  final String? apiToken;
-  final String? token;
-  final String? rememberToken;
-  final String? name;
-  final String? isVerified;
-  final String? isSuspended;
-  final bool? subscribedToNewsLetter;
-  final String? customerGroupId;
+  final List<String> roles;
 
-  const Customer({
-    this.id,
-    required this.firstName,
-    required this.lastName,
+  const BuyerUser({
+    required this.id,
     required this.email,
+    required this.name,
     this.phone,
-    this.status,
-    this.apiToken,
-    this.token,
-    this.rememberToken,
-    this.name,
-    this.isVerified,
-    this.isSuspended,
-    this.subscribedToNewsLetter,
-    this.customerGroupId,
+    this.roles = const [],
   });
 
-  factory Customer.fromJson(Map<String, dynamic> json) {
-    return Customer(
-      id: json['id']?.toString(),
-      firstName: json['firstName']?.toString() ?? '',
-      lastName: json['lastName']?.toString() ?? '',
+  factory BuyerUser.fromJson(Map<String, dynamic> json) {
+    return BuyerUser(
+      id: json['id']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
       phone: json['phone']?.toString(),
-      status: json['status']?.toString(),
-      apiToken: json['apiToken']?.toString(),
-      token: json['token']?.toString(),
-      rememberToken: json['rememberToken']?.toString(),
-      name: json['name']?.toString(),
-      isVerified: json['isVerified']?.toString(),
-      isSuspended: json['isSuspended']?.toString(),
-      subscribedToNewsLetter: _parseBool(json['subscribedToNewsLetter']),
-      customerGroupId: json['customerGroupId']?.toString(),
+      roles: (json['roles'] as List? ?? []).map((e) => e.toString()).toList(),
     );
   }
-
-  String get displayName => name ?? '$firstName $lastName';
 }
 
-/// Safely parse a value that may be bool, int, or String to a bool.
-bool _parseBool(dynamic value) {
-  if (value == null) return false;
-  if (value is bool) return value;
-  if (value is int) return value != 0;
-  if (value is String) {
-    return value == 'true' || value == '1';
-  }
-  return false;
+/// Sesión devuelta por POST /api/v1/auth/login.
+class AuthSession {
+  final String accessToken;
+  final String refreshToken;
+  final BuyerUser user;
+
+  const AuthSession({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.user,
+  });
 }

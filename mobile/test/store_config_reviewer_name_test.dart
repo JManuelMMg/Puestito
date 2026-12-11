@@ -28,14 +28,7 @@ const _product = ProductModel(
 
 Future<void> _pump(WidgetTester tester, StoreConfigCubit config) async {
   addTearDown(config.close);
-  final auth = AuthBloc(
-    repository: AuthRepository(
-      client: GraphQLClient(
-        link: HttpLink('https://example.com/graphql'),
-        cache: GraphQLCache(store: InMemoryStore()),
-      ),
-    ),
-  );
+  final auth = AuthBloc(repository: AuthRepository());
   addTearDown(auth.close);
   final detailBloc = ProductDetailBloc(
     repository: CategoryRepository(

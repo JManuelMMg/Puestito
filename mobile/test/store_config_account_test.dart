@@ -16,14 +16,7 @@ import 'package:graphql_flutter/graphql_flutter.dart';
 
 import 'store_config_fakes.dart';
 
-AuthBloc _authBloc() => AuthBloc(
-  repository: AuthRepository(
-    client: GraphQLClient(
-      link: HttpLink('https://example.com/graphql'),
-      cache: GraphQLCache(store: InMemoryStore()),
-    ),
-  ),
-);
+AuthBloc _authBloc() => AuthBloc(repository: AuthRepository());
 
 Future<void> _pumpMenu(WidgetTester tester, StoreConfigCubit cubit) async {
   final auth = _authBloc();
@@ -112,27 +105,28 @@ void wishlistSectionTests() {
 }
 
 class _RecordingAuthRepository extends AuthRepository {
-  _RecordingAuthRepository()
-    : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
-      );
-
   bool? subscribed;
 
   @override
-  Future<Customer> register({
+  Future<AuthSession> register({
     required String firstName,
     required String lastName,
     required String email,
     required String password,
     required String confirmPassword,
     bool subscribeToNewsletter = true,
+    String? phone,
   }) async {
     subscribed = subscribeToNewsletter;
-    return Customer(firstName: firstName, lastName: lastName, email: email);
+    return AuthSession(
+      accessToken: 'token',
+      refreshToken: 'refresh',
+      user: BuyerUser(
+        id: '1',
+        email: email,
+        name: '$firstName $lastName',
+      ),
+    );
   }
 }
 
