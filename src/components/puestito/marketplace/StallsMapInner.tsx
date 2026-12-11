@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { inAppDirectionsHref } from "@/lib/directions";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { StallsMapProps } from "./StallsMap";
@@ -110,9 +110,10 @@ export default function StallsMapInner({
     <MapContainer
       center={fallbackCenter}
       zoom={17}
-      scrollWheelZoom
+      scrollWheelZoom zoomControl={false}
       className="h-full w-full"
     >
+        <ZoomControl position="bottomright" />
       {view === "satellite" ? (
         <>
           <TileLayer

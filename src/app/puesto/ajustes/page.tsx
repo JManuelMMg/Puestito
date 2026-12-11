@@ -5,6 +5,7 @@ import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui
 import { configureVoice, phrases, speak } from "@/modules/voice/client";
 import { Send, TicketPercent } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
+import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -92,7 +93,7 @@ export default function AjustesPage() {
 
   return (
     <div className="space-y-4 max-w-lg">
-      <PageHeader title="Ajustes" subtitle="Voz, notificaciones y WhatsApp" />
+      <PageHeader title="Ajustes" subtitle="Tu puesto, voz y notificaciones" />
 
       <Card className="p-5 space-y-4">
         <h2 className="font-bold">Anuncios de voz</h2>
@@ -144,6 +145,8 @@ export default function AjustesPage() {
           </Btn>
         </Card>
       )}
+
+      {stallId && <StallLocationCard stallId={stallId} />}
 
       <Card className="p-5 space-y-3">
         <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#B75D29]" /> Telegram</h2>
