@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-  <rect width="400" height="400" fill="#F3E9D7"/>
-  <rect x="60" y="90" width="280" height="220" rx="18" fill="#B75D29" opacity="0.14"/>
-  <text x="200" y="250" font-size="110" text-anchor="middle">🛒</text>
-  <rect x="0" y="350" width="400" height="50" fill="#B75D29" opacity="0.85"/>
-</svg>

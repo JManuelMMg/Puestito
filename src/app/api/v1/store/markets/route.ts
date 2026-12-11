@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 function marketImageFallback(id: string): string {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return `/image/markets/m${(h % 3) + 1}.svg`;
+  return `/image/markets/m${(h % 3) + 1}.png`;
 }
 
 /** GET /api/v1/store/markets — mercados activos con conteo de puestos/productos. */

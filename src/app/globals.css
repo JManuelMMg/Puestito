@@ -182,6 +182,59 @@ body::-webkit-scrollbar-thumb {
 
   --hero-background: #302D24;
   --hero-foreground: #EFE3C9;
+
+  /* Tema oscuro diseñado de forma independiente (no inversión simple):
+     fondo carbón, superficies carbón claro, texto crema,
+     terracota se aclara ligeramente para conservar presencia. */
+  --color-primary: #B75D29;
+  --color-primary-soft: #D99D48;
+  --color-primary-strong: #9A4A20;
+  --color-accent: #D99D48;
+  --color-accent-strong: #B75D29;
+  --color-success: #A8BC5E;
+  --color-compare-active: #A8BC5E;
+  --color-rating: #D99D48;
+
+  --color-muted: #B8AE9C;
+  --color-muted-strong: #D8CDB8;
+  --color-muted-cool: #A79D8B;
+  --color-ink: #EFE3C9;
+  --color-light-primary: #3E3A30;
+  --color-light-secondary: #EFE3C9;
+  --color-quaternary: #4A453C;
+  --color-senary: #EFE3C9;
+  --color-septenary: #26231D;
+  --color-octonary: #B75D29;
+  --color-novenary: #3A352C;
+  --color-denary: #D99D48;
+
+  --color-terracota: #B75D29;
+  --color-terracota-dark: #9A4A20;
+  --color-mostaza: #D99D48;
+  --color-oliva: #A8BC5E;
+  --color-crema: #EFE3C9;
+  --color-crema-light: #3A352C;
+  --color-carbon: #302D24;
+  --color-carbon-light: #3E3A30;
+
+  --color-border: #4A453C;
+  --color-border-muted: #3E3A30;
+  --color-border-cool: #B75D2955;
+
+  --color-surface-cool: #26231D;
+  --color-surface-muted: #3A352C;
+  --color-surface-dark: #3E3A30;
+  --color-surface-darker: #302D24;
+  --color-surface-darkest: #221F19;
+  --color-surface-navy: #302D24;
+  --color-surface-slate: #4A453C;
+
+  --color-dark-grey: #4A453C;
+  --selected-color: #3A352C;
+  --selected-color-dark: #EFE3C9;
+  --selected-bottom-dark: #D99D48;
+  --selected-bg-bottom-dark: #3E3A30;
+  --input-color: #8A8172;
 }
 
 @theme inline {

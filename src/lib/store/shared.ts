@@ -114,7 +114,7 @@ export function availableStock(product: {
 export function productImageFallback(id: string): string {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return `/image/products/p${(h % 6) + 1}.svg`;
+  return `/image/products/p${(h % 6) + 1}.png`;
 }
 
 export function serializeProduct(p: {

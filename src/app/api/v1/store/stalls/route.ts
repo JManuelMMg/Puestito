@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 function stallImageFallback(id: string): string {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return `/image/stalls/s${(h % 3) + 1}.svg`;
+  return `/image/stalls/s${(h % 3) + 1}.png`;
 }
 
 /** GET /api/v1/store/stalls?marketId= — puestos activos de un mercado. */
