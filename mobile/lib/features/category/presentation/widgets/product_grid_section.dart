@@ -24,7 +24,7 @@ import '../pages/category_products_grid_page.dart';
 class ProductGridSection extends StatelessWidget {
   final List<ProductModel> products;
   final bool isLoadingMore;
-  final int? categoryId;
+  final String? categoryId;
   final String? categoryName;
   final String? categorySlug;
 
@@ -49,7 +49,7 @@ class ProductGridSection extends StatelessWidget {
           // ── Section Header ──
           GestureDetector(
             onTap: () {
-              if (categoryId != null) {
+              if ((categoryId?.isNotEmpty ?? false)) {
                 final repo = context.read<CategoryRepository>();
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -78,10 +78,10 @@ class ProductGridSection extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Icon(
-                    categoryId != null
+                    (categoryId?.isNotEmpty ?? false)
                         ? Icons.arrow_forward_ios
                         : Icons.keyboard_arrow_down,
-                    size: categoryId != null ? 16 : 24,
+                    size: (categoryId?.isNotEmpty ?? false) ? 16 : 24,
                     color: isDark ? AppColors.neutral200 : AppColors.neutral900,
                   ),
                 ),

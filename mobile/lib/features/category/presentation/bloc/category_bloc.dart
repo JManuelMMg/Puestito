@@ -35,7 +35,7 @@ class SelectCategory extends CategoryEvent {
 /// Select a top-level category by id, loading the category list first if
 /// needed. Used when another tab (e.g. Home) opens the Categories tab.
 class ShowCategory extends CategoryEvent {
-  final int categoryId;
+  final String categoryId;
   const ShowCategory(this.categoryId);
 
   @override
@@ -43,7 +43,7 @@ class ShowCategory extends CategoryEvent {
 }
 
 class LoadSubCategories extends CategoryEvent {
-  final int parentId;
+  final String parentId;
   const LoadSubCategories(this.parentId);
 
   @override
@@ -167,9 +167,9 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         int totalProducts = 0;
 
         if (categories.isNotEmpty) {
-          final currentSelectedId = state.selectedCategory?.numericId;
+          final currentSelectedId = state.selectedCategory?.id;
           selected = categories.firstWhere(
-            (c) => c.numericId == currentSelectedId,
+            (c) => c.id == currentSelectedId,
             orElse: () => categories.first,
           );
 
@@ -178,10 +178,10 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
 
           // Load products for selected category using its numeric id (skip if description_only)
           try {
-            final catId = selected.numericId;
-            if (catId != null && selected.displayMode != 'description_only') {
+            final catId = selected.id;
+            if (catId.isNotEmpty && selected.displayMode != 'description_only') {
               final result = await repository.getFilterProducts(
-                filter: '{"category_id":$catId}',
+                filter: '{"category_id":"$catId"}',
                 first: 10,
                 useCacheFirst: !event.refresh,
               );
@@ -258,11 +258,11 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       final subCats = event.category.children;
 
       // Load products using numeric id with JSON filter format per API docs
-      final catId = event.category.numericId;
+      final catId = event.category.id;
       PaginatedProducts? result;
-      if (catId != null && event.category.displayMode != 'description_only') {
+      if (catId.isNotEmpty && event.category.displayMode != 'description_only') {
         result = await repository.getFilterProducts(
-          filter: '{"category_id":$catId}',
+          filter: '{"category_id":"$catId"}',
           first: 10,
         );
       }
@@ -295,10 +295,10 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       await _onLoadCategories(LoadCategories(), emit);
     }
     final match = state.categories
-        .where((c) => c.numericId == event.categoryId)
+        .where((c) => c.id == event.categoryId)
         .firstOrNull;
     if (match == null ||
-        match.numericId == state.selectedCategory?.numericId) {
+        match.id == state.selectedCategory?.id) {
       return;
     }
     await _onSelectCategory(SelectCategory(match), emit);
@@ -371,11 +371,11 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       final category = state.selectedCategory;
       if (category == null) return;
 
-      final catId = category.numericId;
-      if (catId == null) return;
+      final catId = category.id;
+      if (catId.isEmpty) return;
 
       final result = await repository.getFilterProducts(
-        filter: '{"category_id":$catId}',
+        filter: '{"category_id":"$catId"}',
         first: 10,
         after: state.pageInfo!.endCursor,
       );

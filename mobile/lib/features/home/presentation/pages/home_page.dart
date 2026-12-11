@@ -210,8 +210,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Open a home category: navigates directly to the category's product grid
   /// with its own products, banner, and description (matching web behaviour).
   void _openCategoryProducts(BuildContext context, HomeCategory category) {
-    final categoryId = category.numericId ?? 0;
-    if (categoryId <= 0) return;
+    final categoryId = category.id;
+    if (categoryId.isEmpty) return;
     _openCategoryGrid(
       context,
       categoryId,
@@ -225,7 +225,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   void _openCategoryGrid(
     BuildContext context,
-    int categoryId,
+    String categoryId,
     String name,
     String slug,
     String? bannerUrl,
@@ -273,8 +273,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final categories = await repository.getCategoryTabCategories();
       if (!context.mounted) return;
       for (final top in categories) {
-        final topId = top.numericId ?? 0;
-        if (top.slug == slug && topId > 0) {
+        final topId = top.id;
+        if (top.slug == slug && topId.isNotEmpty) {
           if (top.children.isNotEmpty &&
               AppNavigator.maybeOf(context) != null) {
             context.read<CategoryBloc>().add(ShowCategory(topId));
@@ -293,8 +293,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           return;
         }
         for (final child in top.children) {
-          final childId = child.numericId ?? 0;
-          if (child.slug == slug && childId > 0) {
+          final childId = child.id;
+          if (child.slug == slug && childId.isNotEmpty) {
             _openCategoryGrid(
               context,
               childId,
@@ -439,7 +439,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         builder: (_) => RepositoryProvider.value(
           value: RepositoryProvider.of<CategoryRepository>(context),
           child: CategoryProductsGridPage(
-            categoryId: 0,
+            categoryId: '',
             categoryName: title,
             initialFilter: initialFilter,
             initialSort: initialSort,

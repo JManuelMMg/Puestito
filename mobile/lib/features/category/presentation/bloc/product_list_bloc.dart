@@ -19,7 +19,7 @@ abstract class ProductListEvent extends Equatable {
 
 /// Load products for a category with optional filters
 class LoadProductList extends ProductListEvent {
-  final int categoryId;
+  final String categoryId;
   final String categoryName;
 
   /// Category slug for fetching dynamic filters.
@@ -113,7 +113,7 @@ enum ProductListLoadType { initial, refresh }
 
 class ProductListState extends Equatable {
   final ProductListStatus status;
-  final int categoryId;
+  final String categoryId;
   final String categoryName;
   final List<ProductModel> products;
   final PageInfo? pageInfo;
@@ -159,7 +159,7 @@ class ProductListState extends Equatable {
 
   const ProductListState({
     this.status = ProductListStatus.initial,
-    this.categoryId = 0,
+    this.categoryId = '',
     this.categoryName = '',
     this.products = const [],
     this.pageInfo,
@@ -236,8 +236,8 @@ class ProductListState extends Equatable {
 
     // 2. Add category_id if browsing a specific category
     //    API expects string values: {"category_id": "22"}
-    if (categoryId > 0) {
-      filterMap['category_id'] = categoryId.toString();
+    if (categoryId.isNotEmpty) {
+      filterMap['category_id'] = categoryId;
     }
 
     // 3. Merge user-applied attribute filters
@@ -266,7 +266,7 @@ class ProductListState extends Equatable {
 
   ProductListState copyWith({
     ProductListStatus? status,
-    int? categoryId,
+    String? categoryId,
     String? categoryName,
     List<ProductModel>? products,
     PageInfo? pageInfo,
@@ -382,7 +382,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     String? resolvedBannerUrl;
     String? resolvedDescription;
 
-    if (resolvedDisplayMode == null && event.categoryId > 0) {
+    if (resolvedDisplayMode == null && event.categoryId.isNotEmpty) {
       final cat = await repository.getCategory(event.categoryId);
       if (cat != null) {
         resolvedDisplayMode = cat.displayMode;

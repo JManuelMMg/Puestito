@@ -29,6 +29,8 @@ export async function GET(req: NextRequest) {
   const stallId = sp.get("stallId");
   const marketId = sp.get("marketId");
   const onPromo = sp.get("promo") === "1";
+  const minPrice = Number(sp.get("minPrice"));
+  const maxPrice = Number(sp.get("maxPrice"));
   const sort = sp.get("sort") ?? "newest";
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const take = Math.min(60, Math.max(1, Number(sp.get("take") ?? 24) || 24));
@@ -48,6 +50,23 @@ export async function GET(req: NextRequest) {
   if (stallId) where.stallId = stallId;
   if (marketId) where.stall = { ...(where.stall as object), marketId } as Prisma.StallWhereInput;
   if (onPromo) where.promoPrice = { not: null };
+  if (Number.isFinite(minPrice) || Number.isFinite(maxPrice)) {
+    // Rango sobre el precio efectivo: promoPrice cuando existe, si no price.
+    const range = (field: "price" | "promoPrice"): Prisma.ProductWhereInput => ({
+      [field]: {
+        ...(Number.isFinite(minPrice) ? { gte: minPrice } : {}),
+        ...(Number.isFinite(maxPrice) ? { lte: maxPrice } : {}),
+      },
+    });
+    where.AND = [
+      {
+        OR: [
+          { promoPrice: null, ...range("price") },
+          { AND: [{ promoPrice: { not: null } }, range("promoPrice")] },
+        ],
+      },
+    ];
+  }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
     sort === "price_asc"

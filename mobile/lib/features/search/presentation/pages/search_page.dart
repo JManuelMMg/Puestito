@@ -241,8 +241,8 @@ class _SearchPageViewState extends State<_SearchPageView> {
 
   /// Navigate to Category Products grid for a given [CategoryModel].
   void _openCategoryProducts(BuildContext context, CategoryModel category) {
-    final categoryId = category.numericId ?? 0;
-    if (categoryId <= 0) return;
+    final categoryId = category.id;
+    if (categoryId.isEmpty) return;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => RepositoryProvider.value(

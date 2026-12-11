@@ -111,25 +111,17 @@ class _SubCategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        final catId = category.numericId;
-        debugPrint('[SubCategoryChip] Tapped: ${category.name}, numericId=$catId, id=${category.id}');
+        final resolvedId = category.id;
+        debugPrint('[SubCategoryChip] Tapped: ${category.name}, id=$resolvedId');
 
-        int? resolvedId = catId;
-        if (resolvedId == null) {
-          // Fallback: try to extract numeric id from the IRI string id
-          final match = RegExp(r'/(\d+)$').firstMatch(category.id);
-          resolvedId = match != null ? int.tryParse(match.group(1)!) : null;
-          debugPrint('[SubCategoryChip] Fallback id=$resolvedId');
-        }
-
-        if (resolvedId != null) {
+        if (resolvedId.isNotEmpty) {
           final repo = context.read<CategoryRepository>();
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => RepositoryProvider.value(
                 value: repo,
                 child: CategoryProductsGridPage(
-                  categoryId: resolvedId!,
+                  categoryId: resolvedId,
                   categoryName: category.name,
                   categorySlug: category.slug,
                   categoryBannerUrl: category.bannerUrl,

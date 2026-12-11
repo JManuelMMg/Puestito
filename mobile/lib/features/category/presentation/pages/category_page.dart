@@ -156,7 +156,7 @@ class CategoryPage extends StatelessWidget {
                           ProductGridSection(
                             products: state.products,
                             isLoadingMore: state.isLoadingMore,
-                            categoryId: state.selectedCategory?.numericId,
+                            categoryId: state.selectedCategory?.id,
                             categoryName: state.selectedCategory?.name,
                             categorySlug: state.selectedCategory?.slug,
                           ),

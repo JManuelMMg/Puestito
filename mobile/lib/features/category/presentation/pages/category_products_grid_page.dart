@@ -39,7 +39,7 @@ import '../widgets/category_banner.dart';
 ///  │  Sort ↕  │  Filter ⊕  │ ⊞  │  bottom bar
 ///  └──────────────────────────────┘
 class CategoryProductsGridPage extends StatelessWidget {
-  final int categoryId;
+  final String categoryId;
   final String categoryName;
 
   /// Optional category artwork and description supplied by the caller.
