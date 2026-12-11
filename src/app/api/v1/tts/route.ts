@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { fail, parseBody } from "@/lib/api";
+import { requireSameOrigin } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,9 @@ function rateLimit(ip: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // La voz solo se genera para la propia app; nada de uso externo del servicio.
+  const originError = requireSameOrigin(req);
+  if (originError) return originError;
   if (!TTS_KEY) return fail("TTS no configurado", 503);
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";

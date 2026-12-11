@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { Map as MapIcon, LayoutGrid, RefreshCw, Navigation } from "lucide-react";
 import type { StallMapItem } from "./StallsMapInner";
 import RatingStars from "./RatingStars";
+import { inAppDirectionsHref } from "@/lib/directions";
 
 const StallsMap = dynamic(() => import("./StallsMap"), {
   ssr: false,
@@ -26,11 +27,12 @@ function naturalCompare(a: string, b: string) {
 }
 
 function directionsUrl(s: StallMapItem, marketName: string, marketAddress?: string | null) {
-  if (s.lat != null && s.lng != null) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`;
-  }
-  const dest = `${marketName} puesto ${s.number}${marketAddress ? `, ${marketAddress}` : ""}`;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+  return inAppDirectionsHref({
+    lat: s.lat,
+    lng: s.lng,
+    address: `${marketName} puesto ${s.number}${marketAddress ? `, ${marketAddress}` : ""}`,
+    name: `Puesto ${s.number} — ${s.name}`,
+  });
 }
 
 export default function MarketExplorer({
@@ -181,8 +183,6 @@ export default function MarketExplorer({
                         <RatingStars value={s.ratingAvg ?? null} count={s.reviewCount} size={11} />
                         <a
                           href={directionsUrl(s, marketName, marketAddress)}
-                          target="_blank"
-                          rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
                           className="text-[11px] font-semibold text-[#168653] hover:underline"
                         >

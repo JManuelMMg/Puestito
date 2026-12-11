@@ -14,7 +14,6 @@ export default function GoogleMarketMapInner({
 }: MarketMapProps) {
   const [infoOpen, setInfoOpen] = useState(false);
   const center = { lat, lng };
-  const osmLink = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 
   return (
     <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""}>
@@ -40,21 +39,11 @@ export default function GoogleMarketMapInner({
                 {directionsUrl && (
                   <a
                     href={directionsUrl}
-                    target="_blank"
-                    rel="noreferrer"
                     className="text-[#168653] hover:underline"
                   >
                     Cómo llegar →
                   </a>
                 )}
-                <a
-                  href={osmLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-stone-500 hover:underline"
-                >
-                  OpenStreetMap ↗
-                </a>
               </div>
             </div>
           </InfoWindow>

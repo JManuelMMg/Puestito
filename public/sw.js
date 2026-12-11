@@ -1,5 +1,5 @@
 /* Puestito service worker — cache-first para estáticos, network-first para API. */
-const CACHE = "puestito-v3";
+const CACHE = "puestito-v4";
 const PRECACHE = ["/", "/puesto", "/puesto/login", "/mercados", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

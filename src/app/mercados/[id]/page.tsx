@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { inAppDirectionsHref } from "@/lib/directions";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone, Navigation, Search, Map as MapIcon } from "lucide-react";
@@ -110,8 +111,10 @@ export default async function MercadoDetailPage({
   const week = hoursWeek(market.hours);
   const coords = await resolveCoords(market);
   const directionsUrl = coords
-    ? `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`
-    : null;
+    ? inAppDirectionsHref({ lat: coords.lat, lng: coords.lng, name: market.name })
+    : market.address
+      ? inAppDirectionsHref({ address: market.address, name: market.name })
+      : null;
 
   // Calificación general del mercado (promedio ponderado de sus puestos)
   let ratingSum = 0;
@@ -177,8 +180,6 @@ export default async function MercadoDetailPage({
               {directionsUrl && (
                 <a
                   href={directionsUrl}
-                  target="_blank"
-                  rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] px-4 py-2.5 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
                 >
                   <Navigation size={15} /> Cómo llegar
@@ -338,8 +339,6 @@ export default async function MercadoDetailPage({
               </Link>
               <a
                 href={directionsUrl ?? "#"}
-                target="_blank"
-                rel="noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#168653] hover:underline"
               >
                 <Navigation size={12} /> Cómo llegar

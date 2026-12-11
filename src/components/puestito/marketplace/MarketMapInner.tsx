@@ -32,7 +32,6 @@ export default function MarketMapInner({
   directionsUrl,
 }: MarketMapProps) {
   const center = useMemo(() => [lat, lng] as [number, number], [lat, lng]);
-  const osmLink = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 
   return (
     <MapContainer
@@ -59,16 +58,11 @@ export default function MarketMapInner({
               {directionsUrl ? (
                 <a
                   href={directionsUrl}
-                  target="_blank"
-                  rel="noreferrer"
                   className="text-[#168653] hover:underline"
                 >
                   Cómo llegar →
                 </a>
               ) : null}
-              <a href={osmLink} target="_blank" rel="noreferrer" className="text-stone-500 hover:underline">
-                OpenStreetMap ↗
-              </a>
             </div>
           </div>
         </Popup>

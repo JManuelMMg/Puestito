@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { inAppDirectionsHref } from "@/lib/directions";
 import Link from "next/link";
 import { Search, Package, Navigation, Store, ArrowRight } from "lucide-react";
 import { fmtMXN } from "@/components/puestito/ui";
@@ -32,11 +33,12 @@ interface SearchResult {
 }
 
 function directionsUrl(p: SearchResult) {
-  if (p.coords) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${p.coords.lat},${p.coords.lng}`;
-  }
-  const dest = `${p.market.name} puesto ${p.stall.number}${p.market.address ? `, ${p.market.address}` : ""}`;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+  return inAppDirectionsHref({
+    lat: p.coords?.lat,
+    lng: p.coords?.lng,
+    address: `${p.market.name} puesto ${p.stall.number}${p.market.address ? `, ${p.market.address}` : ""}`,
+    name: `Puesto ${p.stall.number} — ${p.stall.name}`,
+  });
 }
 
 export default function ProductSearch({
@@ -178,8 +180,6 @@ export default function ProductSearch({
                   </Link>
                   <a
                     href={directionsUrl(p)}
-                    target="_blank"
-                    rel="noreferrer"
                     className="inline-flex items-center gap-1 rounded-full border border-[#E4E9E6] px-3.5 py-1.5 text-xs font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
                   >
                     <Navigation size={12} /> Cómo llegar

@@ -58,11 +58,14 @@ const OWNED_PREFIXES = [
     '/_next',
     '/icons',
     '/image',
+    '/brand',
     '/fonts',
 ]
 
 const OWNED_EXACT = new Set([
     '/favicon.ico',
+    '/icon.png',
+    '/apple-icon.png',
     '/manifest.webmanifest',
     '/sw.js',
     '/robots.txt',
@@ -164,5 +167,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
     // Todo excepto estáticos y la API; el propio proxy decide qué redirigir.
-    matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|image/|fonts/).*)'],
+    matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|image/|brand/|icon.png|apple-icon.png|fonts/).*)'],
 }

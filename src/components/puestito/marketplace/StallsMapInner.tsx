@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { inAppDirectionsHref } from "@/lib/directions";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -157,12 +158,10 @@ export default function StallsMapInner({
                   Ver puesto y catálogo →
                 </a>
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={inAppDirectionsHref({ lat: s.lat, lng: s.lng, name: `Puesto ${s.number} — ${s.name}` })}
                   className="text-stone-500 hover:underline"
                 >
-                  Cómo llegar (Google Maps) ↗
+                  Cómo llegar →
                 </a>
               </div>
             </div>

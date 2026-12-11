@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { inAppDirectionsHref } from "@/lib/directions";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, MapPin, Navigation, TicketPercent } from "lucide-react";
@@ -123,9 +124,7 @@ export default async function StallPage({
           </div>
           {mapLat != null && mapLng != null && (
             <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${mapLat},${mapLng}`}
-              target="_blank"
-              rel="noreferrer"
+              href={inAppDirectionsHref({ lat: mapLat, lng: mapLng, name: `Puesto ${stall.number} — ${stall.name}` })}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] px-4 py-2.5 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
             >
               <Navigation size={14} /> Cómo llegar
@@ -196,7 +195,7 @@ export default async function StallPage({
                     title={`Puesto ${stall.number} — ${stall.name}`}
                     subtitle={stall.market.address ?? undefined}
                     zoom={18}
-                    directionsUrl={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+                    directionsUrl={inAppDirectionsHref({ lat, lng, name: `Puesto ${stall.number} — ${stall.name}` })}
                   />
                 </div>
               </div>

@@ -51,7 +51,7 @@ const IMAGE_BASE = "/image";
 const ICON_BASE = "/icons";
 
 export const IMAGES = {
-  logo: `${IMAGE_BASE}/Logo.webp`,
+  logo: "/brand/logo-transparent.png",
 
   signUp: `${IMAGE_BASE}/sign-in.webp`,
   signIn: `${IMAGE_BASE}/login.webp`,
@@ -109,13 +109,14 @@ export const configHeader = [
         key: "Content-Security-Policy",
         value:
           "default-src 'self'; " +
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; " +
+          // Google Maps JS API (https://developers.google.com/maps/documentation/javascript/content-security-policy)
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com; " +
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
           "img-src 'self' data: blob: https: https://*.cartocdn.com https://*.openstreetmap.org https://*.tile.openstreetmap.org; " +
           "font-src 'self' data: https://fonts.gstatic.com; " +
           "connect-src 'self' https: wss: https://*.cartocdn.com https://*.openstreetmap.org; " +
           "media-src 'self' blob:; " +
-          "frame-src 'self' https://*.openstreetmap.org; " +
+          "frame-src 'self' https://*.openstreetmap.org https://*.google.com; " +
           "worker-src 'self' blob:; " +
           "base-uri 'self'; " +
           "form-action 'self'; " +
@@ -125,11 +126,14 @@ export const configHeader = [
       {
         key: "Permissions-Policy",
         value:
-          "camera=(), microphone=(), geolocation=(), browsing-topics=(), interest-cohort=()",
+          // geolocation=(self): la pantalla "Cómo llegar" usa la ubicación del usuario.
+          "camera=(), microphone=(), geolocation=(self), browsing-topics=(), interest-cohort=()",
       },
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-      { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+      // credentialless (no require-corp): Google Maps y los tiles de CARTO no envían
+      // Cross-Origin-Resource-Policy y quedarían bloqueados.
+      { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
     ],
   },
   {

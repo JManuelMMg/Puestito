@@ -30,6 +30,33 @@ export function verifyCsrf(req: Request, userId: string): Response | null {
 }
 
 /**
+ * Solo permite llamadas hechas desde la propia app (navegador en el mismo
+ * origen). Bloquea el uso externo de endpoints públicos costosos (chat, voz)
+ * desde otros sitios, scripts o integraciones.
+ */
+export function requireSameOrigin(req: Request): Response | null {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") {
+    return fail("Este servicio solo está disponible dentro de Puestito", 403);
+  }
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (origin) {
+    try {
+      if (new URL(origin).host !== host) {
+        return fail("Este servicio solo está disponible dentro de Puestito", 403);
+      }
+    } catch {
+      return fail("Origen inválido", 403);
+    }
+  } else if (!site) {
+    // Sin Origin ni Sec-Fetch-Site: no es un navegador usando la app (curl, scripts).
+    return fail("Este servicio solo está disponible dentro de Puestito", 403);
+  }
+  return null;
+}
+
+/**
  * Headers de seguridad para APIs.
  */
 export function securityHeaders(): Record<string, string> {

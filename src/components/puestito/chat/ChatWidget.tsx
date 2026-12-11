@@ -3,9 +3,32 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { X, Send, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { X, Send, Mic, MicOff, Volume2, VolumeX, Headphones, RotateCcw, Gauge } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
-import { isSpeechRecognitionSupported, createRecognizer, speakAssistant, stopSpeakingAudio } from "@/modules/voice/conversation";
+import {
+  isSpeechRecognitionSupported,
+  createRecognizer,
+  speakAssistant,
+  stopSpeakingAudio,
+  recognitionErrorMessage,
+  loadVoicePrefs,
+  saveVoicePrefs,
+  type ChatVoicePrefs,
+} from "@/modules/voice/conversation";
+
+const RATES: { value: number; label: string }[] = [
+  { value: 0.85, label: "Lenta" },
+  { value: 1, label: "Normal" },
+  { value: 1.2, label: "Rápida" },
+];
+
+/** Solo rutas internas de Puestito: el chat nunca manda fuera de la app. */
+function isInternal(href: string) {
+  return href.startsWith("/") && !href.startsWith("//") && !href.includes("\\");
+}
+
+const storageKey = (context: string) => `puestito.chat.${context}`;
 
 export type ChatContext = "storefront" | "seller" | "admin";
 
@@ -19,6 +42,17 @@ interface ChatMessage {
   content: string;
   suggestions?: string[];
   actions?: ChatAction[];
+}
+
+function loadHistory(context: string): ChatMessage[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(storageKey(context));
+    const parsed = raw ? (JSON.parse(raw) as ChatMessage[]) : [];
+    return Array.isArray(parsed) ? parsed.slice(-40) : [];
+  } catch {
+    return [];
+  }
 }
 
 const WELCOME: Record<ChatContext, { text: string; suggestions: string[] }> = {
@@ -56,12 +90,14 @@ function renderInline(text: string): React.ReactNode[] {
       parts.push(<strong key={key++} className="font-semibold">{token.slice(2, -2)}</strong>);
     } else {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
-      if (linkMatch) {
+      if (linkMatch && isInternal(linkMatch[2])) {
         parts.push(
-          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#168653] underline underline-offset-2">
+          <Link key={key++} href={linkMatch[2]} className="text-[#168653] underline underline-offset-2">
             {linkMatch[1]}
-          </a>,
+          </Link>,
         );
+      } else if (linkMatch) {
+        parts.push(linkMatch[1]); // enlaces externos: solo el texto
       }
     }
     last = idx + token.length;
@@ -89,21 +125,58 @@ export function ChatWidget({ context }: { context: ChatContext }) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
+  const [prefs, setPrefs] = useState<ChatVoicePrefs>({ rate: 1, handsFree: false });
+  const [micNotice, setMicNotice] = useState<string | null>(null);
+  const router = useRouter();
+  const handsFreeRef = useRef(false);
+  const silentTurnsRef = useRef(0);
   const recognizerRef = useRef<ReturnType<typeof createRecognizer>>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [speechSupported, setSpeechSupported] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setSpeechSupported(isSpeechRecognitionSupported()), 0);
+    const t = setTimeout(() => {
+      setSpeechSupported(isSpeechRecognitionSupported());
+      const loaded = loadVoicePrefs();
+      setPrefs(loaded);
+      handsFreeRef.current = loaded.handsFree;
+      setMessages(loadHistory(context));
+    }, 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [context]);
+
+  // La conversación sigue disponible al cambiar de pantalla (solo en esta pestaña).
+  useEffect(() => {
+    try {
+      if (messages.length) window.sessionStorage.setItem(storageKey(context), JSON.stringify(messages.slice(-40)));
+    } catch {
+      /* almacenamiento no disponible */
+    }
+  }, [messages, context]);
+
+  function updatePrefs(next: ChatVoicePrefs) {
+    setPrefs(next);
+    handsFreeRef.current = next.handsFree;
+    saveVoicePrefs(next);
+  }
 
   function openChat() {
     setOpen(true);
     if (messages.length === 0) {
       setMessages([{ role: "assistant", content: WELCOME[context].text, suggestions: WELCOME[context].suggestions }]);
     }
+  }
+
+  function resetChat() {
+    stopListening();
+    stopSpeakingAudio();
+    try {
+      window.sessionStorage.removeItem(storageKey(context));
+    } catch {
+      /* noop */
+    }
+    setMessages([{ role: "assistant", content: WELCOME[context].text, suggestions: WELCOME[context].suggestions }]);
   }
 
   useEffect(() => {
@@ -121,26 +194,37 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     setInterim("");
   }
 
-  function startListening() {
-    if (listening) { stopListening(); return; }
-    stopSpeakingAudio();
+  function startListening(auto = false) {
+    if (listening && !auto) { stopListening(); return; }
+    stopSpeakingAudio(); // tocar el micrófono interrumpe a Canelito
+    setMicNotice(null);
+    let heard = false;
     const rec = createRecognizer({
       onInterim: (text) => setInterim(text),
       onFinal: (text) => {
+        heard = true;
+        silentTurnsRef.current = 0;
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
-        send(text);
+        send(text, { spoken: true });
       },
       onEnd: () => {
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
+        // Manos libres: si nadie habló dos veces seguidas, deja de escuchar.
+        if (!heard && handsFreeRef.current && ++silentTurnsRef.current >= 2) {
+          silentTurnsRef.current = 0;
+          setMicNotice("Manos libres en pausa: toca el micrófono para seguir.");
+        }
       },
-      onError: () => {
+      onError: (error) => {
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
+        const msg = recognitionErrorMessage(error);
+        if (msg) setMicNotice(msg);
       },
     });
     if (!rec) return;
@@ -148,9 +232,10 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     setListening(true);
   }
 
-  async function send(text: string) {
+  async function send(text: string, opts: { spoken?: boolean } = {}) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
+    setMicNotice(null);
     setInput("");
     stopSpeakingAudio();
     const userMsg: ChatMessage = { role: "user", content: trimmed };
@@ -159,8 +244,8 @@ export function ChatWidget({ context }: { context: ChatContext }) {
 
     const history = messages
       .filter((m) => m.role !== "assistant" || m.content)
-      .slice(-6)
-      .map((m) => ({ role: m.role, content: m.content }));
+      .slice(-10)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
 
     try {
       const res = await apiFetch("/api/v1/chat", {
@@ -170,24 +255,38 @@ export function ChatWidget({ context }: { context: ChatContext }) {
       });
       const json = await res.json();
       let replyText = "";
+      let navigateTo: string | null = null;
       if (json.ok) {
         replyText = json.data.reply;
+        const actions = ((json.data.actions ?? []) as ChatAction[]).filter((a) => isInternal(a.href));
+        if (typeof json.data.navigate === "string" && isInternal(json.data.navigate)) {
+          navigateTo = json.data.navigate;
+        }
         setMessages((m) => [...m, {
           role: "assistant",
           content: replyText,
           suggestions: json.data.suggestions,
-          actions: json.data.actions,
+          actions,
         }]);
       } else {
         replyText = json.error ?? "No pude responder. Intenta de nuevo.";
         setMessages((m) => [...m, { role: "assistant", content: replyText }]);
       }
-      // Respuesta por voz (Magpie TTS) si el modo voz está activo
-      if (voiceOn && replyText) speakAssistant(replyText);
+      setBusy(false);
+      // "Llévame a…": navega dentro de la app; el chat sigue abierto con su historial.
+      if (navigateTo) router.push(navigateTo);
+      // Respuesta por voz (Magpie TTS) y, en manos libres, vuelve a escuchar al terminar.
+      if (voiceOn && replyText) {
+        await speakAssistant(replyText, { rate: prefs.rate });
+        if (handsFreeRef.current && (opts.spoken || prefs.handsFree) && silentTurnsRef.current < 2) {
+          startListening(true);
+        }
+      }
     } catch {
       const errText = "Error de conexión. Revisa tu internet e intenta de nuevo.";
       setMessages((m) => [...m, { role: "assistant", content: errText }]);
-      if (voiceOn) speakAssistant(errText);
+      setBusy(false);
+      if (voiceOn) speakAssistant(errText, { rate: prefs.rate });
     } finally {
       setBusy(false);
     }
@@ -257,9 +356,24 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{TITLES[context]}</p>
               <p className="text-[11px] text-white/70">
-                {listening ? "Escuchando…" : voiceOn ? "En línea · responde con voz" : "En línea · responde al instante"}
+                {listening
+                  ? "Escuchando…"
+                  : prefs.handsFree && voiceOn
+                    ? "Manos libres · habla cuando quieras"
+                    : voiceOn
+                      ? "En línea · responde con voz"
+                      : "En línea · responde al instante"}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={resetChat}
+              aria-label="Empezar una conversación nueva"
+              title="Nueva conversación"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
+            >
+              <RotateCcw size={16} />
+            </button>
             <button
               type="button"
               onClick={() => { setVoiceOn((v) => { if (v) stopSpeakingAudio(); return !v; }); }}
@@ -340,6 +454,50 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             className="border-t border-[#E4E9E6] bg-white p-3"
             onSubmit={(e) => { e.preventDefault(); send(input); }}
           >
+            {voiceOn && (
+              <div className="mb-2 flex items-center gap-1.5 text-[11px]">
+                {speechSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...prefs, handsFree: !prefs.handsFree };
+                      updatePrefs(next);
+                      silentTurnsRef.current = 0;
+                      if (next.handsFree && !listening && !busy) startListening(true);
+                      if (!next.handsFree) stopListening();
+                    }}
+                    aria-pressed={prefs.handsFree}
+                    title="Conversa por voz sin tocar la pantalla"
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-semibold transition ${
+                      prefs.handsFree
+                        ? "border-[#168653] bg-[#168653] text-white"
+                        : "border-[#E4E9E6] bg-[#F7F9F7] text-[#68756D] hover:text-[#168653]"
+                    }`}
+                  >
+                    <Headphones size={12} /> Manos libres
+                  </button>
+                )}
+                <span className="ml-auto inline-flex items-center gap-1 text-[#68756D]">
+                  <Gauge size={12} /> Voz:
+                </span>
+                {RATES.map((r) => (
+                  <button
+                    key={r.value}
+                    type="button"
+                    onClick={() => updatePrefs({ ...prefs, rate: r.value })}
+                    aria-pressed={prefs.rate === r.value}
+                    className={`rounded-full px-2 py-0.5 font-semibold transition ${
+                      prefs.rate === r.value ? "bg-[#E8F5EE] text-[#105C3B]" : "text-[#68756D] hover:text-[#168653]"
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {micNotice && (
+              <p className="mb-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs text-amber-900">{micNotice}</p>
+            )}
             {listening && interim && (
               <p className="mb-2 rounded-xl bg-[#E8F5EE] px-3 py-1.5 text-xs text-[#105C3B]">
                 🎙️ {interim}
@@ -349,7 +507,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
               {speechSupported && (
                 <button
                   type="button"
-                  onClick={startListening}
+                  onClick={() => startListening()}
                   disabled={busy}
                   aria-label={listening ? "Detener escucha" : "Hablar con el asistente"}
                   title={listening ? "Detener" : "Hablar"}
@@ -367,7 +525,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={listening ? "Escuchando… habla ahora" : speechSupported ? "Escribe o toca el micrófono…" : "Escribe tu pregunta…"}
-                maxLength={500}
+                maxLength={800}
                 className="flex-1 rounded-full border border-[#E4E9E6] bg-[#F7F9F7] px-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:border-[#168653] focus:outline-none focus:ring-2 focus:ring-[#168653]/20"
               />
               <button

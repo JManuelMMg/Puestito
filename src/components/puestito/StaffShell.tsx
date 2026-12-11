@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/puestito/BrandLogo";
 import { ReactNode, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -40,15 +41,7 @@ function ReceiptIcon() {
 
 function Logo({ size = "md" }: { size?: "md" | "sm" }) {
   return (
-    <span
-      className={clsx(
-        "grid place-items-center rounded-xl bg-[#168653] text-white font-bold tracking-tight",
-        size === "md" ? "h-9 w-9 text-base" : "h-8 w-8 text-sm",
-      )}
-      aria-hidden="true"
-    >
-      P
-    </span>
+    <BrandLogo size={size === "md" ? 40 : 34} />
   );
 }
 
