@@ -7,6 +7,7 @@ import '../../../category/presentation/pages/category_page.dart';
 import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../auth/presentation/pages/account_page.dart';
+import '../../../chat/presentation/canelito_chat_screen.dart';
 import '../helpers/main_shell_navigation_helpers.dart';
 import 'home_page.dart';
 import '../../../../core/store_config/store_config.dart';
@@ -104,6 +105,29 @@ class MainShellState extends State<MainShell> {
             ],
           ),
           bottomNavigationBar: _buildBottomNav(context, isDark),
+          floatingActionButton: FloatingActionButton(
+            heroTag: 'canelito-fab',
+            tooltip: 'Canelito · Asistente',
+            backgroundColor: AppColors.primary500,
+            foregroundColor: AppColors.white,
+            elevation: 4,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const CanelitoChatScreen(),
+                ),
+              );
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.asset(
+                'assets/images/canelito-avatar.png',
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
         ),
       ),
     );
