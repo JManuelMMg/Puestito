@@ -1,0 +1,209 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
+import Link from "next/link";
+import { fmtMXN } from "@/lib/format";
+import { Badge } from "@/components/puestito/ui";
+
+type Profile = { id: string; email: string; name: string; phone: string | null };
+type Address = {
+  id: string;
+  label: string | null;
+  recipientName: string;
+  phone: string | null;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  postalCode: string | null;
+  isDefault: boolean;
+};
+type Order = {
+  id: string;
+  number: string;
+  status: string;
+  paymentMethod: string | null;
+  paymentStatus: string;
+  total: number;
+  createdAt: string;
+  stall: { number: string; name: string } | null;
+  itemCount: number;
+};
+
+const ORDER_STATUS: Record<string, { label: string; tone: "neutral" | "green" | "yellow" | "red" | "blue" }> = {
+  PENDING: { label: "Pendiente", tone: "yellow" },
+  CONFIRMED: { label: "Confirmado", tone: "blue" },
+  READY: { label: "Listo", tone: "green" },
+  COMPLETED: { label: "Completado", tone: "green" },
+  CANCELLED: { label: "Cancelado", tone: "red" },
+  REJECTED: { label: "Rechazado", tone: "red" },
+};
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/v1/store${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+    credentials: "include",
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok) throw new Error(json?.error ?? `Error ${res.status}`);
+  return json.data as T;
+}
+
+export default function AccountClient() {
+  const [tab, setTab] = useState<"profile" | "orders" | "addresses">("profile");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    try {
+      const [p, o, a] = await Promise.all([
+        api<{ profile: Profile }>("/customer/profile"),
+        api<{ orders: Order[] }>("/orders"),
+        api<{ addresses: Address[] }>("/customer/addresses"),
+      ]);
+      setProfile(p.profile);
+      setName(p.profile.name);
+      setPhone(p.profile.phone ?? "");
+      setOrders(o.orders);
+      setAddresses(a.addresses);
+    } catch {
+      // silencioso; la página de cuenta requiere sesión
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    try {
+      const { profile: p } = await api<{ profile: Profile }>("/customer/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ name, phone: phone || null }),
+      });
+      setProfile(p);
+      setMsg("Perfil actualizado");
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Error");
+    }
+  }
+
+  if (loading) return <div className="max-w-3xl mx-auto px-4 py-16 text-center text-gray-400">Cargando…</div>;
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Mi cuenta</h1>
+          <p className="text-sm text-gray-500">{profile?.email}</p>
+        </div>
+        <button
+          onClick={() => signOut({ callbackUrl: "/" })}
+          className="text-sm text-gray-500 hover:text-red-600"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+
+      <div className="flex gap-2 mb-6 border-b border-gray-200">
+        {(
+          [
+            ["profile", "Perfil"],
+            ["orders", `Pedidos (${orders.length})`],
+            ["addresses", `Direcciones (${addresses.length})`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
+              tab === key ? "border-emerald-700 text-emerald-700" : "border-transparent text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "profile" && (
+        <form onSubmit={saveProfile} className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4 max-w-md">
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Nombre</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Teléfono</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1">Correo</label>
+            <input value={profile?.email ?? ""} disabled className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500" />
+          </div>
+          {msg && <p className="text-sm text-emerald-700">{msg}</p>}
+          <button className="rounded-xl bg-emerald-700 text-white px-5 py-2.5 text-sm font-semibold hover:bg-emerald-800">
+            Guardar
+          </button>
+        </form>
+      )}
+
+      {tab === "orders" && (
+        <div className="space-y-3">
+          {orders.length === 0 && (
+            <p className="text-gray-500 text-sm">Aún no tienes pedidos. <Link href="/productos" className="text-emerald-700 font-semibold">Explorar catálogo</Link></p>
+          )}
+          {orders.map((o) => {
+            const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
+            return (
+              <div key={o.id} className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="font-semibold text-gray-900">{o.number}</p>
+                  <p className="text-xs text-gray-500">
+                    {new Date(o.createdAt).toLocaleDateString("es-MX")} · {o.itemCount} producto(s)
+                    {o.stall ? ` · Puesto ${o.stall.number}` : ""}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <Badge tone={st.tone}>{st.label}</Badge>
+                  <p className="font-bold text-gray-900 mt-1">{fmtMXN(o.total)}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "addresses" && (
+        <div className="space-y-3">
+          {addresses.length === 0 && <p className="text-gray-500 text-sm">No tienes direcciones guardadas.</p>}
+          {addresses.map((a) => (
+            <div key={a.id} className="bg-white rounded-2xl border border-gray-200 p-4">
+              <div className="flex items-center gap-2">
+                <p className="font-semibold text-gray-900">{a.label ?? a.recipientName}</p>
+                {a.isDefault && <Badge tone="green">Predeterminada</Badge>}
+              </div>
+              <p className="text-sm text-gray-600 mt-1">
+                {a.line1}{a.line2 ? `, ${a.line2}` : ""}, {a.city}
+                {a.state ? `, ${a.state}` : ""} {a.postalCode ?? ""}
+              </p>
+              {a.phone && <p className="text-xs text-gray-400 mt-1">{a.phone}</p>}
+            </div>
+          ))}
+          <p className="text-xs text-gray-400">
+            Las direcciones se administran desde la app o el checkout.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
