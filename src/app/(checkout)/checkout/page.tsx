@@ -1,12 +1,9 @@
-import CheckOut from "@/components/checkout";
+import StoreCheckout from "@/components/storefront/StoreCheckout";
 
-export default async function Information({
-  searchParams,
-}: {
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
-  const { step = "email" } = (await searchParams) as { [key: string]: string };
-  return <CheckOut
-    step={step}
-     />;
+export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Confirmar pedido — Puestito" };
+
+export default function CheckoutPage() {
+  return <StoreCheckout />;
 }
