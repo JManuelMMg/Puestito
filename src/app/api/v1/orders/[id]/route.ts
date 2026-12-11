@@ -50,7 +50,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const updated = await prisma.marketplaceOrder.update({
     where: { id },
-    data: { status: next },
+    data: {
+      status: next,
+      // Pedido de tienda pagado en el puesto: al completarse la entrega se
+      // considera cobrado si aún estaba UNPAID.
+      ...(next === "COMPLETED" && order.paymentStatus === "UNPAID"
+        ? { paymentStatus: "PAID" }
+        : {}),
+    },
     include: { items: true, stall: { select: { number: true, name: true } } },
   });
 

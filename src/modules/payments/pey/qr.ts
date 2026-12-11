@@ -24,6 +24,7 @@ export function validateQrInput(input: PeyQrCreateInput) {
 export async function createStallQr(input: {
   stallId: string;
   saleId?: string;
+  marketplaceOrderId?: string;
   amount: number;
   concept: string;
   numRef: string;
@@ -69,6 +70,7 @@ export async function createStallQr(input: {
     data: {
       stallId: stall.id,
       saleId: input.saleId,
+      marketplaceOrderId: input.marketplaceOrderId,
       codiQrId: created.id,
       qrString: created.qrString,
       numRef: input.numRef,

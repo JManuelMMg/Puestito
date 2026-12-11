@@ -25,9 +25,10 @@ export async function confirmPayment(input: {
       return { duplicate: true as const, payment: existing };
     }
 
-    // 2. Resolver venta/puesto desde el QR o metadata
+    // 2. Resolver venta/pedido/puesto desde el QR o metadata
     let saleId: string | undefined;
     let stallId: string | undefined;
+    let orderId: string | undefined;
     const isDemo = false;
 
     if (input.codiQrRecordId) {
@@ -37,6 +38,7 @@ export async function confirmPayment(input: {
       if (qr) {
         stallId = qr.stallId;
         saleId = qr.saleId ?? undefined;
+        orderId = qr.marketplaceOrderId ?? undefined;
       }
     }
     const meta = input.metadata as
@@ -49,8 +51,9 @@ export async function confirmPayment(input: {
       throw new Error(`Pago ${input.externalId} sin stallId resoluble`);
     }
 
-    // 3. QR permanente (monto abierto): cada pago crea su propia venta DEMO-REAL
-    if (!saleId) {
+    // 3. QR permanente (monto abierto): cada pago crea su propia venta DEMO-REAL.
+    //    Los QRs ligados a pedidos de tienda NO crean venta: solo marcan el pedido.
+    if (!saleId && !orderId) {
       const qr = input.codiQrRecordId
         ? await tx.peyQr.findUnique({ where: { id: input.codiQrRecordId } })
         : await tx.peyQr.findFirst({
@@ -102,6 +105,21 @@ export async function confirmPayment(input: {
         // Descontar inventario UNA sola vez (movimiento tipo SALE por saleId+productId)
         await deductStock(tx, saleId);
         await registerCashMovement(tx, sale);
+      }
+    }
+
+    // 5b. Pedido de tienda pagado por CoDi: marcar PAID (una sola vez, idempotente
+    //     por externalId ya garantizado arriba).
+    if (orderId) {
+      await tx.marketplaceOrder.updateMany({
+        where: { id: orderId, paymentStatus: { in: ["PENDING", "UNPAID"] } },
+        data: { paymentStatus: "PAID" },
+      });
+      if (input.codiQrRecordId) {
+        await tx.peyQr.update({
+          where: { id: input.codiQrRecordId },
+          data: { status: "PAID" },
+        }).catch(() => {});
       }
     }
 
