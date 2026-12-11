@@ -10,31 +10,30 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
     remotePatterns: [
-      ...(process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT
-        ? (() => {
-          try {
-            const url = new URL(process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT);
-            return [
-              {
-                protocol: url.protocol.replace(":", "") as "https" | "http",
-                hostname: url.hostname,
-              },
-            ];
-          } catch {
-            console.warn(
-              "Invalid NEXT_PUBLIC_BAGISTO_ENDPOINT URL:",
-              process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT,
-            );
-            return [];
-          }
-        })()
-        : []),
-      { protocol: "https", hostname: "**.bagisto.com" },
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "**" },
     ],
   },
 
   async headers() {
     return configHeader;
+  },
+  async redirects() {
+    return [
+      // Rutas heredadas del storefront anterior → equivalentes Puestito.
+      { source: "/account/:path*", destination: "/cuenta", permanent: false },
+      { source: "/customer/login", destination: "/ingresar", permanent: false },
+      { source: "/customer/register", destination: "/registrarse", permanent: false },
+      { source: "/customer/forget-password", destination: "/ingresar", permanent: false },
+      { source: "/customer/:path*", destination: "/ingresar", permanent: false },
+      { source: "/product/:path*", destination: "/productos", permanent: false },
+      { source: "/categories", destination: "/categorias", permanent: false },
+      { source: "/categories/:path*", destination: "/categorias", permanent: false },
+      { source: "/compare", destination: "/productos", permanent: false },
+      { source: "/compare/:path*", destination: "/productos", permanent: false },
+      { source: "/search/:collection", destination: "/search", permanent: false },
+      { source: "/success", destination: "/cuenta", permanent: false },
+    ];
   },
   compress: true,
   experimental: {
@@ -42,8 +41,6 @@ const nextConfig: NextConfig = {
     optimizePackageImports: [
       "@heroui/react",
       "framer-motion",
-      "@apollo/client",
-      "@reduxjs/toolkit",
       "lucide-react",
     ],
     serverActions: {

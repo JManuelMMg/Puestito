@@ -1,9 +1,6 @@
 "use client";
-import { useAppDispatch } from "@/store/hooks";
-import { clearCart } from "@/store/slices/cart-slice";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 
 function SubmitButton({
   buttonName,
@@ -13,10 +10,6 @@ function SubmitButton({
   redirectNav: string;
 }) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  useEffect(() => {
-    dispatch(clearCart());
-  }, []);
   return (
     <button
       aria-label={buttonName}

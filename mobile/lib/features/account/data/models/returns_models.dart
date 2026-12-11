@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/constants/api_constants.dart';
 
 // Data models for the Returns (RMA) feature.
-// API reference: https://api-docs.bagisto.com/api/graphql-api/shop/returns/
+// Nota: las devoluciones aún no tienen endpoint REST; ver AccountRepository.
 
 final String _baseUrl = Uri.parse(ApiEnv.apiBase).origin;
 

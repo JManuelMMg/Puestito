@@ -2,14 +2,13 @@
 import clsx from "clsx";
 import { Suspense, useState } from "react";
 import Search from "./Search";
-import OpenCart from "@/components/cart/OpenCart";
 import { SearchSkeleton } from "@/components/common/skeleton/SearchSkeleton";
 
 const MobileSearch = () => {
   const [search, setSearch] = useState<boolean>(false);
   return (
     <>
-      <Suspense fallback={<OpenCart />}>
+      <Suspense fallback={null}>
         <button
           onClick={() => setSearch(!search)}
           aria-label="Open cart"

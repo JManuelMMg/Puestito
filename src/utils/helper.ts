@@ -4,7 +4,6 @@ import { FilterDataTypes } from "@/types/types";
 import { CartItemEdge, CartItemsConnection } from "@/types/cart/type";
 import { isArray } from "./type-guards";
 import { BASE_URL, baseUrl, getImageUrl } from "./constants";
-import { ProductData } from "@components/catalog/type";
 import { CategoryNode } from "@/types/theme/category-tree";
 import { ProductReview } from "@/types/category/type";
 
@@ -26,7 +25,7 @@ export const ensureStartsWith = (stringToCheck: string, startsWith: string) =>
     : `${startsWith}${stringToCheck}`;
 
 export const validateEnvironmentVariables = () => {
-  const requiredEnvironmentVariables = ["NEXT_PUBLIC_BAGISTO_ENDPOINT"];
+  const requiredEnvironmentVariables = ["NEXTAUTH_SECRET"];
   const missingEnvironmentVariables = [] as string[];
 
   requiredEnvironmentVariables.forEach((envVar) => {
@@ -40,15 +39,6 @@ export const validateEnvironmentVariables = () => {
       `The following environment variables are missing. Your site will not work without them.\n\n${missingEnvironmentVariables.join(
         "\n",
       )}\n`,
-    );
-  }
-
-  if (
-    process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT?.includes("[") ||
-    process.env.NEXT_PUBLIC_BAGISTO_ENDPOINT?.includes("]")
-  ) {
-    throw new Error(
-      "Your `NEXT_PUBLIC_BAGISTO_ENDPOINT` environment variable includes brackets (ie. `[` and / or `]`). Your site will not work with them there. Please remove them.",
     );
   }
 };
@@ -381,7 +371,11 @@ export const getValidTitle = (text: string) => {
   return text?.toLowerCase()?.replaceAll("_", " ") ?? "";
 };
 
-export function safePriceValue(product: ProductData): number {
+export function safePriceValue(product: {
+  type?: string;
+  minimumPrice?: string | number;
+  price?: string | number | { value?: number } | null;
+}): number {
   if (product?.type === "configurable" || product?.type === "grouped" || product?.type === "bundle") {
     if (product?.minimumPrice) {
       return parseFloat(String(product.minimumPrice)) || 0;

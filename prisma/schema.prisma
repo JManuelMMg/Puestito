@@ -911,7 +911,7 @@ model MarketAnnouncement {
 
 // ─── STORE (comprador) ───────────────────────────────────────────
 // Carrito, direcciones, reseñas de producto, cupones y wishlist del
-// comprador. Independiente del carrito Bagisto que usaba el storefront.
+// comprador. Carrito del storefront web y móvil propios.
 
 model StoreCart {
   id         String   @id @default(cuid())

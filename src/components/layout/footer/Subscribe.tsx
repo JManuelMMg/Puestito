@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import clsx from "clsx";
 import { useForm } from "react-hook-form";
-import { RecoverPasswordFormState } from "@components/customer/types";
 import { Button } from "@components/common/button/LoadingButton";
-import { userSubscribe } from "@utils/actions";
 import { useCustomToast } from "@utils/hooks/useToast";
 import { EMAIL_REGEX } from "@utils/constants";
 
@@ -23,41 +21,27 @@ const Subscribe = () => {
   } = useForm<FormValues>({ mode: "onSubmit" });
   const { showToast } = useCustomToast();
 
-  const [status, setStatus] = useState<
-    RecoverPasswordFormState["errors"] | null
-  >(null);
-
   const onSubmit = async (data: FormValues) => {
-    setStatus(null);
-    const formData = new FormData();
-
-    formData.append("email", data.email);
     setLoading(true);
-    const result = await userSubscribe({}, formData);
-
-    setStatus(result?.errors || null);
-    if (result?.errors?.apiRes?.status) {
-      reset();
+    try {
+      const res = await fetch("/api/v1/store/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: data.email }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        reset();
+        showToast("Successfully Subscribed", "success");
+      } else {
+        showToast(body?.error ?? "No se pudo suscribir. Intenta de nuevo.", "warning");
+      }
+    } catch {
+      showToast("No se pudo suscribir. Intenta de nuevo.", "warning");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
-
-  useEffect(() => {
-    if (status) {
-      setTimeout(() => {
-        setStatus(null);
-      }, 3500);
-    }
-    if (status?.email) {
-      showToast(status?.email[0], "warning");
-    }
-    if (status?.apiRes?.status === false) {
-      showToast(status?.apiRes?.msg, "warning");
-    }
-    if (status?.apiRes?.status === true) {
-      showToast("Successfully Subscribed", "success");
-    }
-  }, [status]);
 
   return (
     <form
@@ -84,9 +68,7 @@ const Subscribe = () => {
             })}
             className={clsx(
               "block w-full h-[40px] px-[14px] py-[10px] rounded-2xl text-sm outline-none border-1.5 bg-overlay-subtle border-white dark:bg-neutral-800 dark:border-neutral-700 text-black dark:text-white placeholder:text-selected-black dark:placeholder:text-neutral-400",
-              errors.email || status?.email
-                ? "border-red-500 dark:border-red-500"
-                : ""
+              errors.email ? "border-red-500 dark:border-red-500" : ""
             )}
             placeholder="Email Address"
           />
