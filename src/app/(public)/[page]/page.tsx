@@ -3,13 +3,17 @@ import type { Metadata } from "next";
 import Prose from "@components/theme/search/Prose";
 import { getPage } from "@utils/bagisto";
 import { getCmsPageMetadata } from "@utils/helper";
+import { BAGISTO_CONFIGURED } from "@/utils/constants";
 import { PageData } from "@/types/theme/theme-customization";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ page: string }>;
-}): Promise<Metadata> {
+}) {
+  if (!BAGISTO_CONFIGURED) return notFound();
   const { page: pageParams } = await params;
   const pageDataArray: PageData[] = await getPage({ urlKey: pageParams });
   return getCmsPageMetadata(pageDataArray?.[0]?.translation);
@@ -20,6 +24,8 @@ export default async function Page({
 }: {
   params: Promise<{ page: string }>;
 }) {
+  // Sin backend Bagisto no hay páginas CMS: cualquier ruta desconocida es 404.
+  if (!BAGISTO_CONFIGURED) return notFound();
   const { page: pageParams } = await params;
   const pageDataArray: PageData[] = await getPage({ urlKey: pageParams });
   if (!pageDataArray?.length) return notFound();

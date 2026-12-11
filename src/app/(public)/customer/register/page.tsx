@@ -1,15 +1,5 @@
-import RegistrationForm from "@components/customer/RegistrationForm";
-import { generateMetadataForPage } from "@utils/helper";
-import { staticSeo } from "@utils/metadata";
+import { redirect } from "next/navigation";
 
-
-export const revalidate = 60;
-
-export async function generateMetadata() {
-  return generateMetadataForPage("", staticSeo.register);
-}
-
-export default function Register() {
- 
-  return <RegistrationForm />;
+export default function RegisterRedirect() {
+  redirect("/registrarse");
 }

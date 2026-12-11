@@ -1,15 +1,44 @@
-import { usePathname } from "next/navigation";
-import { CategoryIcon } from "@components/common/icons/CategoryIcon";
-import { HomeIcon } from "@components/common/icons/HomeIcon";
-import { IconSkeleton } from "@components/common/skeleton/IconSkeleton";
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Suspense, memo } from "react";
 import clsx from "clsx";
-import OpenCart from "@components/cart/OpenCart";
-import { useAppSelector } from "@/store/hooks";
-import OpenAuth from "@components/customer/OpenAuth";
+import { CategoryIcon } from "@components/common/icons/CategoryIcon";
+import { HomeIcon } from "@components/common/icons/HomeIcon";
+import { ShoppingCartIcon, UserCircleIcon } from "@heroicons/react/24/outline";
+import { useCartCount } from "@/lib/storefront/use-cart-count";
 
 type Tab = "home" | "category" | "cart" | "account" | null;
+
+function CartCountIcon({ className }: { className?: string }) {
+  const count = useCartCount();
+  return (
+    <span className="relative inline-flex">
+      <ShoppingCartIcon className={clsx("h-6 w-6", className)} />
+      {count > 0 && (
+        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] font-bold text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function AccountIcon() {
+  const { data: session, status } = useSession();
+  if (status === "loading") return <UserCircleIcon className="h-6 w-6" />;
+  if (session?.puestito?.userId) {
+    const initial = (session.user?.name ?? "?").trim().charAt(0).toUpperCase();
+    return (
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white">
+        {initial}
+      </span>
+    );
+  }
+  return <UserCircleIcon className="h-6 w-6" />;
+}
 
 const BottomNavbar = memo(function BottomNavbar({
   onMenuOpen: _onMenuOpen,
@@ -20,23 +49,13 @@ const BottomNavbar = memo(function BottomNavbar({
   activeTab: Tab;
   setActiveTab: (tab: Tab) => void;
 }) {
-  const cartDetail = useAppSelector((state) => state.cartDetail);
   const pathname = usePathname();
 
-  const isHidden = [
-    "/customer/forget-password",
-    "/account/orders",
-    "/account/downloadable-products",
-    "/compare",
-    "/account/reviews",
-    "/account/addresses",
-    "/account/addresses/create",
-    "/account/wishlist",
-    "/account/profile",
-    "/account/profile/edit",
-  ].includes(pathname) ||
-    pathname.startsWith("/account/orders/view/") ||
-    pathname.startsWith("/account/addresses/edit/");
+  const isHidden =
+    pathname.startsWith("/account") ||
+    pathname.startsWith("/cuenta") ||
+    pathname.startsWith("/compare") ||
+    pathname.startsWith("/customer");
 
   if (isHidden) {
     return null;
@@ -60,51 +79,51 @@ const BottomNavbar = memo(function BottomNavbar({
 
           <Link
             href="/"
-            aria-label="Go to Home Page"
+            aria-label="Ir al inicio"
             onClick={() => setActiveTab("home")}
             className={itemBase}
           >
             <div className={getIconWrapperClass("home")}>
               <HomeIcon />
             </div>
-            <span className={activeTab === "home" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Home</span>
+            <span className={activeTab === "home" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Inicio</span>
           </Link>
 
           <Link
-            href="/categories"
-            aria-label="Go to Categories"
+            href="/categorias"
+            aria-label="Categorías"
             onClick={() => setActiveTab("category")}
             className={itemBase}
           >
             <div className={getIconWrapperClass("category")}>
               <CategoryIcon />
             </div>
-            <span className={activeTab === "category" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Categories</span>
+            <span className={activeTab === "category" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Categorías</span>
           </Link>
 
           <Link
             href="/cart"
-            aria-label="Go to Cart"
+            aria-label="Carrito"
             onClick={() => setActiveTab("cart")}
             className={itemBase}
           >
             <div className={getIconWrapperClass("cart")}>
-              <OpenCart quantity={cartDetail?.cart?.itemsQty} className="!h-6 !w-6" />
+              <CartCountIcon />
             </div>
-            <span className={activeTab === "cart" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Cart</span>
+            <span className={activeTab === "cart" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Pedido</span>
           </Link>
 
-          <Suspense fallback={<IconSkeleton />}>
+          <Suspense fallback={null}>
             <Link
-              href="/account"
-              aria-label="Go to Account"
+              href="/cuenta"
+              aria-label="Mi cuenta"
               onClick={() => setActiveTab("account")}
               className={itemBase}
             >
               <div className={getIconWrapperClass("account")}>
-                <OpenAuth className="!h-6 !w-6" />
+                <AccountIcon />
               </div>
-              <span className={activeTab === "account" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Account</span>
+              <span className={activeTab === "account" ? "font-semibold font-[14px]" : "font-normal font-[14px]"}>Cuenta</span>
             </Link>
           </Suspense>
 

@@ -1,34 +1,19 @@
 import Link from "next/link";
-import { GET_TREE_CATEGORIES } from "@/graphql";
 import MobileMenu from "./MobileMenu";
-import { cachedGraphQLRequest } from "@/lib/cached-graphql";
-import { CategoryNode, TreeCategoriesResponse } from "@/types/theme/category-tree";
+import { listCategories } from "@/lib/storefront/queries";
+
+export const dynamic = "force-dynamic";
 
 export async function CategoriesMenu({ type }: { type?: "mobile" | "desktop" }) {
-   const data = await cachedGraphQLRequest<TreeCategoriesResponse>(
-    "category",
-    GET_TREE_CATEGORIES,
-    { parentId: 1 }
-  );
-
-
-  const categories = data?.treeCategories || [];
-
-  const filteredCategories = categories
-    .filter((cat: CategoryNode) => cat.id !== "1")
-    .map((cat: CategoryNode) => {
-      const translation = cat.translation;
-      return {
-        id: cat.id,
-        name: translation?.name || "",
-        slug: translation?.slug || "",
-      };
-    })
-    .filter((item) => item.name && item.slug);
+  const categories = await listCategories();
 
   const menuData = [
-    { id: "all", name: "All", slug: "" },
-    ...filteredCategories.slice(0, 3),
+    { id: "all", name: "Todos", slug: "" },
+    ...categories.slice(0, 6).map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: `?categoria=${c.id}`,
+    })),
   ];
 
   return (
@@ -36,20 +21,18 @@ export async function CategoriesMenu({ type }: { type?: "mobile" | "desktop" }) 
       {(type === "mobile" || !type) && <MobileMenu menu={menuData} />}
       {(type === "desktop" || !type) && (
         <ul className="hidden gap-4 text-sm md:items-center lg:flex xl:gap-6">
-          {menuData.map(
-            (item: { id: string; name: string; slug: string }) => (
-              <li key={item?.id + item?.name}>
-                <Link
-                  className="text-nowrap relative text-selected-black before:absolute before:bottom-0 before:left-0 before:h-px before:w-0 before:bg-current before:transition-all before:duration-300 before:content-[''] hover:text-black hover:before:w-full dark:text-selected-white dark:hover:text-neutral-300"
-                  href={item.slug ? `/search/${item.slug}` : "/search"}
-                  prefetch={true}
-                  aria-label={`Browse ${item.name} products`}
-                >
-                  {item.name}
-                </Link>
-              </li>
-            )
-          )}
+          {menuData.map((item) => (
+            <li key={item.id + item.name}>
+              <Link
+                className="text-nowrap relative text-selected-black before:absolute before:bottom-0 before:left-0 before:h-px before:w-0 before:bg-current before:transition-all before:duration-300 before:content-[''] hover:text-black hover:before:w-full dark:text-selected-white dark:hover:text-neutral-300"
+                href={item.slug ? `/productos${item.slug}` : "/productos"}
+                prefetch={true}
+                aria-label={`Ver ${item.name}`}
+              >
+                {item.name}
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </>

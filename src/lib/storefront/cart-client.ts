@@ -53,20 +53,35 @@ export type CartData = {
   itemCount: number;
 };
 
+export function notifyCartUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("puestito:cart-updated"));
+  }
+}
+
 export const cartApi = {
   get: () => storeFetch("/cart") as Promise<{ cart: CartData }>,
-  addItem: (productId: string, variantId?: string | null, quantity = 1) =>
-    storeFetch("/cart/items", {
+  addItem: async (productId: string, variantId?: string | null, quantity = 1) => {
+    const res = (await storeFetch("/cart/items", {
       method: "POST",
       body: JSON.stringify({ productId, variantId, quantity }),
-    }) as Promise<{ item: { id: string }; cart: CartData }>,
-  updateItem: (id: string, quantity: number) =>
-    storeFetch(`/cart/items/${id}`, {
+    })) as { item: { id: string }; cart: CartData };
+    notifyCartUpdated();
+    return res;
+  },
+  updateItem: async (id: string, quantity: number) => {
+    const res = (await storeFetch(`/cart/items/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ quantity }),
-    }) as Promise<{ cart: CartData }>,
-  removeItem: (id: string) =>
-    storeFetch(`/cart/items/${id}`, { method: "DELETE" }) as Promise<{ cart: CartData }>,
+    })) as { cart: CartData };
+    notifyCartUpdated();
+    return res;
+  },
+  removeItem: async (id: string) => {
+    const res = (await storeFetch(`/cart/items/${id}`, { method: "DELETE" })) as { cart: CartData };
+    notifyCartUpdated();
+    return res;
+  },
   applyCoupon: (code: string) =>
     storeFetch("/cart/coupon", { method: "POST", body: JSON.stringify({ code }) }) as Promise<unknown>,
   removeCoupon: () =>
