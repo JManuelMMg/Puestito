@@ -99,24 +99,24 @@ export default function AccountClient() {
     }
   }
 
-  if (loading) return <div className="max-w-3xl mx-auto px-4 py-16 text-center text-gray-400">Cargando…</div>;
+  if (loading) return <div className="max-w-3xl mx-auto px-4 py-16 text-center text-[#A79B85]">Cargando…</div>;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Mi cuenta</h1>
-          <p className="text-sm text-gray-500">{profile?.email}</p>
+          <h1 className="text-2xl font-bold text-[#302D24]">Mi cuenta</h1>
+          <p className="text-sm text-[#6E675A]">{profile?.email}</p>
         </div>
         <button
           onClick={() => signOut({ callbackUrl: "/" })}
-          className="text-sm text-gray-500 hover:text-red-600"
+          className="text-sm text-[#6E675A] hover:text-[#96281B]"
         >
           Cerrar sesión
         </button>
       </div>
 
-      <div className="flex gap-2 mb-6 border-b border-gray-200">
+      <div className="flex gap-2 mb-6 border-b border-[#E4D8C3]">
         {(
           [
             ["profile", "Perfil"],
@@ -128,7 +128,7 @@ export default function AccountClient() {
             key={key}
             onClick={() => setTab(key)}
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
-              tab === key ? "border-[#9A4A20] text-[#9A4A20]" : "border-transparent text-gray-500 hover:text-gray-800"
+              tab === key ? "border-[#9A4A20] text-[#9A4A20]" : "border-transparent text-[#6E675A] hover:text-[#3E3A30]"
             }`}
           >
             {label}
@@ -137,18 +137,18 @@ export default function AccountClient() {
       </div>
 
       {tab === "profile" && (
-        <form onSubmit={saveProfile} className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4 max-w-md">
+        <form onSubmit={saveProfile} className="bg-white rounded-2xl border border-[#E4D8C3] p-6 space-y-4 max-w-md">
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Nombre</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+            <label className="block text-xs font-medium text-[#6E675A] mb-1">Nombre</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-[#D8CBB2] px-3 py-2 text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Teléfono</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+            <label className="block text-xs font-medium text-[#6E675A] mb-1">Teléfono</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-[#D8CBB2] px-3 py-2 text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">Correo</label>
-            <input value={profile?.email ?? ""} disabled className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500" />
+            <label className="block text-xs font-medium text-[#6E675A] mb-1">Correo</label>
+            <input value={profile?.email ?? ""} disabled className="w-full rounded-xl border border-[#E4D8C3] bg-[#F7F0E4] px-3 py-2 text-sm text-[#6E675A]" />
           </div>
           {msg && <p className="text-sm text-[#9A4A20]">{msg}</p>}
           <button className="rounded-xl bg-[#9A4A20] text-white px-5 py-2.5 text-sm font-semibold hover:bg-[#7A3A18]">
@@ -160,22 +160,22 @@ export default function AccountClient() {
       {tab === "orders" && (
         <div className="space-y-3">
           {orders.length === 0 && (
-            <p className="text-gray-500 text-sm">Aún no tienes pedidos. <Link href="/productos" className="text-[#9A4A20] font-semibold">Explorar catálogo</Link></p>
+            <p className="text-[#6E675A] text-sm">Aún no tienes pedidos. <Link href="/productos" className="text-[#9A4A20] font-semibold">Explorar catálogo</Link></p>
           )}
           {orders.map((o) => {
             const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
             return (
-              <div key={o.id} className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center justify-between gap-4">
+              <div key={o.id} className="bg-white rounded-2xl border border-[#E4D8C3] p-4 flex items-center justify-between gap-4">
                 <div>
-                  <p className="font-semibold text-gray-900">{o.number}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="font-semibold text-[#302D24]">{o.number}</p>
+                  <p className="text-xs text-[#6E675A]">
                     {new Date(o.createdAt).toLocaleDateString("es-MX")} · {o.itemCount} producto(s)
                     {o.stall ? ` · Puesto ${o.stall.number}` : ""}
                   </p>
                 </div>
                 <div className="text-right">
                   <Badge tone={st.tone}>{st.label}</Badge>
-                  <p className="font-bold text-gray-900 mt-1">{fmtMXN(o.total)}</p>
+                  <p className="font-bold text-[#302D24] mt-1">{fmtMXN(o.total)}</p>
                 </div>
               </div>
             );
@@ -185,21 +185,21 @@ export default function AccountClient() {
 
       {tab === "addresses" && (
         <div className="space-y-3">
-          {addresses.length === 0 && <p className="text-gray-500 text-sm">No tienes direcciones guardadas.</p>}
+          {addresses.length === 0 && <p className="text-[#6E675A] text-sm">No tienes direcciones guardadas.</p>}
           {addresses.map((a) => (
-            <div key={a.id} className="bg-white rounded-2xl border border-gray-200 p-4">
+            <div key={a.id} className="bg-white rounded-2xl border border-[#E4D8C3] p-4">
               <div className="flex items-center gap-2">
-                <p className="font-semibold text-gray-900">{a.label ?? a.recipientName}</p>
+                <p className="font-semibold text-[#302D24]">{a.label ?? a.recipientName}</p>
                 {a.isDefault && <Badge tone="green">Predeterminada</Badge>}
               </div>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="text-sm text-[#5C564A] mt-1">
                 {a.line1}{a.line2 ? `, ${a.line2}` : ""}, {a.city}
                 {a.state ? `, ${a.state}` : ""} {a.postalCode ?? ""}
               </p>
-              {a.phone && <p className="text-xs text-gray-400 mt-1">{a.phone}</p>}
+              {a.phone && <p className="text-xs text-[#A79B85] mt-1">{a.phone}</p>}
             </div>
           ))}
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-[#A79B85]">
             Las direcciones se administran desde la app o el checkout.
           </p>
         </div>

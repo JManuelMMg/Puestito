@@ -37,21 +37,21 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <Link href="/productos" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#9A4A20] mb-6">
+      <Link href="/productos" className="inline-flex items-center gap-1 text-sm text-[#6E675A] hover:text-[#9A4A20] mb-6">
         <ArrowLeft size={16} /> Productos
       </Link>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Imagen */}
-        <div className="relative aspect-square bg-gray-50 rounded-3xl overflow-hidden flex items-center justify-center">
+        <div className="relative aspect-square bg-[#F7F0E4] rounded-3xl overflow-hidden flex items-center justify-center">
           {sp.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={sp.imageUrl} alt={sp.name} className="h-full w-full object-cover" />
           ) : (
-            <span className="text-8xl text-gray-200">🛒</span>
+            <span className="text-8xl text-[#E4D8C3]">🛒</span>
           )}
           {discountPct > 0 && (
-            <span className="absolute top-4 left-4 bg-red-500 text-white text-sm font-bold px-3 py-1 rounded-full">
+            <span className="absolute top-4 left-4 bg-[#C0392B] text-white text-sm font-bold px-3 py-1 rounded-full">
               -{discountPct}%
             </span>
           )}
@@ -67,32 +67,32 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
               {sp.category.name}
             </Link>
           )}
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mt-1">{sp.name}</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-[#302D24] mt-1">{sp.name}</h1>
 
           {sp.ratingAvg != null && (
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-600">
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-[#5C564A]">
               <Star size={16} className="fill-yellow-400 text-yellow-400" />
               <span className="font-semibold">{sp.ratingAvg.toFixed(1)}</span>
-              <span className="text-gray-400">({sp.reviewCount} reseñas)</span>
+              <span className="text-[#A79B85]">({sp.reviewCount} reseñas)</span>
             </p>
           )}
 
           <div className="mt-4 flex items-baseline gap-3">
-            <span className="text-3xl font-bold text-gray-900">{fmtMXN(sp.unitPrice)}</span>
+            <span className="text-3xl font-bold text-[#302D24]">{fmtMXN(sp.unitPrice)}</span>
             {sp.promoPrice != null && (
-              <span className="text-lg text-gray-400 line-through">{fmtMXN(sp.price)}</span>
+              <span className="text-lg text-[#A79B85] line-through">{fmtMXN(sp.price)}</span>
             )}
-            <span className="text-sm text-gray-400">por {sp.unit.toLowerCase()}</span>
+            <span className="text-sm text-[#A79B85]">por {sp.unit.toLowerCase()}</span>
           </div>
 
           {sp.stall && (
-            <div className="mt-4 rounded-2xl border border-gray-200 p-4">
-              <p className="text-xs uppercase tracking-wide text-gray-400">Vendido por</p>
-              <p className="font-semibold text-gray-900 mt-0.5">
+            <div className="mt-4 rounded-2xl border border-[#E4D8C3] p-4">
+              <p className="text-xs uppercase tracking-wide text-[#A79B85]">Vendido por</p>
+              <p className="font-semibold text-[#302D24] mt-0.5">
                 Puesto {sp.stall.number} — {sp.stall.name}
               </p>
               {sp.stall.market && (
-                <p className="flex items-center gap-1 text-sm text-gray-500 mt-1">
+                <p className="flex items-center gap-1 text-sm text-[#6E675A] mt-1">
                   <MapPin size={14} /> {sp.stall.market.name}
                 </p>
               )}
@@ -100,7 +100,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
           )}
 
           {sp.description && (
-            <p className="mt-4 text-gray-600 text-sm leading-relaxed whitespace-pre-line">
+            <p className="mt-4 text-[#5C564A] text-sm leading-relaxed whitespace-pre-line">
               {sp.description}
             </p>
           )}
@@ -112,7 +112,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
               variants={sp.variants}
             />
             {!sp.inStock && (
-              <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <p className="mt-2 text-sm text-[#96281B] flex items-center gap-1">
                 <Minus size={14} /> Agotado por ahora
               </p>
             )}
@@ -123,7 +123,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
       {/* Relacionados */}
       {relatedProducts.length > 0 && (
         <section className="mt-14">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">También te puede interesar</h2>
+          <h2 className="text-lg font-bold text-[#302D24] mb-4">También te puede interesar</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />

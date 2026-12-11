@@ -43,24 +43,24 @@ export default function RegisterPage() {
   }
 
   const field =
-    "w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#9A4A20] focus:border-transparent";
+    "w-full rounded-xl border border-[#D8CBB2] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#9A4A20] focus:border-transparent";
 
   return (
     <div className="max-w-md mx-auto px-4 py-16">
-      <div className="bg-white rounded-3xl border border-gray-200 p-8">
-        <h1 className="text-2xl font-bold text-gray-900">Crear cuenta</h1>
-        <p className="text-sm text-gray-500 mt-1">Para guardar pedidos, direcciones y favoritos.</p>
+      <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8">
+        <h1 className="text-2xl font-bold text-[#302D24]">Crear cuenta</h1>
+        <p className="text-sm text-[#6E675A] mt-1">Para guardar pedidos, direcciones y favoritos.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <input required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nombre completo" className={field} />
           <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Correo electrónico" className={field} />
           <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Teléfono (opcional)" className={field} />
           <input required type="password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Contraseña (mín. 8 caracteres)" className={field} />
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-[#96281B]">{error}</p>}
           <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#9A4A20] text-white py-3 text-sm font-semibold hover:bg-[#7A3A18] disabled:opacity-50">
             {loading ? "Creando…" : "Crear cuenta"}
           </button>
         </form>
-        <p className="mt-4 text-center text-sm text-gray-500">
+        <p className="mt-4 text-center text-sm text-[#6E675A]">
           ¿Ya tienes cuenta?{" "}
           <Link href="/ingresar" className="text-[#9A4A20] font-semibold hover:underline">
             Inicia sesión

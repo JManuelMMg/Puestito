@@ -106,16 +106,16 @@ export default function StoreCheckout() {
   }
 
   if (loading) {
-    return <div className="py-20 text-center text-gray-400">Cargando tu pedido…</div>;
+    return <div className="py-20 text-center text-[#A79B85]">Cargando tu pedido…</div>;
   }
 
   if (result) {
     return (
       <div className="max-w-2xl mx-auto py-10">
-        <div className="bg-white rounded-3xl border border-gray-200 p-8 text-center">
+        <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8 text-center">
           <p className="text-5xl mb-3">✅</p>
-          <h1 className="text-2xl font-bold text-gray-900">¡Pedido confirmado!</h1>
-          <p className="text-gray-500 mt-2">
+          <h1 className="text-2xl font-bold text-[#302D24]">¡Pedido confirmado!</h1>
+          <p className="text-[#6E675A] mt-2">
             {paymentMethod === "CODI"
               ? "Escanea el QR para pagar con CoDi. El pedido se confirma cuando el pago se acredita."
               : "Paga en el puesto al recoger tu pedido."}
@@ -126,14 +126,14 @@ export default function StoreCheckout() {
           {result.orders.map((o, idx) => {
             const pay = result.payments.find((p) => p.orderId === o.id);
             return (
-              <div key={o.id} className="bg-white rounded-2xl border border-gray-200 p-5">
+              <div key={o.id} className="bg-white rounded-2xl border border-[#E4D8C3] p-5">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-gray-900">Pedido {o.number}</p>
-                  <span className="text-sm text-gray-500">
+                  <p className="font-bold text-[#302D24]">Pedido {o.number}</p>
+                  <span className="text-sm text-[#6E675A]">
                     {o.paymentStatus === "PAID" ? "Pagado" : o.paymentMethod === "CODI" ? "Pago pendiente" : "Pago en puesto"}
                   </span>
                 </div>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-[#6E675A] mt-1">
                   {o.items.length} producto(s) · {fmtMXN(o.total)}
                 </p>
                 {pay?.qr?.qrString && (
@@ -141,7 +141,7 @@ export default function StoreCheckout() {
                     {/* QR renderizado como imagen vía API pública de qrserver no es deseable;
                         mostramos el payload para escaneo manual o imagen si hay URL. */}
                     <QrImage qrString={pay.qr.qrString} />
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-[#A79B85] mt-2">
                       Monto: {fmtMXN(pay.qr.amount)} · expira en {Math.round(pay.qr.expiresIn / 60)} min
                     </p>
                   </div>
@@ -162,7 +162,7 @@ export default function StoreCheckout() {
 
         <Link
           href="/productos"
-          className="mt-8 block text-center text-sm text-gray-500 hover:text-[#9A4A20]"
+          className="mt-8 block text-center text-sm text-[#6E675A] hover:text-[#9A4A20]"
         >
           Seguir comprando
         </Link>
@@ -173,7 +173,7 @@ export default function StoreCheckout() {
   if (!preview || preview.itemCount === 0) {
     return (
       <div className="max-w-2xl mx-auto py-16 text-center">
-        <p className="text-gray-500">Tu pedido está vacío.</p>
+        <p className="text-[#6E675A]">Tu pedido está vacío.</p>
         <Link href="/productos" className="mt-4 inline-block text-[#9A4A20] font-semibold">
           Ver productos
         </Link>
@@ -183,20 +183,20 @@ export default function StoreCheckout() {
 
   return (
     <div className="max-w-3xl mx-auto py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Confirmar pedido</h1>
-      {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+      <h1 className="text-2xl font-bold text-[#302D24] mb-6">Confirmar pedido</h1>
+      {error && <p className="mb-4 text-sm text-[#96281B]">{error}</p>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Resumen por puesto */}
         <div className="space-y-4">
           {preview.orders.map((o) => (
-            <div key={o.stallId} className="bg-white rounded-2xl border border-gray-200 p-4">
-              <p className="text-sm font-semibold text-gray-900">
+            <div key={o.stallId} className="bg-white rounded-2xl border border-[#E4D8C3] p-4">
+              <p className="text-sm font-semibold text-[#302D24]">
                 Puesto {o.stall.number} — {o.stall.name}
               </p>
               <ul className="mt-2 space-y-1">
                 {o.items.map((i, idx) => (
-                  <li key={idx} className="flex justify-between text-sm text-gray-600">
+                  <li key={idx} className="flex justify-between text-sm text-[#5C564A]">
                     <span className="truncate">
                       {i.quantity} × {i.name}
                     </span>
@@ -204,14 +204,14 @@ export default function StoreCheckout() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 pt-2 border-t border-gray-100 flex justify-between text-sm">
-                <span className="text-gray-500">Subtotal</span>
+              <div className="mt-2 pt-2 border-t border-[#EFE3C9] flex justify-between text-sm">
+                <span className="text-[#6E675A]">Subtotal</span>
                 <span className="font-semibold">{fmtMXN(o.total)}</span>
               </div>
             </div>
           ))}
-          <div className="bg-white rounded-2xl border border-gray-200 p-4">
-            <div className="flex justify-between text-sm text-gray-600">
+          <div className="bg-white rounded-2xl border border-[#E4D8C3] p-4">
+            <div className="flex justify-between text-sm text-[#5C564A]">
               <span>Subtotal</span><span>{fmtMXN(preview.subtotal)}</span>
             </div>
             {preview.discount > 0 && (
@@ -219,10 +219,10 @@ export default function StoreCheckout() {
                 <span>Descuento ({preview.couponCode})</span><span>-{fmtMXN(preview.discount)}</span>
               </div>
             )}
-            <div className="flex justify-between font-bold text-gray-900 mt-2 pt-2 border-t border-gray-100">
+            <div className="flex justify-between font-bold text-[#302D24] mt-2 pt-2 border-t border-[#EFE3C9]">
               <span>Total</span><span>{fmtMXN(preview.total)}</span>
             </div>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-[#A79B85] mt-1">
               Se generará un pedido por puesto ({preview.orders.length}).
             </p>
           </div>
@@ -230,32 +230,32 @@ export default function StoreCheckout() {
 
         {/* Datos y pago */}
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-            <h2 className="font-bold text-gray-900">Tus datos</h2>
+          <div className="bg-white rounded-2xl border border-[#E4D8C3] p-5 space-y-3">
+            <h2 className="font-bold text-[#302D24]">Tus datos</h2>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nombre (opcional si tienes sesión)"
-              className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#D8CBB2] px-3 py-2 text-sm"
             />
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Teléfono (opcional)"
-              className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#D8CBB2] px-3 py-2 text-sm"
             />
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Notas para el puesto (opcional)"
               rows={2}
-              className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#D8CBB2] px-3 py-2 text-sm"
             />
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-            <h2 className="font-bold text-gray-900">Pago</h2>
-            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
+          <div className="bg-white rounded-2xl border border-[#E4D8C3] p-5 space-y-3">
+            <h2 className="font-bold text-[#302D24]">Pago</h2>
+            <label className="flex items-start gap-3 rounded-xl border border-[#E4D8C3] p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
               <input
                 type="radio"
                 name="pm"
@@ -264,11 +264,11 @@ export default function StoreCheckout() {
                 className="mt-1"
               />
               <span>
-                <span className="block text-sm font-semibold text-gray-900">Pagar en el puesto</span>
-                <span className="block text-xs text-gray-500">Pagas en efectivo o CoDi al recoger.</span>
+                <span className="block text-sm font-semibold text-[#302D24]">Pagar en el puesto</span>
+                <span className="block text-xs text-[#6E675A]">Pagas en efectivo o CoDi al recoger.</span>
               </span>
             </label>
-            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
+            <label className="flex items-start gap-3 rounded-xl border border-[#E4D8C3] p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
               <input
                 type="radio"
                 name="pm"
@@ -277,8 +277,8 @@ export default function StoreCheckout() {
                 className="mt-1"
               />
               <span>
-                <span className="block text-sm font-semibold text-gray-900">Pagar ahora con CoDi</span>
-                <span className="block text-xs text-gray-500">Generamos un QR por cada pedido.</span>
+                <span className="block text-sm font-semibold text-[#302D24]">Pagar ahora con CoDi</span>
+                <span className="block text-xs text-[#6E675A]">Generamos un QR por cada pedido.</span>
               </span>
             </label>
 
@@ -302,9 +302,9 @@ function QrImage({ qrString }: { qrString: string }) {
   // generada por el navegador con una librería ligera si existe, o texto.
   // Por ahora renderizamos un bloque con el payload para escaneo manual.
   return (
-    <div className="rounded-xl border border-dashed border-gray-300 p-4 max-w-xs text-center">
-      <p className="text-xs text-gray-500 break-all font-mono">{qrString.slice(0, 80)}…</p>
-      <p className="text-xs text-gray-400 mt-2">Escanea con tu app CoDi desde el detalle del pedido.</p>
+    <div className="rounded-xl border border-dashed border-[#D8CBB2] p-4 max-w-xs text-center">
+      <p className="text-xs text-[#6E675A] break-all font-mono">{qrString.slice(0, 80)}…</p>
+      <p className="text-xs text-[#A79B85] mt-2">Escanea con tu app CoDi desde el detalle del pedido.</p>
     </div>
   );
 }

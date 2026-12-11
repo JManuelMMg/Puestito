@@ -21,7 +21,7 @@ export default function StoreShell({ children }: { children: React.ReactNode }) 
 
       <header className="bg-white/95 backdrop-blur-md border-b border-[#E4D8C3] sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
-          <Link href="/mercados" className="flex items-center gap-2 shrink-0">
+          <Link href="/" className="flex items-center gap-2 shrink-0">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#B75D29] text-white font-extrabold text-sm">
               P
             </span>
@@ -82,7 +82,7 @@ export default function StoreShell({ children }: { children: React.ReactNode }) 
       {/* Bottom nav móvil estilo app de compras */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#E4D8C3]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="grid grid-cols-4 h-16">
-          <Link href="/mercados" className="flex flex-col items-center justify-center gap-0.5 text-[#B75D29]">
+          <Link href="/" className="flex flex-col items-center justify-center gap-0.5 text-[#B75D29]">
             <Home size={21} />
             <span className="text-[10px] font-semibold">Inicio</span>
           </Link>

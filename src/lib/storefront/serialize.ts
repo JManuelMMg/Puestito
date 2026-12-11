@@ -1,4 +1,5 @@
 import { Decimal } from "@prisma/client/runtime/library";
+import { productImageFallback } from "@/lib/store/shared";
 import type { StoreProduct } from "./queries";
 
 export type StorefrontProduct = {
@@ -33,7 +34,7 @@ export function toStorefrontProduct(p: StoreProduct & { ratingAvg?: number | nul
     id: p.id,
     name: p.name,
     description: p.description,
-    imageUrl: p.imageUrl,
+    imageUrl: p.imageUrl ?? productImageFallback(p.id),
     price: num(p.price),
     promoPrice: promo,
     unitPrice: promo ?? num(p.price),

@@ -30,15 +30,15 @@ export default async function ProductosPage({
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#9A4A20] mb-4">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-[#6E675A] hover:text-[#9A4A20] mb-4">
         <ArrowLeft size={16} /> Inicio
       </Link>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-[#302D24]">
             {sp.q ? `Resultados para “${sp.q}”` : "Productos"}
           </h1>
-          <p className="text-sm text-gray-500">{total} productos</p>
+          <p className="text-sm text-[#6E675A]">{total} productos</p>
         </div>
         <form className="flex gap-2" action="/productos" method="get">
           {sp.categoria && <input type="hidden" name="categoria" value={sp.categoria} />}
@@ -46,7 +46,7 @@ export default async function ProductosPage({
           <select
             name="orden"
             defaultValue={sort}
-            className="rounded-xl border border-gray-300 px-3 py-2 text-sm"
+            className="rounded-xl border border-[#D8CBB2] px-3 py-2 text-sm"
           >
             <option value="newest">Más recientes</option>
             <option value="price_asc">Precio: menor a mayor</option>
@@ -60,7 +60,7 @@ export default async function ProductosPage({
       </div>
 
       {products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center text-gray-500">
+        <div className="rounded-2xl border border-dashed border-[#D8CBB2] p-12 text-center text-[#6E675A]">
           No se encontraron productos.
         </div>
       ) : (
@@ -77,7 +77,7 @@ export default async function ProductosPage({
                   key={n}
                   href={`/productos?page=${n}${sp.categoria ? `&categoria=${sp.categoria}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${sp.orden ? `&orden=${sp.orden}` : ""}`}
                   className={`w-9 h-9 rounded-lg text-sm font-medium flex items-center justify-center ${
-                    n === page ? "bg-[#9A4A20] text-white" : "bg-white border border-gray-200 text-gray-600 hover:border-[#F3E9D7]0"
+                    n === page ? "bg-[#9A4A20] text-white" : "bg-white border border-[#E4D8C3] text-[#5C564A] hover:border-[#F3E9D7]0"
                   }`}
                 >
                   {n}
