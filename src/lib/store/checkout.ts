@@ -93,7 +93,7 @@ export async function computeCheckout(cartId: string): Promise<
       name: item.variant ? `${p.name} — ${item.variant.name}` : p.name,
       quantity: item.quantity,
       unitPrice: unit,
-      total: unit.times(item.quantity),
+      total: unit.times(item.quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
       stallId: p.stallId,
       marketId: p.stall.marketId,
     });

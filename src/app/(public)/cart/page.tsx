@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { cartApi, type CartData } from "@/lib/storefront/cart-client";
 import { fmtMXN } from "@/lib/format";
+import { formatQty, isWeighed, qtyStep, roundQty, unitShort } from "@/lib/units";
 import { Trash2, Minus, Plus, Ticket, ArrowRight } from "lucide-react";
 
 export default function CartPage() {
@@ -30,6 +31,7 @@ export default function CartPage() {
   }, [load]);
 
   async function changeQty(id: string, qty: number) {
+    if (qty <= 0) return remove(id);
     try {
       const { cart: c } = await cartApi.updateItem(id, qty);
       setCart(c);
@@ -113,14 +115,18 @@ export default function CartPage() {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-[#302D24] truncate">{i.name}</p>
                       {i.variantName && <p className="text-xs text-[#6E675A]">{i.variantName}</p>}
-                      <p className="text-sm text-[#6E675A]">{fmtMXN(i.unitPrice)} c/u</p>
+                      <p className="text-sm text-[#6E675A]">
+                        {fmtMXN(i.unitPrice)} {isWeighed(i.saleUnit) ? `/${unitShort(i.saleUnit)}` : "c/u"}
+                      </p>
                     </div>
                     <div className="flex items-center rounded-lg border border-[#E4D8C3]">
-                      <button onClick={() => changeQty(i.id, i.quantity - 1)} className="p-2 text-[#6E675A] hover:text-[#3E3A30]" aria-label="Menos">
+                      <button onClick={() => changeQty(i.id, roundQty(i.quantity - qtyStep(i.saleUnit)))} className="p-2 text-[#6E675A] hover:text-[#3E3A30]" aria-label="Menos">
                         <Minus size={14} />
                       </button>
-                      <span className="w-8 text-center text-sm font-semibold">{i.quantity}</span>
-                      <button onClick={() => changeQty(i.id, i.quantity + 1)} className="p-2 text-[#6E675A] hover:text-[#3E3A30]" aria-label="Más">
+                      <span className={`${isWeighed(i.saleUnit) ? "w-20" : "w-8"} text-center text-sm font-semibold tabular-nums`}>
+                        {isWeighed(i.saleUnit) ? formatQty(i.quantity, i.saleUnit) : i.quantity}
+                      </span>
+                      <button onClick={() => changeQty(i.id, roundQty(i.quantity + qtyStep(i.saleUnit)))} className="p-2 text-[#6E675A] hover:text-[#3E3A30]" aria-label="Más">
                         <Plus size={14} />
                       </button>
                     </div>

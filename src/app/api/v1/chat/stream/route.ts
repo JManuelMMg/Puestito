@@ -4,6 +4,7 @@ import { fail, parseBody } from "@/lib/api";
 import { requireSameOrigin } from "@/lib/security";
 import { groundedContext, handleChatRules, normalize } from "@/modules/chat/intents";
 import { extractActionTags, navigationIntent, sanitizeReply } from "@/modules/chat/app-scope";
+import { detectAction } from "@/modules/chat/actions";
 import { askLlmStream, llmConfigured } from "@/modules/chat/llm";
 import { resolveChatSession } from "@/modules/chat/context";
 import {
@@ -110,6 +111,11 @@ export async function POST(req: NextRequest) {
         // 1) Reglas con datos reales → respuesta completa en un solo token
         const ruleReply =
           nav ??
+          // Acciones confirmables ("agrega 1 kg de jitomate al carrito")
+          (await detectAction(message, context, { marketId: data.marketId, stallIds: session.stallIds }).catch((e) => {
+            console.error("[chat] detección de acción falló:", e);
+            return null;
+          })) ??
           (await handleChatRules(message, context, data.marketId, session.stallIds).catch((e) => {
             console.error("[chat] reglas fallaron, se usa el LLM:", e);
             return null;
@@ -167,6 +173,7 @@ export async function POST(req: NextRequest) {
           suggestions: reply.suggestions,
           actions: reply.actions,
           navigate: reply.navigate,
+          proposal: reply.proposal,
           conversationId,
         });
       } catch (e) {

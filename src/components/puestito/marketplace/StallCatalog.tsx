@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, ShoppingBag, Plus, X, Package, Store } from "lucide-react";
 import { fmtMXN } from "@/components/puestito/ui";
 import { cartApi } from "@/lib/storefront/cart-client";
+import { isWeighed, unitLabel, unitShort } from "@/lib/units";
 
 export interface CatalogProduct {
   id: string;
@@ -29,15 +30,6 @@ interface Props {
   products: CatalogProduct[];
 }
 
-const UNIT_LABEL: Record<string, string> = {
-  PIECE: "Pieza",
-  KILOGRAM: "Kilogramo",
-  GRAM: "Gramo",
-  LITER: "Litro",
-  PACKAGE: "Paquete",
-  BOX: "Caja",
-  DOZEN: "Docena",
-};
 
 /** Precio efectivo: promoción si existe y es menor al precio normal. */
 function unitPrice(p: CatalogProduct) {
@@ -188,13 +180,18 @@ export default function StallCatalog({
                       {p.name}
                     </p>
                   </Link>
-                  <p className="text-[11px] text-stone-400 mt-0.5">por {UNIT_LABEL[p.unit] ?? p.unit.toLowerCase()}</p>
+                  <p className="text-[11px] text-stone-400 mt-0.5">
+                    {isWeighed(p.unit) ? `Se vende por ${unitShort(p.unit)} · ajusta el peso en tu carrito` : `por ${unitLabel(p.unit)}`}
+                  </p>
                   <div className="mt-auto pt-2.5 flex items-end justify-between gap-2">
                     <div>
                       {unitPrice(p) !== p.price && (
                         <p className="text-[11px] text-stone-400 line-through">{fmtMXN(p.price)}</p>
                       )}
-                      <p className="font-extrabold text-[#302D24]">{fmtMXN(unitPrice(p))}</p>
+                      <p className="font-extrabold text-[#302D24]">
+                        {fmtMXN(unitPrice(p))}
+                        {isWeighed(p.unit) && <span className="text-xs font-semibold text-stone-400"> /{unitShort(p.unit)}</span>}
+                      </p>
                     </div>
                     <button
                       onClick={() => !out && addToCart(p)}

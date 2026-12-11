@@ -4,6 +4,7 @@ import { ok, fail, parseBody } from "@/lib/api";
 import { requireSameOrigin } from "@/lib/security";
 import { groundedContext, handleChatRules, normalize } from "@/modules/chat/intents";
 import { extractActionTags, navigationIntent, sanitizeReply } from "@/modules/chat/app-scope";
+import { detectAction } from "@/modules/chat/actions";
 import { askLlm, llmConfigured } from "@/modules/chat/llm";
 import { resolveChatSession } from "@/modules/chat/context";
 import {
@@ -101,8 +102,15 @@ export async function POST(req: NextRequest) {
 
   // 0) Navegación libre dentro de la app: "llévame a caja", "abre inventario"
   const nav = navigationIntent(normalize(message), context);
+  // 0.5) Acciones confirmables: "agrega 1 kg de jitomate al carrito", "súmale 10 kg de aguacate"
+  const actionReply = nav
+    ? null
+    : await detectAction(message, context, { marketId: data.marketId, stallIds: session.stallIds }).catch((e) => {
+        console.error("[chat] detección de acción falló:", e);
+        return null;
+      });
   // 1) Reglas con datos reales
-  const ruleReply = nav
+  const ruleReply = nav || actionReply
     ? null
     : await handleChatRules(message, context, data.marketId, session.stallIds).catch((e) => {
         console.error("[chat] reglas fallaron, se usa el LLM:", e);
@@ -111,6 +119,8 @@ export async function POST(req: NextRequest) {
 
   if (nav) {
     reply = nav;
+  } else if (actionReply) {
+    reply = actionReply;
   } else if (ruleReply) {
     reply = ruleReply;
   } else if (llmConfigured()) {

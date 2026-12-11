@@ -69,9 +69,14 @@ export async function createSale(input: CreateSaleInput, actorId?: string) {
         : catalog.price
       : null;
     const unitPrice = catalogPrice != null ? Number(catalogPrice) : item.unitPrice;
-    const qty = new Prisma.Decimal(item.quantity);
+    // Venta por peso: cantidad a 3 decimales e importe redondeado a centavos.
+    const qty = new Prisma.Decimal(item.quantity).toDecimalPlaces(3, Prisma.Decimal.ROUND_HALF_UP);
+    if (qty.lessThanOrEqualTo(0)) throw new Error("Cantidad inválida");
     const discount = new Prisma.Decimal(item.discount ?? 0);
-    const total = qty.times(unitPrice).minus(discount);
+    const total = qty
+      .times(unitPrice)
+      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+      .minus(discount);
     if (total.lessThan(0)) throw new Error("Descuento mayor al importe del producto");
     return {
       productId: item.productId ?? null,

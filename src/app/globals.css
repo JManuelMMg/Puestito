@@ -452,3 +452,93 @@ body {
   from { transform: scale(0.96) translateY(8px); opacity: 0; }
   to { transform: scale(1) translateY(0); opacity: 1; }
 }
+
+/* ─── Portada y login: mercado vivo ─────────────────────────────── */
+::selection {
+  background: #b75d29;
+  color: #fff;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-outfit), system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+
+/* Toldo a rayas con orilla ondulada */
+.toldo {
+  background: repeating-linear-gradient(90deg, #b75d29 0 44px, #f7f0e4 44px 88px);
+}
+.toldo-orilla {
+  height: 22px;
+  background: repeating-linear-gradient(90deg, #b75d29 0 44px, #f7f0e4 44px 88px);
+  -webkit-mask: radial-gradient(circle at 50% 0, #000 21px, transparent 22px) 0 0 / 44px 22px repeat-x;
+  mask: radial-gradient(circle at 50% 0, #000 21px, transparent 22px) 0 0 / 44px 22px repeat-x;
+  transform-origin: top;
+  animation: toldo-respira 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 6px 6px rgb(48 45 36 / 0.18));
+}
+@keyframes toldo-respira {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.18); }
+}
+
+/* Sombra rayada del toldo que se mueve sobre el piso */
+.toldo-sombra {
+  background: repeating-linear-gradient(100deg, rgb(48 45 36 / 0.035) 0 44px, transparent 44px 88px);
+  background-size: 176px 100%;
+  animation: sombra-deriva 18s linear infinite;
+}
+@keyframes sombra-deriva {
+  from { background-position: 0 0; }
+  to { background-position: 176px 0; }
+}
+
+/* Etiquetas de precio colgando */
+.etiqueta {
+  transform-origin: 50% -64px;
+  animation: etiqueta-mece var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+.etiqueta:hover {
+  animation-duration: 0.9s;
+}
+@keyframes etiqueta-mece {
+  from { transform: rotate(var(--r0, -4deg)); }
+  to { transform: rotate(var(--r1, 4deg)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toldo-orilla,
+  .toldo-sombra,
+  .etiqueta {
+    animation: none;
+  }
+}
+
+/* Entradas en CSS: corren desde el primer pintado, sin esperar a JavaScript */
+.entra {
+  animation: entra 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both;
+}
+@keyframes entra {
+  from { opacity: 0; transform: translateY(16px); filter: blur(4px); }
+}
+.asoma {
+  animation: asoma 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.1s) both;
+}
+@keyframes asoma {
+  from { transform: translateY(42%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entra, .asoma { animation: none; }
+}
+
+/* Error de acceso: el formulario "niega con la cabeza" */
+.sacude {
+  animation: sacude 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes sacude {
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sacude { animation: none; }
+}

@@ -48,7 +48,7 @@ export async function POST(req: Request) {
 
   for (const item of data.items) {
     const product = byId.get(item.productId)!;
-    const qty = new Prisma.Decimal(item.quantity);
+    const qty = new Prisma.Decimal(item.quantity).toDecimalPlaces(3, Prisma.Decimal.ROUND_HALF_UP);
 
     if (product.trackStock && product.inventory) {
       const available = product.inventory.quantity.minus(product.inventory.reserved);
@@ -62,7 +62,8 @@ export async function POST(req: Request) {
       product.promoPrice != null && product.promoPrice.lessThan(product.price)
         ? product.promoPrice
         : product.price;
-    const total = unitPrice.times(qty);
+    // Por peso: importe redondeado a centavos (0.750 kg × $37.33 = $28.00).
+    const total = unitPrice.times(qty).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
     subtotal = subtotal.plus(total);
     items.push({
       productId: product.id,

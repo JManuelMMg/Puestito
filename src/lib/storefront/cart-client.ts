@@ -38,6 +38,8 @@ export type CartItem = {
   imageUrl: string | null;
   variantName: string | null;
   unitPrice: number;
+  /** Unidad de venta: PIECE, KILOGRAM, GRAM, LITER… */
+  saleUnit: string;
   quantity: number;
   total: number;
   inStock: boolean;

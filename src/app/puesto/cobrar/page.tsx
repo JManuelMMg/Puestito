@@ -6,6 +6,9 @@ import { Card, Btn, PageHeader, fmtMXN, inputCls, EmptyState } from "@/component
 import { speak, phrases } from "@/modules/voice/client";
 import { Zap, Share2, Copy, Printer, CheckCircle2, Banknote, QrCode, Layers, Clock3, CreditCard } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
+import { formatQty, isWeighed, lineTotal, unitShort } from "@/lib/units";
+import WeightDialog from "@/components/puestito/pos/WeightDialog";
+import { POS_PREFILL_KEY, takePosPrefill } from "@/lib/chat-actions-client";
 
 interface Product {
   id: string; name: string; price: string; unit: string;
@@ -19,7 +22,7 @@ interface SaleResult { saleId: string; number: string; status: string; total: st
 interface QrInfo { id: string; qrString: string | null; amount: string | null; status: string }
 interface Receipt {
   number: string; total: string; method: string;
-  items: { name: string; qty: number; price: number }[];
+  items: { name: string; qty: number; price: number; unit?: string }[];
   stallLabel: string;
 }
 interface StripeSaleStatus {
@@ -59,6 +62,8 @@ export default function CobrarPage() {
   const [stripePaymentStatus, setStripePaymentStatus] = useState("");
   const [stripePending, setStripePending] = useState(false);
   const [stripeCancelNotice, setStripeCancelNotice] = useState(false);
+  // Producto por peso que se está capturando en la báscula.
+  const [weighing, setWeighing] = useState<Product | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -81,6 +86,30 @@ export default function CobrarPage() {
       .then((r) => r.json())
       .then((j) => j.ok && setCustomers(j.data.customers));
   }, [stallId]);
+
+  // Ticket armado por Canelito ("cóbrame 2 kg de jitomate…"): se carga al
+  // llegar los productos del puesto. El cobro lo sigue haciendo el vendedor.
+  useEffect(() => {
+    if (!products.length) return;
+    const apply = () => {
+      const items = takePosPrefill();
+      if (!items.length) return;
+      const lines = items
+        .map((i) => ({ product: products.find((p) => p.id === i.productId), qty: Number(i.quantity) }))
+        .filter((l): l is CartItem => !!l.product && l.qty > 0);
+      if (!lines.length) {
+        // Productos de otro puesto: se deja para cuando se elija ese puesto.
+        sessionStorage.setItem(POS_PREFILL_KEY, JSON.stringify(items));
+        return;
+      }
+      setCart(lines);
+      setResult(null);
+      setQr(null);
+    };
+    apply();
+    window.addEventListener("puestito:pos-prefill", apply);
+    return () => window.removeEventListener("puestito:pos-prefill", apply);
+  }, [products]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -165,7 +194,7 @@ export default function CobrarPage() {
     return [...list].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite));
   }, [products, search]);
 
-  const total = cart.reduce((acc, i) => acc + Number(i.product.price) * i.qty, 0);
+  const total = Math.round(cart.reduce((acc, i) => acc + lineTotal(Number(i.product.price), i.qty), 0) * 100) / 100;
   const effectiveTotal = quickAmount ?? total;
   const stallLabel = stalls.find((s) => s.id === stallId)
     ? `Puesto ${stalls.find((s) => s.id === stallId)!.number}`
@@ -173,11 +202,19 @@ export default function CobrarPage() {
 
   function addToCart(p: Product) {
     setQuickAmount(null); setCustomAmount("");
+    // Por kilo / litro: se captura el peso antes de agregarlo.
+    if (isWeighed(p.unit)) { setWeighing(p); return; }
     setCart((c) => {
       const found = c.find((i) => i.product.id === p.id);
       if (found) return c.map((i) => i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i);
       return [...c, { product: p, qty: 1 }];
     });
+  }
+  function setWeight(p: Product, qty: number) {
+    setCart((c) => c.some((i) => i.product.id === p.id)
+      ? c.map((i) => i.product.id === p.id ? { ...i, qty } : i)
+      : [...c, { product: p, qty }]);
+    setWeighing(null);
   }
   function setQty(productId: string, qty: number) {
     setCart((c) => qty <= 0 ? c.filter((i) => i.product.id !== productId) : c.map((i) => i.product.id === productId ? { ...i, qty } : i));
@@ -218,7 +255,7 @@ export default function CobrarPage() {
       `${r.stallLabel} · ${new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}`,
       `Folio: ${r.number}`,
       "",
-      ...r.items.map((i) => `• ${i.qty} × ${i.name} — ${fmtMXN(i.qty * i.price)}`),
+      ...r.items.map((i) => `• ${formatQty(i.qty, i.unit)} × ${i.name} — ${fmtMXN(lineTotal(i.price, i.qty))}`),
       "",
       `*TOTAL: ${fmtMXN(r.total)}*`,
       `Pago: ${r.method === "CASH" ? "Efectivo" : r.method === "CODI" ? "CoDi" : r.method === "CARD" ? "Tarjeta (Stripe)" : "Mixto"}`,
@@ -235,7 +272,7 @@ export default function CobrarPage() {
       stallLabel,
       items: quickAmount != null
         ? [{ name: "Venta rápida", qty: 1, price: quickAmount }]
-        : cart.map((i) => ({ name: i.product.name, qty: i.qty, price: Number(i.product.price) })),
+        : cart.map((i) => ({ name: i.product.name, qty: i.qty, price: Number(i.product.price), unit: i.product.unit })),
     };
   }
 
@@ -386,8 +423,8 @@ export default function CobrarPage() {
               <ul className="text-sm space-y-1">
                 {receipt.items.map((i, idx) => (
                   <li key={idx} className="flex justify-between text-stone-600">
-                    <span>{i.qty} × {i.name}</span>
-                    <span>{fmtMXN(i.qty * i.price)}</span>
+                    <span>{formatQty(i.qty, i.unit)} × {i.name}</span>
+                    <span>{fmtMXN(lineTotal(i.price, i.qty))}</span>
                   </li>
                 ))}
               </ul>
@@ -479,7 +516,10 @@ export default function CobrarPage() {
                     className="puestito-touch rounded-xl border border-[#E4D8C3] bg-white p-3 text-left hover:border-[#B75D29] hover:shadow-sm transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:hover:border-[#E4D8C3] disabled:active:scale-100"
                   >
                     <p className="text-sm font-semibold leading-tight line-clamp-2">{p.name}</p>
-                    <p className="text-[#B75D29] font-bold mt-1">{fmtMXN(p.price)}</p>
+                    <p className="text-[#B75D29] font-bold mt-1">
+                      {fmtMXN(p.price)}
+                      {isWeighed(p.unit) && <span className="text-xs font-semibold text-[#6E675A]"> /{unitShort(p.unit)}</span>}
+                    </p>
                     {p.inventory && Number(p.inventory.quantity) <= 5 && (
                       <p className="text-[10px] text-amber-600">Stock: {p.inventory.quantity}</p>
                     )}
@@ -491,7 +531,7 @@ export default function CobrarPage() {
 
           {/* Carrito */}
           <Card className="md:col-span-2 p-4 h-fit">
-            <h2 className="font-bold mb-3">Ticket ({quickAmount != null ? 1 : cart.reduce((a, i) => a + i.qty, 0)})</h2>
+            <h2 className="font-bold mb-3">Ticket ({quickAmount != null ? 1 : cart.reduce((a, i) => a + (isWeighed(i.product.unit) ? 1 : i.qty), 0)})</h2>
             {quickAmount == null && (
             <ul className="space-y-2 max-h-64 overflow-auto">
               {cart.length === 0 && <li className="text-sm text-stone-400 py-4 text-center">Toca un producto para agregarlo</li>}
@@ -499,14 +539,27 @@ export default function CobrarPage() {
                 <li key={i.product.id} className="flex items-center gap-2 text-sm">
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-medium">{i.product.name}</p>
-                    <p className="text-xs text-stone-400">{fmtMXN(i.product.price)} c/u</p>
+                    <p className="text-xs text-stone-400">
+                      {fmtMXN(i.product.price)} {isWeighed(i.product.unit) ? `/${unitShort(i.product.unit)}` : "c/u"}
+                    </p>
                   </div>
+                  {isWeighed(i.product.unit) ? (
+                    <button
+                      type="button"
+                      onClick={() => setWeighing(i.product)}
+                      aria-label={`Cambiar el peso de ${i.product.name}`}
+                      className="puestito-touch rounded-lg border border-[#E4D8C3] px-2.5 py-1.5 text-xs font-semibold tnum text-[#302D24] hover:border-[#B75D29]/50"
+                    >
+                      {formatQty(i.qty, i.product.unit)}
+                    </button>
+                  ) : (
                   <div className="flex items-center gap-1">
                     <button aria-label={`Quitar uno de ${i.product.name}`} className="puestito-touch h-8 w-8 rounded-lg border border-[#E4D8C3] grid place-items-center text-[#6E675A] hover:border-[#B75D29]/50 active:scale-90 transition-transform" onClick={() => setQty(i.product.id, i.qty - 1)}>−</button>
                     <span className="w-6 text-center text-sm font-semibold tnum">{i.qty}</span>
                     <button aria-label={`Agregar uno de ${i.product.name}`} className="puestito-touch h-8 w-8 rounded-lg border border-[#E4D8C3] grid place-items-center text-[#6E675A] hover:border-[#B75D29]/50 active:scale-90 transition-transform" onClick={() => setQty(i.product.id, i.qty + 1)}>+</button>
                   </div>
-                  <span className="w-16 text-right font-semibold">{fmtMXN(Number(i.product.price) * i.qty)}</span>
+                  )}
+                  <span className="w-16 text-right font-semibold">{fmtMXN(lineTotal(Number(i.product.price), i.qty))}</span>
                 </li>
               ))}
             </ul>
@@ -572,6 +625,20 @@ export default function CobrarPage() {
             </div>
           </Card>
         </div>
+      )}
+
+      {weighing && (
+        <WeightDialog
+          product={{ name: weighing.name, price: Number(weighing.price), unit: weighing.unit }}
+          initialQty={cart.find((i) => i.product.id === weighing.id)?.qty}
+          onConfirm={(qty) => setWeight(weighing, qty)}
+          onRemove={
+            cart.some((i) => i.product.id === weighing.id)
+              ? () => { setQty(weighing.id, 0); setWeighing(null); }
+              : undefined
+          }
+          onClose={() => setWeighing(null)}
+        />
       )}
     </div>
   );

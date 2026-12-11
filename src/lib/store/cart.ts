@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { effectivePrice, availableStock, productImageFallback } from "@/lib/store/shared";
+import { isWeighed } from "@/lib/units";
 
 const CART_INCLUDE = {
   items: {
@@ -51,9 +52,11 @@ export function serializeCart(cart: CartWithItems | null) {
         imageUrl: i.product.imageUrl ?? productImageFallback(i.productId),
         variantName: i.variant?.name ?? null,
         unit,
+        /** Unidad de venta (PIECE, KILOGRAM…): por kilo se pide en fracciones. */
+        saleUnit: i.product.unit,
         unitPrice: Number(unit),
         quantity: Number(qty),
-        total: Number(unit.times(qty)),
+        total: Number(unit.times(qty).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)),
         inStock: stock == null ? true : stock.greaterThanOrEqualTo(qty),
         stock: stock != null ? Number(stock) : null,
         stall: i.product.stall,
@@ -70,6 +73,7 @@ export function serializeCart(cart: CartWithItems | null) {
     couponCode: cart.couponCode,
     items,
     subtotal: Number(subtotal),
-    itemCount: items.reduce((n, i) => n + i.quantity, 0),
+    // Un producto por kilo cuenta como una partida, no como "1.5 productos".
+    itemCount: items.reduce((n, i) => n + (isWeighed(i.saleUnit) ? 1 : i.quantity), 0),
   };
 }

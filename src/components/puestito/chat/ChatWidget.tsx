@@ -40,7 +40,8 @@ import {
   type ConversationSummary,
 } from "@/lib/chat-client";
 import LivePanel from "@/components/puestito/chat/LivePanel";
-import type { ChatContext } from "@/modules/chat/types";
+import type { ChatContext, ChatProposalWithSummary } from "@/modules/chat/types";
+import { runProposal } from "@/lib/chat-actions-client";
 
 const RATES: { value: number; label: string }[] = [
   { value: 0.85, label: "Lenta" },
@@ -65,6 +66,10 @@ interface ChatMessage {
   actions?: ChatAction[];
   streaming?: boolean;
   error?: boolean;
+  /** Acción propuesta por Canelito, pendiente de confirmar. */
+  proposal?: ChatProposalWithSummary;
+  proposalState?: "pending" | "running" | "done" | "failed" | "dismissed";
+  proposalResult?: { message: string; next?: { label: string; href: string } };
 }
 
 const WELCOME: Record<ChatContext, { text: string; suggestions: string[] }> = {
@@ -403,6 +408,8 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
                 suggestions: data.suggestions,
                 actions,
                 streaming: false,
+                proposal: data.proposal,
+                proposalState: data.proposal ? "pending" : undefined,
               };
               return copy;
             });
@@ -463,6 +470,50 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
   useEffect(() => {
     startListeningRef.current = startListening;
   });
+
+  /** Ejecuta (o descarta) la acción propuesta en el mensaje idx. */
+  const resolveProposal = useCallback(
+    async (idx: number, accept: boolean) => {
+      const target = messages[idx];
+      if (!target?.proposal || target.proposalState !== "pending") return;
+      if (!accept) {
+        setMessages((m) => m.map((x, i) => (i === idx ? { ...x, proposalState: "dismissed" } : x)));
+        return;
+      }
+      setMessages((m) => m.map((x, i) => (i === idx ? { ...x, proposalState: "running" } : x)));
+      const result = await runProposal(target.proposal);
+      setMessages((m) =>
+        m.map((x, i) =>
+          i === idx
+            ? { ...x, proposalState: result.ok ? "done" : "failed", proposalResult: { message: result.message, next: result.next } }
+            : x,
+        ),
+      );
+      if (result.ok) router.refresh();
+    },
+    [messages, router],
+  );
+
+  // Otras pantallas pueden abrir a Canelito con una frase lista:
+  // window.dispatchEvent(new CustomEvent("puestito:ask-canelito", { detail: { message } }))
+  const askRef = useRef<(message?: string) => void>(() => {});
+  useEffect(() => {
+    askRef.current = (message?: string) => {
+      setOpen(true);
+      if (message) void send(message);
+      else if (messages.length === 0) {
+        setMessages([{ role: "assistant", content: welcome.text, suggestions: welcome.suggestions }]);
+      }
+    };
+  });
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const msg = (e as CustomEvent<{ message?: string }>).detail?.message;
+      askRef.current(typeof msg === "string" ? msg.slice(0, 300) : undefined);
+    };
+    window.addEventListener("puestito:ask-canelito", onAsk);
+    return () => window.removeEventListener("puestito:ask-canelito", onAsk);
+  }, []);
 
   // Limpiar al cerrar
   useEffect(() => {
@@ -714,6 +765,16 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
                     </div>
                   ) : null}
 
+                  {m.role === "assistant" && m.proposal && !m.streaming && (
+                    <ProposalCard
+                      proposal={m.proposal}
+                      state={m.proposalState ?? "pending"}
+                      result={m.proposalResult}
+                      onAccept={() => void resolveProposal(i, true)}
+                      onDismiss={() => void resolveProposal(i, false)}
+                    />
+                  )}
+
                   {m.role === "assistant" && m.error && (
                     <button
                       type="button"
@@ -871,5 +932,63 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
         />
       )}
     </>
+  );
+}
+
+/** Tarjeta de confirmación: Canelito nunca ejecuta nada sin este "sí". */
+function ProposalCard({
+  proposal,
+  state,
+  result,
+  onAccept,
+  onDismiss,
+}: {
+  proposal: ChatProposalWithSummary;
+  state: "pending" | "running" | "done" | "failed" | "dismissed";
+  result?: { message: string; next?: { label: string; href: string } };
+  onAccept: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      className="mt-2.5 rounded-xl border border-[#B75D29]/25 bg-[#FBF6EC] p-2.5 text-[12px] text-[#302D24] dark:border-[#B75D29]/40 dark:bg-[#2A2620] dark:text-[#EFE3C9]"
+      aria-live="polite"
+    >
+      <p className="font-semibold leading-snug">{proposal.summary}</p>
+      {state === "pending" || state === "running" ? (
+        <div className="mt-2 flex gap-1.5">
+          <button
+            type="button"
+            onClick={onAccept}
+            disabled={state === "running"}
+            className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#B75D29] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#9A4A20] disabled:opacity-60"
+          >
+            {state === "running" ? "Haciendo…" : <><Check size={13} /> {proposal.confirmLabel}</>}
+          </button>
+          <button
+            type="button"
+            onClick={onDismiss}
+            disabled={state === "running"}
+            className="rounded-lg border border-[#302D24]/15 px-3 py-1.5 text-[12px] font-semibold text-[#6E675A] transition hover:bg-[#302D24]/5 disabled:opacity-60 dark:border-[#EFE3C9]/20 dark:text-[#EFE3C9]/80"
+          >
+            No
+          </button>
+        </div>
+      ) : state === "dismissed" ? (
+        <p className="mt-1 text-[#6E675A] dark:text-[#EFE3C9]/70">Cancelado, no hice nada.</p>
+      ) : (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <p className={state === "done" ? "text-[#2F7D4F]" : "text-[#C0392B]"}>{result?.message}</p>
+          {state === "done" && result?.next && isInternal(result.next.href) && (
+            <Link
+              href={result.next.href}
+              className="rounded-full bg-[#302D24] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B75D29]"
+            >
+              {result.next.label}
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
