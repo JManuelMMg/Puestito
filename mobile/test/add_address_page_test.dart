@@ -1,12 +1,11 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/address_book_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/add_address_page.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/address_book_bloc.dart';
+import 'package:puestito/features/account/presentation/pages/add_address_page.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   testWidgets('account add address form shows only one Set as Default toggle', (
@@ -71,10 +70,7 @@ Widget _buildTestApp({CustomerAddress? editingAddress}) {
 class _FakeAccountRepository extends AccountRepository {
   _FakeAccountRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   @override

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'core/locale/locale_resolution.dart';
 import 'core/channel/channel_bootstrap_service.dart';
-import 'core/graphql/graphql_client.dart';
 import 'core/currency/currency_cubit.dart';
 import 'core/currency/currency_formatter.dart';
 import 'core/locale/locale_cubit.dart';
@@ -37,22 +35,15 @@ void main() async {
   // talks to the network or to a native SDK is bounded, because a stall
   // before runApp leaves the app on the splash screen with no way out.
 
-  try {
-    await initHiveForFlutter();
-  } catch (e) {
-    debugPrint('Hive init failed (using in-memory cache): $e');
-  }
-
   final prefs = await SharedPreferences.getInstance();
   CurrencyFormatter.initialize(prefs);
 
   // The channel supplies the default locale and currency, so the first frame
   // is better with it -- but not at the cost of never arriving.
   try {
-    await ChannelBootstrapService(
-      client: GraphQLClientProvider.buildClient(),
-      prefs: prefs,
-    ).bootstrap().timeout(const Duration(seconds: 8));
+    await ChannelBootstrapService(prefs: prefs)
+        .bootstrap()
+        .timeout(const Duration(seconds: 8));
   } catch (e) {
     debugPrint('Channel bootstrap error: $e');
   }
@@ -67,23 +58,19 @@ class BagistoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final clientNotifier = GraphQLClientProvider.client;
-
-    return GraphQLProvider(
-      client: clientNotifier,
-      child: MultiRepositoryProvider(
+    return MultiRepositoryProvider(
         providers: [
           RepositoryProvider<CategoryRepository>(
-            create: (_) => CategoryRepository(client: clientNotifier.value),
+            create: (_) => CategoryRepository(),
           ),
           RepositoryProvider<CartRepository>(
-            create: (_) => CartRepository(client: clientNotifier.value),
+            create: (_) => CartRepository(),
           ),
           RepositoryProvider<AuthRepository>(
             create: (_) => AuthRepository(),
           ),
           RepositoryProvider<HomeRepository>(
-            create: (_) => HomeRepository(client: clientNotifier.value),
+            create: (_) => HomeRepository(),
           ),
         ],
         child: MultiBlocProvider(
@@ -115,13 +102,12 @@ class BagistoApp extends StatelessWidget {
             BlocProvider(create: (_) => WishlistCubit()..loadWishlist()),
             BlocProvider(
               create: (_) => StoreConfigCubit(
-                repository: StoreConfigRepository(client: clientNotifier.value),
+                repository: StoreConfigRepository(),
               )..load(),
             ),
           ],
           child: const _AppWithAuthCartSync(),
         ),
-      ),
     );
   }
 }
@@ -218,7 +204,6 @@ class _AppWithAuthCartSyncState extends State<_AppWithAuthCartSync> {
               final categoryBloc = context.read<CategoryBloc>();
               final cartBloc = context.read<CartBloc>();
               final storeConfigCubit = context.read<StoreConfigCubit>();
-              await GraphQLClientProvider.clearCache();
               homeBloc.add(const RefreshHome());
               categoryBloc.add(LoadCategories());
               cartBloc.add(LoadCart());
@@ -233,7 +218,6 @@ class _AppWithAuthCartSyncState extends State<_AppWithAuthCartSync> {
               final categoryBloc = context.read<CategoryBloc>();
               final cartBloc = context.read<CartBloc>();
               final storeConfigCubit = context.read<StoreConfigCubit>();
-              await GraphQLClientProvider.clearCache();
               homeBloc.add(const RefreshHome());
               categoryBloc.add(LoadCategories());
               cartBloc.add(LoadCart());

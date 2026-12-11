@@ -1,9 +1,8 @@
-import 'package:bagisto_flutter/features/category/data/models/category_model.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
-import 'package:bagisto_flutter/features/category/presentation/bloc/category_bloc.dart';
+import 'package:puestito/features/category/data/models/category_model.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/category/data/repository/category_repository.dart';
+import 'package:puestito/features/category/presentation/bloc/category_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 CategoryModel _category(int id, String name) => CategoryModel(
   id: '/api/shop/categories/$id',
@@ -16,17 +15,14 @@ CategoryModel _category(int id, String name) => CategoryModel(
 class _FakeCategoryRepository extends CategoryRepository {
   _FakeCategoryRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(),
-        ),
+        
       );
 
   int loadCalls = 0;
   final filters = <String>[];
 
   @override
-  Future<List<CategoryModel>> getCategoryTabCategories({FetchPolicy? fetchPolicy}) async {
+  Future<List<CategoryModel>> getCategoryTabCategories() async {
     loadCalls++;
     return [_category(8, 'Electronics'), _category(23, 'Furniture')];
   }

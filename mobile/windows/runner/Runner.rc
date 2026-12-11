@@ -89,7 +89,7 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.bagisto" "\0"
+            VALUE "CompanyName", "com.puestito" "\0"
             VALUE "FileDescription", "Puestito" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "Puestito" "\0"

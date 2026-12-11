@@ -11,7 +11,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/wishlist/wishlist_cubit.dart';
 import '../../../../core/store_config/store_config.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -626,10 +625,7 @@ class ProductAttributesSection extends StatelessWidget {
         return;
       }
 
-      final client = GraphQLClientProvider.authenticatedClient(
-        accessToken,
-      ).value;
-      final accountRepo = AccountRepository(client: client);
+      final accountRepo = AccountRepository();
       await accountRepo.addToCompare(productId: productId);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -663,7 +659,7 @@ class ProductAttributesSection extends StatelessWidget {
     final config = StoreConfig.of(context, listen: false);
     final productName = shareProduct.name?.trim() ?? '';
     final shareUrl =
-        '${Uri.parse(bagistoEndpoint).origin}/${shareProduct.urlKey ?? ''}';
+        '${ApiEnv.webBase}/producto/${shareProduct.id}';
     final message = config.socialShareMessage?.trim() ?? '';
     final shareText = [
       message,
@@ -1015,7 +1011,6 @@ class ProductAttributesSection extends StatelessWidget {
       final savePath = '${dir.path}/$sanitizedName';
       final requestHeaders = <String, String>{
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-        'X-STOREFRONT-KEY': storefrontKey,
       };
 
       _logSampleDownload('═══════════════════════════════════════════');
@@ -1108,7 +1103,7 @@ class ProductAttributesSection extends StatelessWidget {
       return downloadUrl;
     }
 
-    final baseUri = Uri.parse(bagistoEndpoint);
+    final baseUri = Uri.parse(ApiEnv.apiBase);
     return baseUri.resolveUri(uri).toString();
   }
 

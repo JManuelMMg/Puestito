@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import '../../../checkout/data/models/checkout_model.dart';
 import '../../../category/data/models/product_model.dart';
@@ -19,9 +18,8 @@ class CartRepository {
   /// Compat: el cliente GraphQL ya no se usa para el carrito, pero se
   /// conserva la referencia porque otras pantallas (checkout legado)
   /// todavía la leen.
-  final GraphQLClient? client;
 
-  CartRepository({this.client, String? initialToken});
+  CartRepository({String? initialToken});
 
   // ── Token management (legacy, no-op funcional) ───────────────────
 
@@ -211,14 +209,14 @@ class CartRepository {
   }
 
   /// México es el único país operativo del marketplace.
-  Future<List<BagistoCountry>> getCountries() async {
+  Future<List<Country>> getCountries() async {
     return const [
-      BagistoCountry(id: 'mx', numericId: 1, code: 'MX', name: 'Mexico'),
+      Country(id: 'mx', numericId: 1, code: 'MX', name: 'Mexico'),
     ];
   }
 
   /// Sin envíos calculados no se necesitan estados.
-  Future<List<BagistoCountryState>> getCountryStates(int countryId) async {
+  Future<List<CountryState>> getCountryStates(int countryId) async {
     return const [];
   }
 

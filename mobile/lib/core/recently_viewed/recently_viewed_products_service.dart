@@ -1,12 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/category/data/models/product_model.dart';
 import '../../features/home/data/models/home_models.dart';
-import '../graphql/queries.dart';
+import '../../features/store/data/store_repository.dart';
 
 class RecentlyViewedProductsService {
   RecentlyViewedProductsService._();
@@ -106,44 +105,21 @@ class RecentlyViewedProductsService {
     changes.value++;
   }
 
-  /// Drops any cached entry the server no longer considers active or that no
-  /// longer exists. A network failure on a given item keeps it as-is --
-  /// connectivity hiccups should never silently wipe someone's history.
-  static Future<List<HomeProduct>> pruneInactive(GraphQLClient client) async {
+  /// Elimina del historial los productos que la API REST ya no devuelve
+  /// (borrados). Un fallo de red conserva la entrada.
+  static Future<List<HomeProduct>> pruneInactive() async {
     final current = await getRecentProducts();
     if (current.isEmpty) return current;
 
-    // Indexed rather than appended-on-completion, so the newest-first order
-    // survives concurrent requests finishing in an arbitrary sequence.
+    final store = StoreRepository();
     final keep = List<bool>.filled(current.length, true);
     await Future.wait(
       current.asMap().entries.map((entry) async {
         final index = entry.key;
         final product = entry.value;
         try {
-          final result = await client.query(
-            QueryOptions(
-              document: gql(ProductQueries.getProductStatusByUrlKey),
-              variables: {'urlKey': product.urlKey},
-              fetchPolicy: FetchPolicy.networkOnly,
-            ),
-          );
-
-          if (result.hasException) return; // couldn't confirm -- keep it
-
-          final data = result.data?['product'] as Map<String, dynamic>?;
-          if (data == null) {
-            keep[index] = false; // deleted -- drop it
-            return;
-          }
-
-          final status = data['status'];
-          final active =
-              status == true ||
-              status == 'true' ||
-              status == 1 ||
-              status == '1';
-          keep[index] = active;
+          final found = await store.product(product.id);
+          keep[index] = found != null;
         } catch (_) {
           // couldn't confirm -- keep it
         }

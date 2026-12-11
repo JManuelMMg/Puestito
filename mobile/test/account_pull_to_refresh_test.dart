@@ -1,20 +1,19 @@
 import 'dart:async';
 
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/downloadable_products_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/orders_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/review_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/wishlist_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/downloadable_products_page.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/orders_page.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/reviews_page.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/wishlist_page.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/downloadable_products_bloc.dart';
+import 'package:puestito/features/account/presentation/bloc/orders_bloc.dart';
+import 'package:puestito/features/account/presentation/bloc/review_bloc.dart';
+import 'package:puestito/features/account/presentation/bloc/wishlist_bloc.dart';
+import 'package:puestito/features/account/presentation/pages/downloadable_products_page.dart';
+import 'package:puestito/features/account/presentation/pages/orders_page.dart';
+import 'package:puestito/features/account/presentation/pages/reviews_page.dart';
+import 'package:puestito/features/account/presentation/pages/wishlist_page.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   const order = CustomerOrder(
@@ -253,10 +252,7 @@ class _SeededDownloadableProductsBloc extends DownloadableProductsBloc {
 class _FakeAccountRepository extends AccountRepository {
   _FakeAccountRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   final List<String?> orderStatusCalls = [];

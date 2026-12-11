@@ -1,12 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
-import '../../../../core/error/error_mapper.dart';
-import '../../../../core/graphql/queries.dart';
+import '../../../../core/api/store_api.dart';
 
-/// Thrown when `createNewsletter` returns a GraphQL error (missing/malformed
-/// address) -- not thrown for "already subscribed", which the mutation
-/// answers with `success: false` rather than an error.
+/// Thrown when `POST /api/v1/store/newsletter` falla (email inválido,
+/// error de red, etc.). "Ya suscrito" también responde éxito.
 class NewsletterSubscribeException implements Exception {
   final String message;
   const NewsletterSubscribeException(this.message);
@@ -15,48 +12,29 @@ class NewsletterSubscribeException implements Exception {
   String toString() => 'NewsletterSubscribeException: $message';
 }
 
-/// The storefront footer's newsletter subscribe box -- open to signed-out
-/// shoppers, and also usable signed in (pass a token-bearing [client] to
-/// link the subscription to the account).
+/// Caja de suscripción del footer — abierta a compradores sin sesión.
 class NewsletterRepository {
-  final GraphQLClient client;
+  const NewsletterRepository();
 
-  const NewsletterRepository({required this.client});
-
-  /// Subscribes [email]. Returns true when newly subscribed, false when
-  /// the address was already on the list -- both are normal outcomes.
-  /// Throws [NewsletterSubscribeException] only for an actual GraphQL
-  /// error (missing/malformed address, network failure, etc.).
+  /// Suscribe [email]. Devuelve true cuando quedó registrado.
+  /// Lanza [NewsletterSubscribeException] ante un error real.
   Future<bool> subscribe(String email) async {
     debugPrint('📰 NewsletterRepo.subscribe');
-
-    final result = await client.mutate(
-      MutationOptions(
-        document: gql(NewsletterQueries.subscribe),
-        variables: {
-          'input': {'customerEmail': email},
-        },
-      ),
-    );
-
-    if (result.hasException) {
-      final message = ErrorMapper.getUserMessage(result.exception!);
-      debugPrint('📰 NewsletterRepo.subscribe — error: $message');
-      throw NewsletterSubscribeException(message);
-    }
-
-    final newsletter =
-        result.data?['createNewsletter']?['newsletter']
-            as Map<String, dynamic>?;
-    if (newsletter == null) {
+    try {
+      final data = await StoreApi.post<Map<String, dynamic>>(
+        '/api/v1/store/newsletter',
+        data: {'email': email},
+      );
+      debugPrint('📰 NewsletterRepo.subscribe — ok');
+      return data['subscribed'] == true;
+    } on StoreApiException catch (e) {
+      debugPrint('📰 NewsletterRepo.subscribe — error: ${e.message}');
+      throw NewsletterSubscribeException(e.message);
+    } catch (e) {
+      debugPrint('📰 NewsletterRepo.subscribe — error: $e');
       throw const NewsletterSubscribeException(
         'Something went wrong. Please try again.',
       );
     }
-
-    debugPrint(
-      '📰 NewsletterRepo.subscribe — success=${newsletter['success']}',
-    );
-    return newsletter['success'] == true;
   }
 }

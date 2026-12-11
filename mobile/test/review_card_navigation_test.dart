@@ -1,6 +1,6 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/presentation/widgets/product_reviews_section.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/presentation/widgets/product_reviews_section.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

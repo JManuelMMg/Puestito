@@ -1,21 +1,17 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/edit_account_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/edit_account_page.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/edit_account_bloc.dart';
+import 'package:puestito/features/account/presentation/pages/edit_account_page.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 class _RecordingBloc extends EditAccountBloc {
   _RecordingBloc()
     : super(
         repository: AccountRepository(
-          client: GraphQLClient(
-            link: HttpLink('https://example.com/graphql'),
-            cache: GraphQLCache(store: InMemoryStore()),
-          ),
+          
         ),
       );
 

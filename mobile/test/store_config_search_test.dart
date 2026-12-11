@@ -1,11 +1,10 @@
-import 'package:bagisto_flutter/core/wishlist/wishlist_cubit.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
-import 'package:bagisto_flutter/features/search/presentation/pages/search_page.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/core/wishlist/wishlist_cubit.dart';
+import 'package:puestito/features/category/data/repository/category_repository.dart';
+import 'package:puestito/features/search/presentation/pages/search_page.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'store_config_fakes.dart';

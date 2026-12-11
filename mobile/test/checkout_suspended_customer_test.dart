@@ -1,17 +1,13 @@
-import 'package:bagisto_flutter/features/cart/data/models/cart_model.dart';
-import 'package:bagisto_flutter/features/checkout/data/models/checkout_model.dart';
-import 'package:bagisto_flutter/features/checkout/data/repository/checkout_repository.dart';
-import 'package:bagisto_flutter/features/checkout/presentation/bloc/checkout_bloc.dart';
+import 'package:puestito/features/cart/data/models/cart_model.dart';
+import 'package:puestito/features/checkout/data/models/checkout_model.dart';
+import 'package:puestito/features/checkout/data/repository/checkout_repository.dart';
+import 'package:puestito/features/checkout/presentation/bloc/checkout_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 class _FakeCheckoutRepository extends CheckoutRepository {
   _FakeCheckoutRepository({required this.suspended})
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   final bool suspended;
@@ -30,7 +26,7 @@ class _FakeCheckoutRepository extends CheckoutRepository {
   Future<List<CheckoutAddress>> getCustomerAddresses() async => const [];
 
   @override
-  Future<List<BagistoCountry>> getCountries() async => <BagistoCountry>[];
+  Future<List<Country>> getCountries() async => <Country>[];
 }
 
 void main() {

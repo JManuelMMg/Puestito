@@ -1,4 +1,4 @@
-import 'package:bagisto_flutter/features/cart/data/repository/cart_repository.dart';
+import 'package:puestito/features/cart/data/repository/cart_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

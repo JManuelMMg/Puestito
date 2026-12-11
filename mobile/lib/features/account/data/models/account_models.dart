@@ -5,7 +5,7 @@ import 'review_attachment.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/currency/currency_formatter.dart';
 
-final String _baseUrl = Uri.parse(bagistoEndpoint).origin;
+final String _baseUrl = Uri.parse(ApiEnv.apiBase).origin;
 
 // Data models for Account Dashboard
 // Covers: Customer Profile, Addresses, Orders, Wishlist, Reviews

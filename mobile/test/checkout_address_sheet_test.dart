@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:bagisto_flutter/features/cart/data/models/cart_model.dart';
-import 'package:bagisto_flutter/features/checkout/data/models/checkout_model.dart';
-import 'package:bagisto_flutter/features/checkout/data/repository/checkout_repository.dart';
-import 'package:bagisto_flutter/features/checkout/presentation/bloc/checkout_bloc.dart';
-import 'package:bagisto_flutter/features/checkout/presentation/helpers/checkout_address_sheet_helpers.dart';
-import 'package:bagisto_flutter/features/checkout/presentation/widgets/checkout_address_selection_sheet.dart';
+import 'package:puestito/features/cart/data/models/cart_model.dart';
+import 'package:puestito/features/checkout/data/models/checkout_model.dart';
+import 'package:puestito/features/checkout/data/repository/checkout_repository.dart';
+import 'package:puestito/features/checkout/presentation/bloc/checkout_bloc.dart';
+import 'package:puestito/features/checkout/presentation/helpers/checkout_address_sheet_helpers.dart';
+import 'package:puestito/features/checkout/presentation/widgets/checkout_address_selection_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   test(
@@ -705,10 +704,7 @@ class _FakeCheckoutRepository extends CheckoutRepository {
     this.shippingRates = const [],
   }) : _initialCustomerAddresses = customerAddresses,
        super(
-         client: GraphQLClient(
-           link: HttpLink('https://example.com/graphql'),
-           cache: GraphQLCache(store: InMemoryStore()),
-         ),
+         
        ) {
     _customerAddresses = List<CheckoutAddress>.from(_initialCustomerAddresses);
   }
@@ -724,7 +720,7 @@ class _FakeCheckoutRepository extends CheckoutRepository {
       customerAddresses;
 
   @override
-  Future<List<BagistoCountry>> getCountries() async => <BagistoCountry>[];
+  Future<List<Country>> getCountries() async => <Country>[];
 
   @override
   Future<CheckoutAddressResponse> saveCheckoutAddress(

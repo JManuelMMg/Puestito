@@ -1,5 +1,5 @@
-import 'package:bagisto_flutter/features/home/presentation/widgets/static_content_widget.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/home/presentation/widgets/static_content_widget.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

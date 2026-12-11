@@ -1,10 +1,9 @@
-import 'package:bagisto_flutter/core/store_config/store_config.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_repository.dart';
-import 'package:bagisto_flutter/features/category/data/models/category_model.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
+import 'package:puestito/core/store_config/store_config.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/core/store_config/store_config_repository.dart';
+import 'package:puestito/features/category/data/models/category_model.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/category/data/repository/category_repository.dart';
 
 /// A [StoreConfigCubit] that starts with [json] parsed as the store config.
 StoreConfigCubit seededStoreConfigCubit(Map<String, dynamic> json) {
@@ -15,10 +14,7 @@ class _SeededStoreConfigCubit extends StoreConfigCubit {
   _SeededStoreConfigCubit(StoreConfig config)
     : super(
         repository: StoreConfigRepository(
-          client: GraphQLClient(
-            link: HttpLink('https://example.com/graphql'),
-            cache: GraphQLCache(),
-          ),
+          
         ),
       ) {
     emit(config);
@@ -33,29 +29,19 @@ class _SeededStoreConfigCubit extends StoreConfigCubit {
 class EmptyCategoryRepository extends CategoryRepository {
   EmptyCategoryRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(),
-        ),
+        
       );
 
   @override
-  Future<List<CategoryModel>> getHomeCategories({
-    FetchPolicy? fetchPolicy,
-  }) async =>
+  Future<List<CategoryModel>> getHomeCategories() async =>
       const [];
 
   @override
-  Future<List<CategoryModel>> getCategoryTabCategories({
-    FetchPolicy? fetchPolicy,
-  }) async =>
+  Future<List<CategoryModel>> getCategoryTabCategories() async =>
       const [];
 
   @override
-  Future<List<CategoryModel>> getTreeCategories({
-    String? parentId,
-    FetchPolicy? fetchPolicy,
-  }) async =>
+  Future<List<CategoryModel>> getTreeCategories({String? parentId}) async =>
       const [];
 
   @override

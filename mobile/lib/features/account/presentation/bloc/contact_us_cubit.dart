@@ -1,9 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
+import '../../../../core/api/store_api.dart';
 import '../../../../core/error/error_mapper.dart';
-import '../../../../core/graphql/graphql_client.dart';
-import '../../../../core/graphql/account_queries.dart';
 import '../../data/models/account_models.dart';
 
 /// State for the Contact Us form.
@@ -78,55 +76,29 @@ class ContactUsCubit extends Cubit<ContactUsState> {
         message: message,
       );
 
-      final client = GraphQLClientProvider.client.value;
-
-      final result = await client.mutate(
-        MutationOptions(
-          document: gql(AccountQueries.createContactUs),
-          variables: {'input': submission.toJson()},
-          errorPolicy: ErrorPolicy.all,
-        ),
+      await StoreApi.post<Map<String, dynamic>>(
+        '/api/v1/store/contact',
+        data: submission.toJson(),
       );
-
-      if (result.hasException) {
-        final errorMessage = ErrorMapper.fromQueryResult(
-          result,
-          context: 'submitting your message',
-        );
-        emit(
-          state.copyWith(
-            isSubmitting: false,
-            isSuccess: false,
-            errorMessage: errorMessage,
-          ),
-        );
-        return;
-      }
-
-      final data = result.data?['createContactUs'] as Map<String, dynamic>?;
-      final contactUsData = data?['contactUs'] as Map<String, dynamic>?;
-
-      if (contactUsData == null) {
-        emit(
-          state.copyWith(
-            isSubmitting: false,
-            isSuccess: false,
-            errorMessage: 'Invalid response from server',
-          ),
-        );
-        return;
-      }
-
-      final response = ContactUsResponse.fromJson(contactUsData);
 
       emit(
         state.copyWith(
           isSubmitting: false,
-          isSuccess: response.success,
-          successMessage: response.success ? response.message : null,
-          errorMessage: !response.success ? response.message : null,
+          isSuccess: true,
+          successMessage: 'Message sent successfully',
+          errorMessage: null,
         ),
       );
+      return;
+    } on StoreApiException catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          isSuccess: false,
+          errorMessage: e.message,
+        ),
+      );
+      return;
     } catch (e) {
       emit(
         state.copyWith(

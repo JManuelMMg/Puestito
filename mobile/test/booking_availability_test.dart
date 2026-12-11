@@ -1,5 +1,4 @@
-import 'package:bagisto_flutter/core/graphql/queries.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 BookingProductData _booking(Map<String, dynamic> json) =>
@@ -59,7 +58,6 @@ void main() {
     expect(_booking({'allowCancellation': '0'}).allowCancellation, isFalse);
     expect(_booking({'allowCancellation': '1'}).allowCancellation, isTrue);
     expect(_booking({}).allowCancellation, isNull);
-    expect(ProductQueries.getProductById, contains('allowCancellation'));
   });
 }
 

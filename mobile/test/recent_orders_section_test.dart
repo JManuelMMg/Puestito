@@ -1,22 +1,18 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/order_detail_page.dart';
-import 'package:bagisto_flutter/features/account/presentation/widgets/recent_orders_section.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/pages/order_detail_page.dart';
+import 'package:puestito/features/account/presentation/widgets/recent_orders_section.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   testWidgets('tapping a recent order opens it by database id', (
     tester,
   ) async {
     final repository = AccountRepository(
-      client: GraphQLClient(
-        link: HttpLink('https://example.com/graphql'),
-        cache: GraphQLCache(store: InMemoryStore()),
-      ),
+      
     );
 
     await tester.pumpWidget(

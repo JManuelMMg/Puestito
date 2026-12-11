@@ -1,5 +1,4 @@
 import '../../../../core/channel/channel_bootstrap_service.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -50,7 +49,6 @@ class SettingsBottomSheet extends StatelessWidget {
           BlocProvider(
             create: (_) => PreferencesCubit(
               refreshChannel: () async => ChannelBootstrapService(
-                client: GraphQLClientProvider.buildClient(),
                 prefs: await SharedPreferences.getInstance(),
               ).bootstrap(),
             ),

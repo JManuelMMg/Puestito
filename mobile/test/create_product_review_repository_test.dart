@@ -1,4 +1,4 @@
-import 'package:bagisto_flutter/features/account/presentation/bloc/add_review_bloc.dart';
+import 'package:puestito/features/account/presentation/bloc/add_review_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

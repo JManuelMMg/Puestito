@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:equatable/equatable.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../../account/data/models/review_attachment.dart';
@@ -462,7 +461,6 @@ class ProductDetailBloc extends Bloc<ProductDetailEvent, ProductDetailState> {
         urlKey: event.urlKey,
         productId: event.productId,
         productType: event.productType,
-        fetchPolicy: FetchPolicy.networkOnly,
       );
 
       // Deactivated on the admin side since the last load -- drop out of the
@@ -945,7 +943,6 @@ class ProductDetailBloc extends Bloc<ProductDetailEvent, ProductDetailState> {
     required String urlKey,
     String? productId,
     String? productType,
-    FetchPolicy? fetchPolicy,
   }) async {
     final normalizedUrlKey = urlKey.trim();
     final normalizedProductId = productId?.trim();
@@ -955,7 +952,6 @@ class ProductDetailBloc extends Bloc<ProductDetailEvent, ProductDetailState> {
         return await repository.getProductByUrlKey(
           normalizedUrlKey,
           productType: productType,
-          fetchPolicy: fetchPolicy ?? FetchPolicy.cacheAndNetwork,
         );
       } catch (_) {
         if (normalizedProductId == null || normalizedProductId.isEmpty) {
@@ -968,7 +964,6 @@ class ProductDetailBloc extends Bloc<ProductDetailEvent, ProductDetailState> {
       return repository.getProductById(
         normalizedProductId,
         productType: productType,
-        fetchPolicy: fetchPolicy ?? FetchPolicy.cacheAndNetwork,
       );
     }
 

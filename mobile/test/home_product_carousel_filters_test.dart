@@ -1,8 +1,7 @@
-import 'package:bagisto_flutter/features/home/data/models/home_models.dart';
-import 'package:bagisto_flutter/features/home/data/repository/home_repository.dart';
-import 'package:bagisto_flutter/features/home/presentation/bloc/home_bloc.dart';
+import 'package:puestito/features/home/data/models/home_models.dart';
+import 'package:puestito/features/home/data/repository/home_repository.dart';
+import 'package:puestito/features/home/presentation/bloc/home_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 /// Section 15 on the local server: a product carousel saved with no filters,
 /// which the API returns as an empty JSON list.
@@ -21,10 +20,7 @@ final _testCarousel = ThemeCustomization.fromJson({
 class _FakeHomeRepository extends HomeRepository {
   _FakeHomeRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   final productCalls = <({int first, String? filter})>[];

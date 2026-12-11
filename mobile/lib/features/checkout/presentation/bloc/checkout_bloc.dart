@@ -233,9 +233,9 @@ class CheckoutState extends Equatable {
   final CheckoutPaymentInitiationResponse? paymentLaunch;
 
   // Countries & states from Bagisto API
-  final List<BagistoCountry> countries;
-  final List<BagistoCountryState> billingStates;
-  final List<BagistoCountryState> shippingStates;
+  final List<Country> countries;
+  final List<CountryState> billingStates;
+  final List<CountryState> shippingStates;
   final bool billingStatesLoading;
   final bool shippingStatesLoading;
 
@@ -300,9 +300,9 @@ class CheckoutState extends Equatable {
     bool? isAccountSuspended,
     CheckoutOrderResponse? orderResponse,
     CheckoutPaymentInitiationResponse? paymentLaunch,
-    List<BagistoCountry>? countries,
-    List<BagistoCountryState>? billingStates,
-    List<BagistoCountryState>? shippingStates,
+    List<Country>? countries,
+    List<CountryState>? billingStates,
+    List<CountryState>? shippingStates,
     bool? billingStatesLoading,
     bool? shippingStatesLoading,
     bool clearError = false,

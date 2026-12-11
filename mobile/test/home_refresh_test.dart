@@ -1,17 +1,13 @@
-import 'package:bagisto_flutter/core/store_config/store_config.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_repository.dart';
-import 'package:bagisto_flutter/features/home/presentation/home_refresh.dart';
+import 'package:puestito/core/store_config/store_config.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/core/store_config/store_config_repository.dart';
+import 'package:puestito/features/home/presentation/home_refresh.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 class _CountingRepository extends StoreConfigRepository {
   _CountingRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(),
-        ),
+        
       );
 
   int fetches = 0;

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bagisto_flutter/core/api/puestito_api.dart';
-import 'package:bagisto_flutter/features/merchant/data/merchant_models.dart';
-import 'package:bagisto_flutter/features/merchant/data/merchant_repository.dart';
-import 'package:bagisto_flutter/features/merchant/presentation/merchant_auth_cubit.dart';
-import 'package:bagisto_flutter/features/merchant/presentation/merchant_login_page.dart';
+import 'package:puestito/core/api/puestito_api.dart';
+import 'package:puestito/features/merchant/data/merchant_models.dart';
+import 'package:puestito/features/merchant/data/merchant_repository.dart';
+import 'package:puestito/features/merchant/presentation/merchant_auth_cubit.dart';
+import 'package:puestito/features/merchant/presentation/merchant_login_page.dart';
 
 class _FakeRepository extends MerchantRepository {
   String? errorToThrow;

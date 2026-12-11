@@ -1,38 +1,22 @@
-/// Single source of truth for backend endpoints and keys.
+/// Single source of truth for backend endpoints.
 ///
 /// Override at build time:
-///   flutter run --dart-define=API_BASE=https://example.com/public \
-///               --dart-define=STOREFRONT_KEY=pk_storefront_xxx
+///   flutter run --dart-define=PUESITO_API_BASE=https://tu-backend.vercel.app
 class ApiEnv {
   const ApiEnv._();
 
-  /// Bagisto install the app talks to.
-  static const String base = String.fromEnvironment(
-    'API_BASE',
-    defaultValue: 'https://your-bagisto-domain.com/graphql',
+  /// Backend Puestito (API REST `/api/v1/*`).
+  static const String apiBase = String.fromEnvironment(
+    'PUESITO_API_BASE',
+    defaultValue: 'http://localhost:3000',
   );
 
-  /// Customer storefront GraphQL endpoint.
-  static const String shopGraphql = '$base/api/graphql';
+  /// Origen del API (sin path), usado para resolver URLs relativas.
+  static const String base = apiBase;
 
-  /// Storefront key, required on every [shopGraphql] request.
-  static const String storefrontKey = String.fromEnvironment(
-    'STOREFRONT_KEY',
-    defaultValue: 'your_storefront_key_here',
+  /// Frontend web (storefront) para enlaces compartibles.
+  static const String webBase = String.fromEnvironment(
+    'PUESITO_WEB_BASE',
+    defaultValue: 'http://localhost:3000',
   );
 }
-
-/// Bagisto storefront GraphQL endpoint.
-const String bagistoEndpoint = ApiEnv.shopGraphql;
-
-/// Storefront key for the Bagisto storefront API.
-const String storefrontKey = ApiEnv.storefrontKey;
-
-/// Default channel code used by request headers.
-const String channelCode = 'default';
-
-/// Default Bagisto channel ID used during app bootstrap.
-const int channelId = 1;
-
-/// Company name
-const String companyName = 'Webkul Software (Registered in India)';

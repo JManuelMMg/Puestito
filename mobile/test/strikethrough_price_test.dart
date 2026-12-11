@@ -1,6 +1,5 @@
-import 'package:bagisto_flutter/core/graphql/queries.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/home/data/models/home_models.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/home/data/models/home_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Price fields exactly as the live API returns them.
@@ -70,10 +69,6 @@ void main() {
 
     expect(ProductModel.fromJson(Map.of(_noDiscount)).formattedOriginalPrice,
         isNull);
-  });
-
-  test('home product queries request the regular price', () {
-    expect(ProductQueries.getProducts, contains('formattedRegularMinimumPrice'));
   });
 
   test('regular price survives the recently viewed round trip', () {

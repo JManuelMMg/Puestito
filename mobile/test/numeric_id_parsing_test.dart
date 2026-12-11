@@ -1,7 +1,7 @@
-import 'package:bagisto_flutter/features/category/data/models/category_model.dart';
-import 'package:bagisto_flutter/features/category/data/models/filter_model.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/home/data/models/home_models.dart';
+import 'package:puestito/features/category/data/models/category_model.dart';
+import 'package:puestito/features/category/data/models/filter_model.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/home/data/models/home_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Some Bagisto API installs serialize numeric fields such as `_id` as

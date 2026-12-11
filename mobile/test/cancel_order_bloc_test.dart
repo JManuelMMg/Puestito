@@ -1,8 +1,7 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/order_detail_bloc.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/order_detail_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   euWithdrawalTests();
@@ -42,7 +41,7 @@ void main() {
 
     expect(state.successMessage, 'Order has been canceled successfully');
     expect(state.order?.status, 'canceled');
-    expect(repository.canceledOrderIds, [5]);
+    expect(repository.canceledOrderIds, ['5']);
     await bloc.close();
   });
 
@@ -80,10 +79,7 @@ class _FakeCancelRepository extends AccountRepository {
 
   _FakeCancelRepository({required this.result, required this.refreshed})
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   @override

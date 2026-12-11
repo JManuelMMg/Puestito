@@ -13,7 +13,6 @@ import '../../../../core/store_config/store_config.dart';
 import '../../../../core/store_config/store_config_cubit.dart';
 import '../../../../core/channel/channel_logo_cubit.dart';
 import '../../../../core/recently_viewed/recently_viewed_products_service.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../data/models/home_models.dart';
 import '../../../product/presentation/pages/product_detail_page.dart';
 import '../../../category/data/models/filter_model.dart';
@@ -709,11 +708,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               StaticContentWidget(
                 html: htmlRaw,
                 css: cssRaw,
-                // `Uri.parse(bagistoEndpoint).origin` drops an install's
-                // subpath (e.g. "/mp-app/public"), 404ing every relative
-                // image path on anything not served from the domain root.
-                // `ApiEnv.base` is the configured base including that
-                // subpath, matching the channel's real hostname.
+                // `ApiEnv.apiBase` is the configured API origin used to
+                // resolve relative links in static content.
                 baseUrl: ApiEnv.base,
                 onViewAllPressed: () => _openViewAll(context, tc.name),
                 onLinkTap: (link) => _openLink(context, link),
@@ -812,9 +808,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           future,
           if (storeConfig != null) storeConfig.load(),
           if (channelLogo != null) channelLogo.refresh(),
-          RecentlyViewedProductsService.pruneInactive(
-            GraphQLClientProvider.buildClient(),
-          ),
+          RecentlyViewedProductsService.pruneInactive(),
         ]);
       },
       child: ListView.separated(

@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
-import '../../../../core/currency/currency_formatter.dart';
 import '../../../store/data/store_models.dart';
 import '../../../store/data/store_repository.dart';
 import '../models/account_models.dart';
@@ -78,11 +76,10 @@ Map<String, dynamic> buildSetDefaultCustomerAddressMutationInput({
 class AccountRepository {
   /// Compat: se conserva el parámetro `client` porque las pantallas aún
   /// construyen el repositorio con el cliente GraphQL legado; ya no se usa.
-  final GraphQLClient? client;
 
   final StoreRepository _store = StoreRepository();
 
-  AccountRepository({GraphQLClient? client}) : client = client;
+  AccountRepository();
 
   // ─── Conversores REST → modelos de presentación ──────────────────
 

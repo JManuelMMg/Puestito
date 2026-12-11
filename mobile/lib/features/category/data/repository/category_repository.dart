@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import '../../../../core/currency/currency_formatter.dart';
 import '../../../account/data/models/review_attachment.dart';
@@ -20,7 +19,7 @@ import '../models/product_model.dart';
 class CategoryRepository {
   final StoreRepository _store = StoreRepository();
 
-  CategoryRepository({GraphQLClient? client});
+  CategoryRepository();
 
   // ─── Conversores REST → modelos de presentación ──────────────────
 
@@ -98,10 +97,7 @@ class CategoryRepository {
   }
 
   /// Fetch a single category by id (cuid).
-  Future<CategoryModel?> getCategory(
-    String id, {
-    FetchPolicy? fetchPolicy,
-  }) async {
+  Future<CategoryModel?> getCategory(String id) async {
     try {
       final categories = await _store.categories();
       for (final c in categories) {
@@ -116,26 +112,19 @@ class CategoryRepository {
 
   /// Categorías planas del marketplace (la API no maneja árbol padre/hijo;
   /// `parentId` se ignora y `children` queda vacío).
-  Future<List<CategoryModel>> getTreeCategories({
-    String? parentId,
-    FetchPolicy? fetchPolicy,
-  }) async {
+  Future<List<CategoryModel>> getTreeCategories({String? parentId}) async {
     final categories = await _store.categories();
     return categories.map(categoryFromStore).toList();
   }
 
   /// Categorías del tab Categorías: igual que el árbol (lista plana activa).
-  Future<List<CategoryModel>> getCategoryTabCategories({
-    FetchPolicy? fetchPolicy,
-  }) async {
+  Future<List<CategoryModel>> getCategoryTabCategories() async {
     final categories = await _store.categories();
     return categories.map(categoryFromStore).toList();
   }
 
   /// Categorías para secciones de inicio/búsqueda.
-  Future<List<CategoryModel>> getHomeCategories({
-    FetchPolicy? fetchPolicy,
-  }) async {
+  Future<List<CategoryModel>> getHomeCategories() async {
     final categories = await _store.categories();
     return categories.map(categoryFromStore).toList();
   }
@@ -277,7 +266,6 @@ class CategoryRepository {
   Future<ProductModel> getProductByUrlKey(
     String urlKey, {
     String? productType,
-    FetchPolicy fetchPolicy = FetchPolicy.cacheAndNetwork,
   }) async {
     final id = _normalizeProductId(urlKey);
     final product = await _store.product(id);
@@ -291,7 +279,6 @@ class CategoryRepository {
   Future<ProductModel> getProductById(
     String productId, {
     String? productType,
-    FetchPolicy fetchPolicy = FetchPolicy.cacheAndNetwork,
   }) async {
     final id = _normalizeProductId(productId);
     final product = await _store.product(id);

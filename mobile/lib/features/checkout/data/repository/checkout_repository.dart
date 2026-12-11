@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import '../../../../core/currency/currency_formatter.dart';
 import '../../../store/data/store_models.dart';
@@ -94,10 +93,6 @@ bool shouldLogCheckoutOperation(String operation) {
 /// puesto) y `CODI` (QR PEY/CoDi). Los métodos legacy de Bagisto
 /// (Stripe/Razorpay/PayPal) devuelven respuestas de fallo controladas.
 class CheckoutRepository {
-  /// Compat: el cliente GraphQL ya no se usa; se conserva el parámetro para
-  /// no romper el wiring existente (checkout_page, tests).
-  final GraphQLClient? client;
-
   final StoreRepository _store = StoreRepository();
 
   /// Dirección de entrega pendiente de confirmar (snapshot JSON).
@@ -111,8 +106,7 @@ class CheckoutRepository {
   late final String _idempotencyKey =
       'checkout-${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(1 << 20)}';
 
-  CheckoutRepository({GraphQLClient? client, String? initialToken})
-    : client = client;
+  CheckoutRepository({String? initialToken});
 
   // ── Token management (compat) ────────────────────────────────────────
 
@@ -225,12 +219,12 @@ class CheckoutRepository {
   // ─── Países / estados ────────────────────────────────────────────────
 
   /// Puestito opera solo en México.
-  Future<List<BagistoCountry>> getCountries() async => [
-        const BagistoCountry(id: 'mx', numericId: 1, code: 'MX', name: 'Mexico'),
+  Future<List<Country>> getCountries() async => [
+        const Country(id: 'mx', numericId: 1, code: 'MX', name: 'Mexico'),
       ];
 
   /// La API REST no expone estados; el formulario usa texto libre.
-  Future<List<BagistoCountryState>> getCountryStates(
+  Future<List<CountryState>> getCountryStates(
     int countryId, {
     String? countryCode,
   }) async =>

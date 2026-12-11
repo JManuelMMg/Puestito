@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -81,17 +80,12 @@ class AddReviewPage extends StatefulWidget {
     } catch (_) {
       final authState = context.read<AuthBloc>().state;
       if (authState is AuthAuthenticated) {
-        final client = GraphQLClientProvider.authenticatedClient(
-          authState.token,
-        );
-        repository = AccountRepository(client: client.value);
+        repository = AccountRepository();
       } else {
-        // Guest — no token to attach. The button that leads here is only
-        // shown when Admin's "Allow Guest Review" config is on.
+        // Guest — the button that leads here is only shown when the
+        // store config allows guest reviews.
         isGuest = true;
-        repository = AccountRepository(
-          client: GraphQLClientProvider.client.value,
-        );
+        repository = AccountRepository();
       }
     }
 

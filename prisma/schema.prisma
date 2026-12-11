@@ -1011,3 +1011,20 @@ model UserFavorite {
   @@unique([userId, productId])
   @@index([userId])
 }
+
+model StoreSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  contact   String?
+  message   String
+  userId    String?
+  status    String   @default("NEW") // NEW READ ARCHIVED
+  createdAt DateTime @default(now())
+}

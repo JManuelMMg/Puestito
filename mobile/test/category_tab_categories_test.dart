@@ -1,28 +1,24 @@
-import 'package:bagisto_flutter/features/category/data/models/category_model.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
-import 'package:bagisto_flutter/features/category/presentation/bloc/category_bloc.dart';
-import 'package:bagisto_flutter/features/category/presentation/pages/category_page.dart';
-import 'package:bagisto_flutter/features/category/presentation/widgets/category_banner.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/category/data/models/category_model.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/category/data/repository/category_repository.dart';
+import 'package:puestito/features/category/presentation/bloc/category_bloc.dart';
+import 'package:puestito/features/category/presentation/pages/category_page.dart';
+import 'package:puestito/features/category/presentation/widgets/category_banner.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 class _FakeRepository extends CategoryRepository {
   _FakeRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   bool treeCalled = false;
 
   @override
-  Future<List<CategoryModel>> getCategoryTabCategories({FetchPolicy? fetchPolicy}) async => const [
+  Future<List<CategoryModel>> getCategoryTabCategories() async => const [
     CategoryModel(
       id: '/api/shop/categories/2',
       numericId: 2,
@@ -39,7 +35,7 @@ class _FakeRepository extends CategoryRepository {
   ];
 
   @override
-  Future<List<CategoryModel>> getTreeCategories({String? parentId, FetchPolicy? fetchPolicy}) async {
+  Future<List<CategoryModel>> getTreeCategories({String? parentId}) async {
     treeCalled = true;
     return const [];
   }

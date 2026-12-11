@@ -7,21 +7,21 @@ import '../../../../core/currency/currency_formatter.dart';
 // ─── Country & State (from countries / countryStates queries) ──────────────
 
 /// A country from the Bagisto `countries` query.
-class BagistoCountry {
+class Country {
   final String id;
   final int numericId;
   final String code;
   final String name;
 
-  const BagistoCountry({
+  const Country({
     required this.id,
     required this.numericId,
     required this.code,
     required this.name,
   });
 
-  factory BagistoCountry.fromJson(Map<String, dynamic> json) {
-    return BagistoCountry(
+  factory Country.fromJson(Map<String, dynamic> json) {
+    return Country(
       id: json['id']?.toString() ?? '',
       numericId: (json['_id'] as int?) ?? 0,
       code: json['code'] as String? ?? '',
@@ -32,7 +32,7 @@ class BagistoCountry {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is BagistoCountry &&
+      other is Country &&
           runtimeType == other.runtimeType &&
           code == other.code;
 
@@ -40,11 +40,11 @@ class BagistoCountry {
   int get hashCode => code.hashCode;
 
   @override
-  String toString() => 'BagistoCountry($code, $name)';
+  String toString() => 'Country($code, $name)';
 }
 
 /// A state/province from the Bagisto `countryStates` query.
-class BagistoCountryState {
+class CountryState {
   final String id;
   final int numericId;
   final String? code;
@@ -52,7 +52,7 @@ class BagistoCountryState {
   final int countryId;
   final String countryCode;
 
-  const BagistoCountryState({
+  const CountryState({
     required this.id,
     required this.numericId,
     this.code,
@@ -61,8 +61,8 @@ class BagistoCountryState {
     required this.countryCode,
   });
 
-  factory BagistoCountryState.fromJson(Map<String, dynamic> json) {
-    return BagistoCountryState(
+  factory CountryState.fromJson(Map<String, dynamic> json) {
+    return CountryState(
       id: json['id']?.toString() ?? '',
       numericId: _parseInt(json['_id']),
       code: json['code'] as String?,
@@ -75,7 +75,7 @@ class BagistoCountryState {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is BagistoCountryState &&
+      other is CountryState &&
           runtimeType == other.runtimeType &&
           code == other.code &&
           countryCode == other.countryCode;
@@ -84,7 +84,7 @@ class BagistoCountryState {
   int get hashCode => Object.hash(code, countryCode);
 
   @override
-  String toString() => 'BagistoCountryState($code, $defaultName)';
+  String toString() => 'CountryState($code, $defaultName)';
 }
 
 // ─── Checkout Address (from collectionGetCheckoutAddresses) ────────────────

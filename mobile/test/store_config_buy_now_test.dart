@@ -1,27 +1,21 @@
-import 'package:bagisto_flutter/core/store_config/store_config.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/features/cart/data/repository/cart_repository.dart';
-import 'package:bagisto_flutter/features/cart/presentation/bloc/cart_bloc.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
-import 'package:bagisto_flutter/features/product/presentation/bloc/product_detail_bloc.dart';
-import 'package:bagisto_flutter/features/product/presentation/widgets/product_action_bar.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/core/store_config/store_config.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/features/cart/data/repository/cart_repository.dart';
+import 'package:puestito/features/cart/presentation/bloc/cart_bloc.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/category/data/repository/category_repository.dart';
+import 'package:puestito/features/product/presentation/bloc/product_detail_bloc.dart';
+import 'package:puestito/features/product/presentation/widgets/product_action_bar.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import 'store_config_fakes.dart';
 
-GraphQLClient _client() => GraphQLClient(
-  link: HttpLink('https://example.com/graphql'),
-  cache: GraphQLCache(store: InMemoryStore()),
-);
-
 class _SeededProductBloc extends ProductDetailBloc {
   _SeededProductBloc(ProductDetailState state)
-    : super(repository: CategoryRepository(client: _client())) {
+    : super(repository: CategoryRepository()) {
     emit(state);
   }
 }
@@ -52,7 +46,7 @@ Future<void> _pump(WidgetTester tester, StoreConfigCubit config) async {
               ),
             ),
             BlocProvider<CartBloc>(
-              create: (_) => CartBloc(repository: CartRepository(client: _client())),
+              create: (_) => CartBloc(repository: CartRepository()),
             ),
             BlocProvider<StoreConfigCubit>.value(value: config),
           ],

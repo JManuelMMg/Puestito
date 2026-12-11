@@ -1,5 +1,5 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/presentation/utils/address_debug_payload.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/presentation/utils/address_debug_payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

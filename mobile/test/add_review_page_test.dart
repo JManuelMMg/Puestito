@@ -1,18 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/add_review_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/add_review_page.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/review_video_player_page.dart';
-import 'package:bagisto_flutter/features/auth/data/repository/auth_repository.dart';
-import 'package:bagisto_flutter/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/add_review_bloc.dart';
+import 'package:puestito/features/account/presentation/pages/add_review_page.dart';
+import 'package:puestito/features/account/presentation/pages/review_video_player_page.dart';
+import 'package:puestito/features/auth/data/repository/auth_repository.dart';
+import 'package:puestito/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   testWidgets('required review fields are marked before submission', (
@@ -232,10 +231,7 @@ class _FakeAccountRepository extends AccountRepository {
 
   _FakeAccountRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   @override

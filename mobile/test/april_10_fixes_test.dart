@@ -1,15 +1,14 @@
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/address_book_bloc.dart';
-import 'package:bagisto_flutter/features/account/presentation/pages/address_book_page.dart';
-import 'package:bagisto_flutter/features/home/data/models/home_models.dart';
-import 'package:bagisto_flutter/features/home/presentation/widgets/image_carousel.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/features/account/data/models/account_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/address_book_bloc.dart';
+import 'package:puestito/features/account/presentation/pages/address_book_page.dart';
+import 'package:puestito/features/home/data/models/home_models.dart';
+import 'package:puestito/features/home/presentation/widgets/image_carousel.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   group('April 10 fixes', () {
@@ -111,10 +110,7 @@ class _FakeAccountRepository extends AccountRepository {
 
   _FakeAccountRepository({required this.addresses})
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(),
-        ),
+        
       );
 
   @override

@@ -724,7 +724,6 @@ class _DownloadableProductCard extends StatelessWidget {
       final savePath = '${dir.path}/$sanitizedName';
       final requestHeaders = <String, String>{
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-        'X-STOREFRONT-KEY': storefrontKey,
       };
 
       _logDownload('═══════════════════════════════════════════');
@@ -807,11 +806,11 @@ class _DownloadableProductCard extends StatelessWidget {
         return downloadUrl;
       }
 
-      final baseUri = Uri.parse(bagistoEndpoint);
+      final baseUri = Uri.parse(ApiEnv.apiBase);
       return baseUri.resolveUri(uri).toString();
     }
 
-    final baseUrl = Uri.parse(bagistoEndpoint).origin;
+    final baseUrl = Uri.parse(ApiEnv.apiBase).origin;
     return '$baseUrl/downloadable/download/purchased/${product.id}';
   }
 

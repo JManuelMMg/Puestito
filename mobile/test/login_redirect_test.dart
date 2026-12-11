@@ -1,7 +1,6 @@
-import 'package:bagisto_flutter/core/graphql/queries.dart';
-import 'package:bagisto_flutter/core/navigation/app_navigator.dart';
-import 'package:bagisto_flutter/core/store_config/store_config.dart';
-import 'package:bagisto_flutter/features/auth/presentation/auth_redirect.dart';
+import 'package:puestito/core/navigation/app_navigator.dart';
+import 'package:puestito/core/store_config/store_config.dart';
+import 'package:puestito/features/auth/presentation/auth_redirect.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -24,7 +23,4 @@ void main() {
     );
   });
 
-  test('store config query asks for loginRedirectTo', () {
-    expect(StoreConfigQueries.getStoreConfig, contains('loginRedirectTo'));
-  });
 }

@@ -1,14 +1,13 @@
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/core/wishlist/wishlist_cubit.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/category/data/repository/category_repository.dart';
-import 'package:bagisto_flutter/features/product/presentation/bloc/product_detail_bloc.dart';
-import 'package:bagisto_flutter/features/product/presentation/widgets/product_attributes_section.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/core/wishlist/wishlist_cubit.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
+import 'package:puestito/features/category/data/repository/category_repository.dart';
+import 'package:puestito/features/product/presentation/bloc/product_detail_bloc.dart';
+import 'package:puestito/features/product/presentation/widgets/product_attributes_section.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import 'store_config_fakes.dart';
 
@@ -25,10 +24,7 @@ class _SeededProductBloc extends ProductDetailBloc {
   _SeededProductBloc()
     : super(
         repository: CategoryRepository(
-          client: GraphQLClient(
-            link: HttpLink('https://example.com/graphql'),
-            cache: GraphQLCache(store: InMemoryStore()),
-          ),
+          
         ),
       ) {
     emit(

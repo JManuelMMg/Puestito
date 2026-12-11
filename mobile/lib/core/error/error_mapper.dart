@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/store_api.dart';
 
 /// Centralized error mapper that converts raw API / network exceptions
 /// into clear, user-friendly messages suitable for display on the UI.
@@ -65,9 +66,21 @@ class ErrorMapper {
     final l10n = _l10n();
     final raw = error.toString();
 
-    // ── 1. GraphQL OperationException ───────────────────────────────
-    if (error is OperationException) {
-      return _mapOperationException(error, context: context);
+    // ── 1. Errores de la API REST propia ────────────────────────────
+    if (error is StoreApiException) {
+      return _mapServerMessage(error.message, context: context);
+    }
+    if (error is DioException) {
+      final serverMessage = _dioServerMessage(error);
+      if (serverMessage != null) {
+        return _mapServerMessage(serverMessage, context: context);
+      }
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        return l10n.commonTimeoutError;
+      }
+      return l10n.commonNetworkError;
     }
 
     // ── 2. Timeout ─────────────────────────────────────────────────
@@ -128,54 +141,22 @@ class ErrorMapper {
     return l10n.commonGenericError;
   }
 
-  /// A convenience wrapper that extracts a user-friendly message
-  /// specifically from a [QueryResult] that has an exception.
-  static String fromQueryResult(QueryResult result, {String? context}) {
-    if (result.exception != null) {
-      return _mapOperationException(result.exception!, context: context);
-    }
-    if (context != null) {
-      return 'Something went wrong while $context. Please try again.';
-    }
-    return 'Something went wrong. Please try again.';
-  }
-
   // ──────────────────────────────────────────────────────────────────────
   //  Internals
   // ──────────────────────────────────────────────────────────────────────
 
-  /// Map [OperationException] (graphql_flutter) to user-friendly text.
-  static String _mapOperationException(
-    OperationException exception, {
-    String? context,
-  }) {
-    final l10n = _l10n();
-
-    // GraphQL-level errors (server returned errors in the response body)
-    if (exception.graphqlErrors.isNotEmpty) {
-      final msg = exception.graphqlErrors.first.message;
-      return _mapGraphQLErrorMessage(msg, context: context);
+  /// Extrae el mensaje de error del body `{ ok:false, error }` de la API.
+  static String? _dioServerMessage(DioException error) {
+    final data = error.response?.data;
+    if (data is Map) {
+      final msg = data['error'] ?? data['message'];
+      if (msg is String && msg.isNotEmpty) return msg;
     }
-
-    // Link-level errors (transport / HTTP issues)
-    final linkEx = exception.linkException;
-    if (linkEx != null) {
-      return _mapLinkException(linkEx, context: context);
-    }
-
-    // Generic fallback
-    if (context != null) {
-      return l10n.commonGenericErrorWithContext(context);
-    }
-    return l10n.commonGenericError;
+    return null;
   }
 
-  /// Map the raw `message` from a GraphQL error into something user-facing.
-  ///
-  /// Bagisto sometimes returns semi-technical messages like
-  /// "Variable \"$input\" of required type ... was not provided." or
-  /// "Internal server error". We map the most common ones here.
-  static String _mapGraphQLErrorMessage(String message, {String? context}) {
+  /// Map a server error message into something user-facing.
+  static String _mapServerMessage(String message, {String? context}) {
     final l10n = _l10n();
     final lower = message.toLowerCase();
 
@@ -194,9 +175,6 @@ class ErrorMapper {
     }
 
     // ── Validation / input errors ──
-    if (lower.contains('variable') && lower.contains('was not provided')) {
-      return l10n.commonMissingInformation;
-    }
     if (lower.contains('validation') ||
         lower.contains('the given data was invalid')) {
       return message; // validation messages are usually readable
@@ -248,33 +226,11 @@ class ErrorMapper {
     }
 
     // Otherwise, generic fallback
-    debugPrint('⚠️ ErrorMapper — unmapped GraphQL error: $message');
-    // Say which step failed instead of a bare "Something went wrong".
+    debugPrint('⚠️ ErrorMapper — unmapped server error: $message');
     if (context != null && context.isNotEmpty) {
       return l10n.commonGenericErrorWithContext(context);
     }
     return l10n.commonGenericError;
-  }
-
-  /// Map link-level (transport) exceptions.
-  static String _mapLinkException(LinkException linkEx, {String? context}) {
-    final l10n = _l10n();
-    final str = linkEx.toString();
-
-    if (str.contains('TimeoutException') || str.contains('No stream event')) {
-      return l10n.commonTimeoutError;
-    }
-    if (str.contains('SocketException') ||
-        str.contains('Failed host lookup') ||
-        str.contains('Connection refused')) {
-      return l10n.commonUnableToReachServer;
-    }
-    if (str.contains('HandshakeException') ||
-        str.contains('CERTIFICATE_VERIFY_FAILED')) {
-      return l10n.commonSecureConnectionError;
-    }
-
-    return l10n.commonNetworkError;
   }
 
   /// Simple heuristic: does the message look like it was written for
@@ -284,7 +240,6 @@ class ErrorMapper {
     // If it contains typical code artefacts, it's probably not user-friendly
     if (message.contains('Exception') ||
         message.contains('Error:') ||
-        // Untranslated server keys, e.g. `bagistoapi::app.graphql.x.y`.
         message.contains('::') ||
         message.contains('null') ||
         message.contains('type \'') ||
@@ -338,8 +293,8 @@ class ErrorMapper {
         raw.contains('NetworkException') ||
         raw.contains('linkException') ||
         raw.contains('No stream event') ||
-        raw.contains('Failed host lookup') ||
         raw.contains('Connection refused') ||
-        raw.contains('Connection reset');
+        raw.contains('Connection reset') ||
+        raw.contains('Failed host lookup');
   }
 }

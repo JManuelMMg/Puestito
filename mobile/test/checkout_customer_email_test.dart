@@ -1,4 +1,4 @@
-import 'package:bagisto_flutter/features/checkout/data/repository/checkout_repository.dart';
+import 'package:puestito/features/checkout/data/repository/checkout_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

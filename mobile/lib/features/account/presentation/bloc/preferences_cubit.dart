@@ -2,12 +2,8 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/currency/currency_formatter.dart';
-import '../../../../core/error/error_mapper.dart';
-import '../../../../core/graphql/graphql_client.dart';
-import '../../../../core/graphql/account_queries.dart';
 import '../../data/models/account_models.dart';
 
 void _logPreferencesMessage(String message) {
@@ -230,47 +226,9 @@ class PreferencesCubit extends Cubit<PreferencesState> {
     }
   }
 
-  /// Load CMS pages from the API
+  /// Puestito no tiene CMS: la lista queda vacía.
   Future<void> loadCmsPages() async {
-    emit(state.copyWith(isLoadingCmsPages: true, errorMessage: null));
-    try {
-      final result = await GraphQLClientProvider.client.value.query(
-        QueryOptions(
-          document: gql(AccountQueries.getCmsPages),
-          errorPolicy: ErrorPolicy.all,
-        ),
-      );
-
-      if (result.hasException) {
-        emit(
-          state.copyWith(
-            isLoadingCmsPages: false,
-            errorMessage: ErrorMapper.fromQueryResult(
-              result,
-              context: 'loading pages',
-            ),
-          ),
-        );
-        return;
-      }
-
-      final data = result.data?['pages'] as Map<String, dynamic>?;
-      final edges = data?['edges'] as List<dynamic>? ?? [];
-
-      final pages = edges.map((edge) {
-        final node = edge['node'] as Map<String, dynamic>;
-        return CmsPage.fromJson(node);
-      }).toList();
-
-      emit(state.copyWith(cmsPages: pages, isLoadingCmsPages: false));
-    } catch (e) {
-      emit(
-        state.copyWith(
-          isLoadingCmsPages: false,
-          errorMessage: ErrorMapper.getUserMessage(e, context: 'loading pages'),
-        ),
-      );
-    }
+    emit(state.copyWith(isLoadingCmsPages: false, cmsPages: const []));
   }
 
   /// Update selected language/locale

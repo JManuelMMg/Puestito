@@ -1,9 +1,7 @@
-import 'package:bagisto_flutter/core/graphql/account_queries.dart';
-import 'package:bagisto_flutter/core/graphql/queries.dart';
-import 'package:bagisto_flutter/features/account/data/models/account_models.dart'
+import 'package:puestito/features/account/data/models/account_models.dart'
     as account;
-import 'package:bagisto_flutter/features/account/data/models/review_attachment.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart'
+import 'package:puestito/features/account/data/models/review_attachment.dart';
+import 'package:puestito/features/category/data/models/product_model.dart'
     as category;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,30 +56,4 @@ void main() {
     ]);
   });
 
-  test('review queries request attachments', () {
-    expect(AccountQueries.createProductReview, contains('attachments'));
-    expect(AccountQueries.getProductReviews, contains('attachments'));
-    // CustomerReview has no attachments field on the server.
-    expect(AccountQueries.getCustomerReviews, isNot(contains('attachments')));
-    expect(
-      ProductQueries.getProductByUrlKeyByType(null),
-      contains('attachments'),
-    );
-    expect(ProductQueries.getProductByUrlKey, contains('attachments'));
-    expect(ProductQueries.getProductById, contains('attachments'));
-  });
-
-  test('product detail queries read the product own reviews', () {
-    // approvedReviews ignores the product on the server and returns every
-    // approved review in the store, so the product's own reviews are used.
-    final detailQueries = [
-      ProductQueries.getProductByUrlKeyByType(null),
-      ProductQueries.getProductByUrlKey,
-      ProductQueries.getProductById,
-    ];
-    for (final query in detailQueries) {
-      expect(query, matches(RegExp(r'\breviews\s*\{')));
-      expect(query, isNot(contains('approvedReviews')));
-    }
-  });
 }

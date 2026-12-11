@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bagisto_flutter/features/merchant/data/merchant_models.dart';
-import 'package:bagisto_flutter/features/merchant/domain/pos_cart.dart';
+import 'package:puestito/features/merchant/data/merchant_models.dart';
+import 'package:puestito/features/merchant/domain/pos_cart.dart';
 
 ProductItem product({
   String id = 'p1',

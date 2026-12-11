@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/currency/currency_cubit.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/locale/locale_cubit.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -90,8 +89,7 @@ class _AccountPageState extends State<AccountPage> {
       _dashboardBloc?.close();
       _currentToken = state.token;
 
-      final authClient = GraphQLClientProvider.authenticatedClient(state.token);
-      final repository = AccountRepository(client: authClient.value);
+      final repository = AccountRepository();
       _dashboardBloc = AccountDashboardBloc(
         repository: repository,
         customerId: state.userId,
@@ -358,9 +356,7 @@ class _GuestEuWithdrawalLinkState extends State<_GuestEuWithdrawalLink> {
 
   Future<void> _loadEnabledStatus() async {
     try {
-      final enabled = await AccountRepository(
-        client: GraphQLClientProvider.buildClient(),
-      ).isEuWithdrawalEnabled();
+      final enabled = await AccountRepository().isEuWithdrawalEnabled();
       if (mounted) setState(() => _enabled = enabled);
     } catch (e) {
       debugPrint('⚠️ EU withdrawal status check failed: $e');

@@ -1,29 +1,23 @@
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/core/wishlist/wishlist_cubit.dart';
-import 'package:bagisto_flutter/features/auth/data/repository/auth_repository.dart';
-import 'package:bagisto_flutter/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:bagisto_flutter/features/auth/presentation/pages/login_page.dart';
-import 'package:bagisto_flutter/features/cart/data/models/cart_model.dart';
-import 'package:bagisto_flutter/features/cart/data/repository/cart_repository.dart';
-import 'package:bagisto_flutter/features/cart/presentation/bloc/cart_bloc.dart';
-import 'package:bagisto_flutter/features/cart/presentation/pages/cart_page.dart';
-import 'package:bagisto_flutter/features/checkout/presentation/pages/checkout_page.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/core/wishlist/wishlist_cubit.dart';
+import 'package:puestito/features/auth/data/repository/auth_repository.dart';
+import 'package:puestito/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:puestito/features/auth/presentation/pages/login_page.dart';
+import 'package:puestito/features/cart/data/models/cart_model.dart';
+import 'package:puestito/features/cart/data/repository/cart_repository.dart';
+import 'package:puestito/features/cart/presentation/bloc/cart_bloc.dart';
+import 'package:puestito/features/cart/presentation/pages/cart_page.dart';
+import 'package:puestito/features/checkout/presentation/pages/checkout_page.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'store_config_fakes.dart';
 
-GraphQLClient _client() => GraphQLClient(
-  link: HttpLink('https://example.com/graphql'),
-  cache: GraphQLCache(store: InMemoryStore()),
-);
-
 class _RecordingCartRepository extends CartRepository {
-  _RecordingCartRepository() : super(client: _client());
+  _RecordingCartRepository() : super();
 
   int guestLookups = 0;
 

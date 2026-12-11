@@ -18,7 +18,6 @@ import '../../../account/data/repository/account_repository.dart';
 import '../../../account/presentation/bloc/wishlist_bloc.dart';
 import '../../../account/presentation/pages/wishlist_page.dart';
 import '../../../auth/domain/services/auth_storage.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/selection_sheet.dart';
 import '../../../checkout/data/models/checkout_model.dart';
@@ -78,10 +77,10 @@ class _CartPageState extends State<CartPage> {
   bool _hadCoupon = false;
   bool _taxBreakdownExpanded = false;
   bool _estimateShippingExpanded = false;
-  List<BagistoCountry> _countries = [];
-  BagistoCountry? _selectedCountry;
-  List<BagistoCountryState> _countryStates = [];
-  BagistoCountryState? _selectedState;
+  List<Country> _countries = [];
+  Country? _selectedCountry;
+  List<CountryState> _countryStates = [];
+  CountryState? _selectedState;
   bool _loadingCountries = false;
   bool _loadingStates = false;
   int _lastItemCount = 0;
@@ -157,7 +156,7 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
-  Future<void> _loadStatesForCountry(BagistoCountry country) async {
+  Future<void> _loadStatesForCountry(Country country) async {
     setState(() {
       _loadingStates = true;
       _countryStates = [];
@@ -326,10 +325,7 @@ class _CartPageState extends State<CartPage> {
                   }
                   return;
                 }
-                final client = GraphQLClientProvider.authenticatedClient(
-                  accessToken,
-                ).value;
-                final repository = AccountRepository(client: client);
+                final repository = AccountRepository();
                 if (context.mounted) {
                   final wishlistCubit = context.read<WishlistCubit>();
                   Navigator.of(context).push(
@@ -1209,7 +1205,7 @@ class _CartPageState extends State<CartPage> {
                                 return;
                               }
                               final picked =
-                                  await SelectionSheet.show<BagistoCountry>(
+                                  await SelectionSheet.show<Country>(
                                     context: context,
                                     title: l10n.cartEstimateSelectCountry,
                                     items: _countries,
@@ -1329,7 +1325,7 @@ class _CartPageState extends State<CartPage> {
                       InkWell(
                         onTap: () async {
                           final picked =
-                              await SelectionSheet.show<BagistoCountryState>(
+                              await SelectionSheet.show<CountryState>(
                                 context: context,
                                 title: l10n.cartEstimateSelectState,
                                 items: _countryStates,

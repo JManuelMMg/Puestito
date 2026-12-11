@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -16,9 +15,7 @@ class GuestEuWithdrawalPage extends StatefulWidget {
       MaterialPageRoute(
         builder: (_) => BlocProvider(
           create: (_) => GuestEuWithdrawalCubit(
-            repository: AccountRepository(
-              client: GraphQLClientProvider.buildClient(),
-            ),
+            repository: AccountRepository(),
           ),
           child: const GuestEuWithdrawalPage(),
         ),

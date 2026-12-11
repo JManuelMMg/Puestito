@@ -1,8 +1,8 @@
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/features/home/data/models/home_models.dart';
-import 'package:bagisto_flutter/features/home/presentation/widgets/product_card_large.dart';
-import 'package:bagisto_flutter/features/home/presentation/widgets/product_card_small.dart';
-import 'package:bagisto_flutter/l10n/app_localizations.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/features/home/data/models/home_models.dart';
+import 'package:puestito/features/home/presentation/widgets/product_card_large.dart';
+import 'package:puestito/features/home/presentation/widgets/product_card_small.dart';
+import 'package:puestito/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';

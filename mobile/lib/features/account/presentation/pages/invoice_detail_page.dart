@@ -1531,7 +1531,6 @@ class _DownloadButtonState extends State<_DownloadButton> {
       final resolvedDownloadUrl = _buildInvoiceDownloadUrl();
       final requestHeaders = <String, String>{
         'Authorization': 'Bearer $token',
-        'X-STOREFRONT-KEY': storefrontKey,
       };
 
       _logInvoiceDownload('═══════════════════════════════════════════');
@@ -1626,7 +1625,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
 
     final numericId = widget.invoice.numericId;
     if (numericId != null) {
-      final origin = Uri.parse(bagistoEndpoint).origin;
+      final origin = Uri.parse(ApiEnv.apiBase).origin;
       return '$origin/api/shop/customer-invoices/$numericId/pdf';
     }
 
@@ -1643,7 +1642,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
       return downloadUrl;
     }
 
-    final baseUri = Uri.parse(bagistoEndpoint);
+    final baseUri = Uri.parse(ApiEnv.apiBase);
     return baseUri.resolveUri(uri).toString();
   }
 

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../account/data/models/review_attachment.dart';
 import '../../../account/presentation/widgets/review_attachments_strip.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/domain/services/auth_storage.dart';
@@ -531,10 +530,7 @@ class ProductReviewsSection extends StatelessWidget {
           );
           return;
         }
-        final client = GraphQLClientProvider.authenticatedClient(
-          accessToken,
-        ).value;
-        final repository = AccountRepository(client: client);
+        final repository = AccountRepository();
         if (!context.mounted) return;
         Navigator.of(context).push(
           MaterialPageRoute(

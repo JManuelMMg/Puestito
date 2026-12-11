@@ -1,11 +1,9 @@
-import 'package:bagisto_flutter/core/graphql/queries.dart';
-import 'package:bagisto_flutter/core/store_config/store_config.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_cubit.dart';
-import 'package:bagisto_flutter/core/store_config/store_config_repository.dart';
+import 'package:puestito/core/store_config/store_config.dart';
+import 'package:puestito/core/store_config/store_config_cubit.dart';
+import 'package:puestito/core/store_config/store_config_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 /// Payload returned by the local Bagisto server on 2026-10-14.
 const _serverPayload = <String, dynamic>{
@@ -30,10 +28,7 @@ const _serverPayload = <String, dynamic>{
 class _FakeRepository extends StoreConfigRepository {
   _FakeRepository(this.result)
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(),
-        ),
+        
       );
 
   final Object result;
@@ -196,16 +191,6 @@ void main() {
       expect(config.cartCount(itemsCount: 2, itemsQty: 5), 5);
       expect(const StoreConfig().cartCount(itemsCount: 2, itemsQty: 5), 5);
     });
-  });
-
-  test('store config query uses the server field names', () {
-    final query = StoreConfigQueries.getStoreConfig;
-    expect(query, contains('buyNowButtonEnabled'));
-    expect(query, contains('cartSummary'));
-    expect(query, contains('cartPageEnabled'));
-    expect(query, contains('miniCartOfferInfo'));
-    expect(query, isNot(contains('miniCartOfferInfoEnabled')));
-    expect(query, isNot(contains('buyNowEnabled')));
   });
 
   group('StoreConfigCubit', () {

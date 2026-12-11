@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:bagisto_flutter/core/locale/locale_resolution.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/preferences_cubit.dart';
+import 'package:puestito/core/locale/locale_resolution.dart';
+import 'package:puestito/features/account/presentation/bloc/preferences_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

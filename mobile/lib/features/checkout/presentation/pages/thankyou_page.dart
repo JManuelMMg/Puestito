@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/navigation/app_navigator.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../account/data/repository/account_repository.dart';
@@ -249,9 +248,7 @@ class ThankyouPage extends StatelessWidget {
         // Fall back to creating a new repository from auth token
         final authState = context.read<AuthBloc>().state;
         if (authState is AuthAuthenticated) {
-          final client =
-              GraphQLClientProvider.authenticatedClient(authState.token);
-          repository = AccountRepository(client: client.value);
+          repository = AccountRepository();
         } else {
           // If not authenticated, can't navigate to order details
           return;

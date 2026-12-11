@@ -1,4 +1,4 @@
-import 'package:bagisto_flutter/core/utils/bloc_refresh.dart';
+import 'package:puestito/core/utils/bloc_refresh.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 

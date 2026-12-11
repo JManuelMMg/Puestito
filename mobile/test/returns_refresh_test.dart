@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:bagisto_flutter/features/account/data/models/returns_models.dart';
-import 'package:bagisto_flutter/features/account/data/repository/account_repository.dart';
-import 'package:bagisto_flutter/features/account/presentation/bloc/returns_bloc.dart';
+import 'package:puestito/features/account/data/models/returns_models.dart';
+import 'package:puestito/features/account/data/repository/account_repository.dart';
+import 'package:puestito/features/account/presentation/bloc/returns_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 
 void main() {
   test(
@@ -137,10 +136,7 @@ class _DeferredReturnsRepository extends AccountRepository {
 
   _DeferredReturnsRepository()
     : super(
-        client: GraphQLClient(
-          link: HttpLink('https://example.com/graphql'),
-          cache: GraphQLCache(store: InMemoryStore()),
-        ),
+        
       );
 
   @override

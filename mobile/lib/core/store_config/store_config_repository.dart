@@ -1,7 +1,3 @@
-import 'package:graphql_flutter/graphql_flutter.dart';
-
-import '../error/error_mapper.dart';
-import '../graphql/queries.dart';
 import 'store_config.dart';
 
 class StoreConfigException implements Exception {
@@ -13,28 +9,47 @@ class StoreConfigException implements Exception {
   String toString() => message;
 }
 
-/// Reads the public store settings of the current channel.
+/// Configuración pública de la tienda Puestito.
+///
+/// Antes leía `storeConfig` de Bagisto; ahora devuelve los valores estáticos
+/// que reflejan las funcionalidades reales de la API REST propia.
 class StoreConfigRepository {
-  final GraphQLClient client;
+  /// Compat: ya no hay cliente GraphQL.
+  final dynamic client;
 
-  StoreConfigRepository({required this.client});
+  StoreConfigRepository({dynamic client}) : client = client;
 
-  Future<StoreConfig> fetch() async {
-    final result = await client.query(
-      QueryOptions(
-        document: gql(StoreConfigQueries.getStoreConfig),
-        fetchPolicy: FetchPolicy.networkOnly,
-      ),
-    );
-    if (result.hasException) {
-      throw StoreConfigException(
-        ErrorMapper.getUserMessage(result.exception!),
-      );
-    }
-    final data = result.data?['storeConfig'];
-    if (data is! Map<String, dynamic>) {
-      throw const StoreConfigException('Store settings are unavailable');
-    }
-    return StoreConfig.fromJson(data);
-  }
+  static const StoreConfig _config = StoreConfig(
+    wishlistEnabled: true,
+    compareEnabled: false,
+    imageSearchEnabled: false,
+    socialShareEnabled: false,
+    reviewerNameCensored: false,
+    guestCheckoutEnabled: true,
+    customerReviewEnabled: true,
+    guestReviewEnabled: false,
+    reorderEnabled: true,
+    reviewSummary: 'review_counts',
+    newsletterEnabled: true,
+    minimumOrderEnabled: false,
+    buyNowEnabled: true,
+    cartSummary: 'display_item_quantity',
+    cartPageEnabled: true,
+    estimateShippingEnabled: false,
+    cartCrossSellEnabled: false,
+    loginRedirectTo: 'account',
+    miniCartEnabled: true,
+    orderNumberPrefix: 'P-',
+    orderNumberLength: 6,
+    orderNumberSuffix: '',
+    taxCartDisplayPrices: 'both',
+    taxCartDisplaySubtotal: 'both',
+    taxCartDisplayShipping: 'both',
+    taxCartShowBreakdown: false,
+    taxOrderDisplayPrices: 'both',
+    taxOrderDisplaySubtotal: 'both',
+    taxOrderDisplayShipping: 'both',
+  );
+
+  Future<StoreConfig> fetch() async => _config;
 }

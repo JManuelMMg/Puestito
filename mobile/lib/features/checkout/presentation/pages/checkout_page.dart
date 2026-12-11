@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/utils/phone_validation.dart';
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/currency/currency_formatter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/selection_sheet.dart';
@@ -67,10 +66,7 @@ class CheckoutPage extends StatelessWidget {
     }
 
     final latestToken = getLatestAuthToken();
-    final repo = CheckoutRepository(
-      client: GraphQLClientProvider.buildClient(token: latestToken),
-      initialToken: latestToken,
-    );
+    final repo = CheckoutRepository(initialToken: latestToken);
 
     return BlocProvider(
       create: (_) => CheckoutBloc(
@@ -139,8 +135,8 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
   // Display controllers for country/state bottom sheet selection
   final _billingCountryDisplayCtrl = TextEditingController();
   final _billingStateDisplayCtrl = TextEditingController();
-  BagistoCountry? _selectedBillingCountry;
-  BagistoCountryState? _selectedBillingState;
+  Country? _selectedBillingCountry;
+  CountryState? _selectedBillingState;
 
   // Guest shipping address form controllers (when different from billing)
   final _shippingFormKey = GlobalKey<FormState>();
@@ -158,8 +154,8 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
   // Display controllers for shipping country/state bottom sheet selection
   final _shippingCountryDisplayCtrl = TextEditingController();
   final _shippingStateDisplayCtrl = TextEditingController();
-  BagistoCountry? _selectedShippingCountry;
-  BagistoCountryState? _selectedShippingState;
+  Country? _selectedShippingCountry;
+  CountryState? _selectedShippingState;
 
   // For logged-in address selection
   CheckoutAddress? _selectedBillingAddress;
@@ -893,8 +889,7 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
       return null;
     }
 
-    final client = GraphQLClientProvider.authenticatedClient(token).value;
-    return AccountRepository(client: client);
+    return AccountRepository();
   }
 
   Future<Set<String>?> _loadCustomerAddressIds(
@@ -1511,17 +1506,17 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
 
   Widget _buildCountrySelector({
     required TextEditingController displayCtrl,
-    required BagistoCountry? selectedCountry,
-    required List<BagistoCountry> countries,
+    required Country? selectedCountry,
+    required List<Country> countries,
     required bool isLoading,
-    required void Function(BagistoCountry) onSelected,
+    required void Function(Country) onSelected,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: isLoading || countries.isEmpty
           ? null
           : () async {
-              final selected = await SelectionSheet.show<BagistoCountry>(
+              final selected = await SelectionSheet.show<Country>(
                 context: context,
                 title: AppLocalizations.of(context)!.checkoutSelectCountry,
                 items: countries,
@@ -1598,11 +1593,11 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
 
   Widget _buildStateSelector({
     required TextEditingController displayCtrl,
-    required BagistoCountryState? selectedState,
-    required List<BagistoCountryState> states,
+    required CountryState? selectedState,
+    required List<CountryState> states,
     required bool hasCountry,
     required bool isLoading,
-    required void Function(BagistoCountryState) onSelected,
+    required void Function(CountryState) onSelected,
     required void Function(String) onManualChanged,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1687,7 +1682,7 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
       onTap: (!hasCountry || isLoading)
           ? null
           : () async {
-              final selected = await SelectionSheet.show<BagistoCountryState>(
+              final selected = await SelectionSheet.show<CountryState>(
                 context: context,
                 title: AppLocalizations.of(context)!.checkoutSelectState,
                 items: states,

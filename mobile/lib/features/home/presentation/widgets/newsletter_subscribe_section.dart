@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/graphql/graphql_client.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../auth/domain/services/auth_storage.dart';
 import '../../data/repository/newsletter_repository.dart';
 
 /// The storefront footer's "Get Ready for our Fun Newsletter!" box, from
@@ -42,16 +40,8 @@ class _NewsletterSubscribeSectionState
 
     try {
       // Signed-out shoppers use the plain storefront client; a signed-in
-      // shopper's token rides along too, so the subscription links to
-      // their account rather than sitting as a bare email address.
-      final accessToken = await AuthStorage.getToken();
-      final client = (accessToken != null && accessToken.isNotEmpty)
-          ? GraphQLClientProvider.buildClient(token: accessToken)
-          : GraphQLClientProvider.buildClient();
-
-      final subscribedNow = await NewsletterRepository(
-        client: client,
-      ).subscribe(_emailController.text.trim());
+      final subscribedNow = await NewsletterRepository()
+          .subscribe(_emailController.text.trim());
 
       if (!mounted) return;
       messenger.showSnackBar(

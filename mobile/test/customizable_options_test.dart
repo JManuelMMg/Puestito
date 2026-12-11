@@ -1,5 +1,5 @@
-import 'package:bagisto_flutter/features/cart/data/models/cart_model.dart';
-import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
+import 'package:puestito/features/cart/data/models/cart_model.dart';
+import 'package:puestito/features/category/data/models/product_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

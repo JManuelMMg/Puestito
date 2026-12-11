@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:graphql_flutter/graphql_flutter.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/product_model.dart';
@@ -156,9 +155,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         // The Categories tab lists active top-level categories with their
         // children, which is exactly what this query returns. A refresh asks
         // the network rather than the cache.
-        final categories = await repository.getCategoryTabCategories(
-          fetchPolicy: event.refresh ? FetchPolicy.networkOnly : null,
-        );
+        final categories = await repository.getCategoryTabCategories();
 
         CategoryModel? selected;
         List<CategoryModel> subCats = [];
