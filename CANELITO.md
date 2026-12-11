@@ -35,7 +35,9 @@ Backend (Next.js Route Handlers)
   API) → `/api/v1/chat` → TTS (Magpie WAV o voz del navegador), con
   barge-in (interrumpir a Canelito), subtítulos y animación reactiva.
 - **Modo voz (Flutter)**: dictado continuo con `speech_to_text` +
-  respuestas habladas con `flutter_tts` (es-MX).
+  respuestas habladas reproduciendo el WAV de `POST /api/v1/tts`
+  (NVIDIA Magpie) con `audioplayers`. `flutter_tts` se descartó por
+  incompatibilidad con AGP 9.
 - **OpenAI Realtime (opcional)**: si `OPENAI_API_KEY` existe,
   `/api/v1/chat/live` emite un *client secret* efímero (10 min) para
   WebRTC voz-a-voz. La clave maestra nunca sale del servidor. Rate

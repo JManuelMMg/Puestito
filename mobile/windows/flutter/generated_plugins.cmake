@@ -3,11 +3,11 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  audioplayers_windows
   connectivity_plus
   file_selector_windows
   flutter_inappwebview_windows
   flutter_secure_storage_windows
-  flutter_tts
   permission_handler_windows
   speech_to_text_windows
   url_launcher_windows

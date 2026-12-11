@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:dio/dio.dart' show Options, ResponseType;
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -42,9 +44,11 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
   final List<ChatHistoryEntry> _history = [];
   bool _busy = false;
 
-  // Modo voz: dictado continuo (es-MX) + respuestas habladas.
+  // Modo voz: dictado continuo (es-MX) + respuestas habladas vía
+  // POST /api/v1/tts (NVIDIA Magpie, server-only) reproducidas con
+  // audioplayers.
   final _speech = stt.SpeechToText();
-  final _tts = FlutterTts();
+  final _player = AudioPlayer();
   bool _speechReady = false;
   bool _listening = false;
   bool _voiceReplies = true;
@@ -72,9 +76,6 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
           }
         },
       );
-      await _tts.setLanguage('es-MX');
-      await _tts.setSpeechRate(0.48);
-      await _tts.setPitch(1.0);
     } catch (_) {
       _speechReady = false;
     }
@@ -107,7 +108,7 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
       }
     }
     // Interrumpir la voz de Canelito si estaba hablando (barge-in).
-    await _tts.stop();
+    await _player.stop();
     await _speech.listen(
       onResult: (result) {
         final text = result.recognizedWords.trim();
@@ -132,20 +133,31 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
 
   Future<void> _speak(String text) async {
     if (!_voiceReplies || text.isEmpty) return;
-    // Quita markdown-ish para que suene natural.
+    // Quita markdown-ish para que suene natural y respeta MAX_CHARS del TTS.
     final clean = text
         .replaceAll(RegExp(r'[*_`#>\[\]()]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
+    if (clean.isEmpty) return;
+    final short = clean.length > 590 ? clean.substring(0, 590) : clean;
     try {
-      await _tts.speak(clean);
-    } catch (_) {}
+      final res = await StoreApi.dio.post<List<int>>(
+        '/api/v1/tts',
+        data: {'text': short},
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = res.data;
+      if (bytes == null || bytes.isEmpty) return;
+      await _player.play(BytesSource(Uint8List.fromList(bytes)));
+    } catch (_) {
+      // TTS no configurado o sin red: la respuesta sigue en texto.
+    }
   }
 
   @override
   void dispose() {
     _speech.cancel();
-    _tts.stop();
+    _player.dispose();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
