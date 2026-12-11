@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Flujo unificado: /mercados es la portada; el catálogo sigue en
+      // /productos, /producto/[id], /cart, /checkout y /cuenta.
+      { source: "/", destination: "/mercados", permanent: false },
       // Rutas heredadas del storefront anterior → equivalentes Puestito.
       { source: "/account/:path*", destination: "/cuenta", permanent: false },
       { source: "/customer/login", destination: "/ingresar", permanent: false },

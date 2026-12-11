@@ -18,7 +18,7 @@ function CartCountIcon({ className }: { className?: string }) {
     <span className="relative inline-flex">
       <ShoppingCartIcon className={clsx("h-6 w-6", className)} />
       {count > 0 && (
-        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] font-bold text-white">
+        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#9A4A20] px-1 text-[10px] font-bold text-white">
           {count > 99 ? "99+" : count}
         </span>
       )}
@@ -32,7 +32,7 @@ function AccountIcon() {
   if (session?.puestito?.userId) {
     const initial = (session.user?.name ?? "?").trim().charAt(0).toUpperCase();
     return (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9A4A20] text-[10px] font-bold text-white">
         {initial}
       </span>
     );

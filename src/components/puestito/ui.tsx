@@ -5,7 +5,7 @@ import clsx from "clsx";
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx("bg-white rounded-2xl border border-[#E4E9E6] shadow-[0_1px_2px_rgba(23,34,28,0.04),0_4px_16px_rgba(23,34,28,0.04)]", className)}>
+    <div className={clsx("bg-white rounded-2xl border border-[#E4D8C3] shadow-[0_1px_2px_rgba(23,34,28,0.04),0_4px_16px_rgba(23,34,28,0.04)]", className)}>
       {children}
     </div>
   );
@@ -13,10 +13,10 @@ export function Card({ children, className }: { children: ReactNode; className?:
 
 export function Stat({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: boolean }) {
   return (
-    <Card className={clsx("p-4", accent && "bg-[#168653] text-white border-transparent")}>
-      <p className={clsx("text-xs font-medium", accent ? "text-white/80" : "text-[#68756D]")}>{label}</p>
-      <p className={clsx("text-2xl font-bold mt-1 tnum tracking-tight", accent ? "text-white" : "text-[#17221C]")}>{value}</p>
-      {hint && <p className={clsx("text-xs mt-1", accent ? "text-white/70" : "text-[#68756D]")}>{hint}</p>}
+    <Card className={clsx("p-4", accent && "bg-[#B75D29] text-white border-transparent")}>
+      <p className={clsx("text-xs font-medium", accent ? "text-white/80" : "text-[#6E675A]")}>{label}</p>
+      <p className={clsx("text-2xl font-bold mt-1 tnum tracking-tight", accent ? "text-white" : "text-[#302D24]")}>{value}</p>
+      {hint && <p className={clsx("text-xs mt-1", accent ? "text-white/70" : "text-[#6E675A]")}>{hint}</p>}
     </Card>
   );
 }
@@ -32,9 +32,9 @@ export function Btn({
   type?: "button" | "submit";
 }) {
   const styles = {
-    primary: "bg-[#168653] text-white hover:bg-[#105C3B]",
-    accent: "bg-[#F2B544] text-[#17221C] hover:brightness-95",
-    ghost: "bg-transparent text-[#17221C] border border-[#E4E9E6] hover:bg-[#E8F5EE] hover:border-[#168653]/40",
+    primary: "bg-[#B75D29] text-white hover:bg-[#302D24]",
+    accent: "bg-[#D99D48] text-[#302D24] hover:brightness-95",
+    ghost: "bg-transparent text-[#302D24] border border-[#E4D8C3] hover:bg-[#F3E9D7] hover:border-[#B75D29]/40",
     danger: "bg-[#D94B4B] text-white hover:bg-[#B93A3A]",
   }[variant];
   return (
@@ -54,11 +54,11 @@ export function Btn({
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "yellow" | "red" | "blue" }) {
   const tones = {
-    neutral: "bg-[#F0F3F1] text-[#68756D]",
-    green: "bg-[#E8F5EE] text-[#105C3B]",
+    neutral: "bg-[#F7F0E4] text-[#6E675A]",
+    green: "bg-[#F3E9D7] text-[#302D24]",
     yellow: "bg-[#FDF3DC] text-[#8A6410]",
     red: "bg-[#FBEAEA] text-[#B93A3A]",
-    blue: "bg-[#E8F0FD] text-[#2B5CB8]",
+    blue: "bg-[#F3E9D7] text-[#9A4A20]",
   }[tone];
   return <span className={clsx("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium", tones)}>{children}</span>;
 }
@@ -67,8 +67,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <div className="flex items-start justify-between gap-4 mb-6">
       <div className="min-w-0">
-        <h1 className="text-xl font-bold text-[#17221C] tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-[#68756D] mt-0.5">{subtitle}</p>}
+        <h1 className="text-xl font-bold text-[#302D24] tracking-tight">{title}</h1>
+        {subtitle && <p className="text-sm text-[#6E675A] mt-0.5">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -77,8 +77,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 
 export function Spinner({ label = "Cargando…" }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-10 text-[#68756D]" role="status" aria-live="polite">
-      <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#168653] border-t-transparent" />
+    <div className="flex items-center justify-center gap-2 py-10 text-[#6E675A]" role="status" aria-live="polite">
+      <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#B75D29] border-t-transparent" />
       {label}
     </div>
   );
@@ -86,8 +86,8 @@ export function Spinner({ label = "Cargando…" }: { label?: string }) {
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="text-center py-10 text-[#68756D]">
-      <p className="font-medium text-[#17221C]">{title}</p>
+    <div className="text-center py-10 text-[#6E675A]">
+      <p className="font-medium text-[#302D24]">{title}</p>
       {hint && <p className="text-sm mt-1">{hint}</p>}
     </div>
   );
@@ -99,11 +99,11 @@ export const fmtMXN = (v: string | number | null | undefined) =>
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-xs font-semibold text-[#68756D] mb-1">{label}</span>
+      <span className="block text-xs font-semibold text-[#6E675A] mb-1">{label}</span>
       {children}
     </label>
   );
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-[#E4E9E6] bg-white px-3 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/60 transition-[border-color,box-shadow] focus:outline-none focus:ring-2 focus:ring-[#168653]/30 focus:border-[#168653]";
+  "w-full rounded-xl border border-[#E4D8C3] bg-white px-3 py-2.5 text-sm text-[#302D24] placeholder:text-[#6E675A]/60 transition-[border-color,box-shadow] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/30 focus:border-[#B75D29]";

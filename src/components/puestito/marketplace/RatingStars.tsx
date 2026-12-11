@@ -21,11 +21,11 @@ export default function RatingStars({
           <Star
             key={i}
             size={size}
-            className={i <= rounded ? "fill-[#F2B544] text-[#F2B544]" : "text-stone-300"}
+            className={i <= rounded ? "fill-[#D99D48] text-[#D99D48]" : "text-stone-300"}
           />
         ))}
       </span>
-      <span className="text-xs font-semibold text-[#17221C]">{value.toFixed(1)}</span>
+      <span className="text-xs font-semibold text-[#302D24]">{value.toFixed(1)}</span>
       {count != null && count > 0 && (
         <span className="text-xs text-stone-400">({count})</span>
       )}

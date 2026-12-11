@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, ShoppingBag, Plus, Minus, X, Package, CheckCircle2, Store } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Search, ShoppingBag, Plus, X, Package, Store } from "lucide-react";
 import { fmtMXN } from "@/components/puestito/ui";
+import { cartApi } from "@/lib/storefront/cart-client";
 
 export interface CatalogProduct {
   id: string;
@@ -36,31 +39,31 @@ const UNIT_LABEL: Record<string, string> = {
   DOZEN: "Docena",
 };
 
-type CartLine = { product: CatalogProduct; qty: number };
-
 /** Precio efectivo: promoción si existe y es menor al precio normal. */
 function unitPrice(p: CatalogProduct) {
   return p.promoPrice != null && p.promoPrice < p.price ? p.promoPrice : p.price;
 }
 
+/**
+ * Catálogo del puesto. El carrito es el compartido de Puestito
+ * (`/api/v1/store/cart`): los productos se acumulan junto con los del
+ * resto del marketplace y el pedido se confirma en `/cart` → `/checkout`
+ * (recoger en el puesto = pago PAY_AT_STALL).
+ */
 export default function StallCatalog({
   marketName,
-  stallId,
-  stallName,
   stallNumber,
   categories,
   products,
 }: Props) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState<string>("all");
-  const [cart, setCart] = useState<CartLine[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [notes, setNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [cartCount, setCartCount] = useState(0);
+  const [cartTotal, setCartTotal] = useState(0);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -71,64 +74,28 @@ export default function StallCatalog({
     });
   }, [products, query, categoryId]);
 
-  const cartCount = cart.reduce((a, l) => a + l.qty, 0);
-  const cartTotal = cart.reduce((a, l) => a + l.qty * unitPrice(l.product), 0);
-
-  function addToCart(p: CatalogProduct) {
-    setCart((prev) => {
-      const found = prev.find((l) => l.product.id === p.id);
-      if (found) {
-        const maxed =
-          p.available != null && found.qty + 1 > p.available ? found.qty : found.qty + 1;
-        return prev.map((l) => (l.product.id === p.id ? { ...l, qty: maxed } : l));
-      }
-      return [...prev, { product: p, qty: 1 }];
-    });
-    setDrawerOpen(true);
+  async function refreshCartSummary() {
+    try {
+      const { cart } = await cartApi.get();
+      setCartCount(cart.itemCount);
+      setCartTotal(cart.subtotal);
+    } catch {
+      // El resumen es informativo; el carrito real vive en /cart.
+    }
   }
 
-  function setQty(productId: string, qty: number) {
-    setCart((prev) =>
-      qty <= 0
-        ? prev.filter((l) => l.product.id !== productId)
-        : prev.map((l) => {
-            if (l.product.id !== productId) return l;
-            const capped =
-              l.product.available != null ? Math.min(qty, l.product.available) : qty;
-            return { ...l, qty: capped };
-          }),
-    );
-  }
-
-  async function submitOrder() {
-    setSubmitting(true);
+  async function addToCart(p: CatalogProduct) {
+    if (adding) return;
+    setAdding(p.id);
     setError("");
     try {
-      const res = await fetch("/api/v1/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          stallId,
-          customerName: customerName || undefined,
-          customerPhone: customerPhone || undefined,
-          notes: notes || undefined,
-          items: cart.map((l) => ({ productId: l.product.id, quantity: l.qty })),
-        }),
-      });
-      const json = await res.json();
-      if (!json.ok) {
-        setError(json.error ?? "No se pudo crear el pedido");
-        return;
-      }
-      setOrderNumber(json.data.number);
-      setCart([]);
-      setCustomerName("");
-      setCustomerPhone("");
-      setNotes("");
-    } catch {
-      setError("Error de conexión. Intenta de nuevo.");
+      await cartApi.addItem(p.id, null, 1);
+      await refreshCartSummary();
+      setDrawerOpen(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo agregar el producto");
     } finally {
-      setSubmitting(false);
+      setAdding(null);
     }
   }
 
@@ -142,7 +109,7 @@ export default function StallCatalog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Buscar en puesto ${stallNumber}…`}
-            className="w-full rounded-full border border-[#E4E9E6] bg-white pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
+            className="w-full rounded-full border border-[#E4D8C3] bg-white pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#B75D29]/40"
           />
         </div>
       </div>
@@ -153,8 +120,8 @@ export default function StallCatalog({
             onClick={() => setCategoryId("all")}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               categoryId === "all"
-                ? "bg-[#168653] text-white"
-                : "bg-white border border-[#E4E9E6] text-stone-600 hover:border-[#168653]/50"
+                ? "bg-[#B75D29] text-white"
+                : "bg-white border border-[#E4D8C3] text-stone-600 hover:border-[#B75D29]/50"
             }`}
           >
             Todos
@@ -165,8 +132,8 @@ export default function StallCatalog({
               onClick={() => setCategoryId(c.id)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 categoryId === c.id
-                  ? "bg-[#168653] text-white"
-                  : "bg-white border border-[#E4E9E6] text-stone-600 hover:border-[#168653]/50"
+                  ? "bg-[#B75D29] text-white"
+                  : "bg-white border border-[#E4D8C3] text-stone-600 hover:border-[#B75D29]/50"
               }`}
             >
               {c.name}
@@ -177,7 +144,7 @@ export default function StallCatalog({
 
       {/* Grid de productos estilo storefront */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E4E9E6] bg-white p-12 text-center text-stone-400">
+        <div className="rounded-2xl border border-dashed border-[#E4D8C3] bg-white p-12 text-center text-stone-400">
           <Package size={36} className="mx-auto mb-2 text-stone-300" />
           No hay productos{query ? ` para “${query}”` : ""} en este puesto.
         </div>
@@ -188,15 +155,15 @@ export default function StallCatalog({
             return (
               <div
                 key={p.id}
-                className="bg-white rounded-2xl border border-[#E4E9E6] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
+                className="bg-white rounded-2xl border border-[#E4D8C3] overflow-hidden shadow-sm flex flex-col hover:shadow-md transition"
               >
-                <div className="h-36 sm:h-40 bg-[#E8F5EE] relative">
+                <Link href={`/producto/${p.id}`} className="block h-36 sm:h-40 bg-[#F3E9D7] relative">
                   {p.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 grid place-items-center">
-                      <Package size={40} className="text-[#168653]/25" />
+                      <Package size={40} className="text-[#B75D29]/25" />
                     </div>
                   )}
                   {out && (
@@ -205,7 +172,7 @@ export default function StallCatalog({
                     </span>
                   )}
                   {!out && unitPrice(p) !== p.price && (
-                    <span className="absolute top-2 right-2 rounded-full bg-[#F2B544] text-[#17221C] text-[10px] font-extrabold px-2 py-0.5">
+                    <span className="absolute top-2 right-2 rounded-full bg-[#D99D48] text-[#302D24] text-[10px] font-extrabold px-2 py-0.5">
                       Promo
                     </span>
                   )}
@@ -214,21 +181,25 @@ export default function StallCatalog({
                       Quedan {p.available}
                     </span>
                   )}
-                </div>
+                </Link>
                 <div className="p-3 flex flex-col flex-1">
-                  <p className="text-sm font-semibold text-[#17221C] line-clamp-2 leading-snug">{p.name}</p>
+                  <Link href={`/producto/${p.id}`}>
+                    <p className="text-sm font-semibold text-[#302D24] line-clamp-2 leading-snug hover:text-[#B75D29]">
+                      {p.name}
+                    </p>
+                  </Link>
                   <p className="text-[11px] text-stone-400 mt-0.5">por {UNIT_LABEL[p.unit] ?? p.unit.toLowerCase()}</p>
                   <div className="mt-auto pt-2.5 flex items-end justify-between gap-2">
                     <div>
                       {unitPrice(p) !== p.price && (
                         <p className="text-[11px] text-stone-400 line-through">{fmtMXN(p.price)}</p>
                       )}
-                      <p className="font-extrabold text-[#17221C]">{fmtMXN(unitPrice(p))}</p>
+                      <p className="font-extrabold text-[#302D24]">{fmtMXN(unitPrice(p))}</p>
                     </div>
                     <button
                       onClick={() => !out && addToCart(p)}
-                      disabled={out}
-                      className="grid h-9 w-9 place-items-center rounded-full bg-[#168653] text-white hover:bg-[#105C3B] active:scale-90 disabled:opacity-40 transition"
+                      disabled={out || adding === p.id}
+                      className="grid h-9 w-9 place-items-center rounded-full bg-[#B75D29] text-white hover:bg-[#302D24] active:scale-90 disabled:opacity-40 transition"
                       aria-label={`Agregar ${p.name}`}
                     >
                       <Plus size={18} />
@@ -241,141 +212,73 @@ export default function StallCatalog({
         </div>
       )}
 
-      {/* Barra flotante del carrito */}
-      {cartCount > 0 && !orderNumber && (
+      {error && (
+        <p className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-[#B93A3A] text-white text-sm font-semibold px-4 py-2 shadow-lg">
+          {error}
+        </p>
+      )}
+
+      {/* Barra flotante → carrito compartido */}
+      {cartCount > 0 && (
         <button
-          onClick={() => { setError(""); setDrawerOpen(true); }}
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-full bg-[#168653] text-white pl-5 pr-2 py-2 shadow-xl shadow-[#168653]/30 hover:bg-[#105C3B] transition"
+          onClick={() => setDrawerOpen(true)}
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-full bg-[#B75D29] text-white pl-5 pr-2 py-2 shadow-xl shadow-[#B75D29]/30 hover:bg-[#302D24] transition"
         >
           <ShoppingBag size={18} />
           <span className="text-sm font-semibold">{cartCount} producto{cartCount === 1 ? "" : "s"}</span>
-          <span className="rounded-full bg-[#F2B544] text-[#17221C] text-sm font-bold px-3 py-1">
+          <span className="rounded-full bg-[#D99D48] text-[#302D24] text-sm font-bold px-3 py-1">
             {fmtMXN(cartTotal)}
           </span>
         </button>
       )}
 
-      {/* Drawer del pedido */}
+      {/* Resumen del pedido compartido */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
           <div className="relative w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E9E6]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4D8C3]">
               <div>
-                <h2 className="font-bold text-[#17221C]">Tu pedido</h2>
-                <p className="text-xs text-stone-400">{marketName} · Puesto {stallNumber} · {stallName}</p>
+                <h2 className="font-bold text-[#302D24]">Tu pedido</h2>
+                <p className="text-xs text-stone-400">{marketName} · Puesto {stallNumber}</p>
               </div>
               <button onClick={() => setDrawerOpen(false)} className="p-2 rounded-full hover:bg-stone-100" aria-label="Cerrar">
                 <X size={20} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
-              {orderNumber ? (
-                <div className="text-center py-10">
-                  <CheckCircle2 size={56} className="mx-auto text-[#168653] mb-4" />
-                  <h3 className="text-xl font-bold text-[#17221C]">Pedido enviado</h3>
-                  <p className="text-sm text-stone-500 mt-1">
-                    Folio <span className="font-bold text-[#168653]">{orderNumber}</span>
-                  </p>
-                  <p className="text-sm text-stone-500 mt-3 leading-relaxed">
-                    El puesto te confirmará tu pedido. Recoge en el mercado y paga
-                    en el punto de venta (efectivo o CoDi).
-                  </p>
-                  <button
-                    onClick={() => { setOrderNumber(null); setDrawerOpen(false); }}
-                    className="mt-6 rounded-full bg-[#168653] text-white font-semibold px-6 py-2.5 text-sm hover:bg-[#105C3B]"
-                  >
-                    Seguir comprando
-                  </button>
-                </div>
-              ) : cart.length === 0 ? (
-                <div className="text-center py-12 text-stone-400">
-                  <ShoppingBag size={40} className="mx-auto mb-3 text-stone-300" />
-                  Tu pedido está vacío. Agrega productos del puesto.
-                </div>
-              ) : (
-                <>
-                  {cart.map((l) => (
-                    <div key={l.product.id} className="flex items-center gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-[#17221C] truncate">{l.product.name}</p>
-                        <p className="text-xs text-stone-400">
-                          {unitPrice(l.product) !== l.product.price && (
-                            <span className="line-through mr-1">{fmtMXN(l.product.price)}</span>
-                          )}
-                          {fmtMXN(unitPrice(l.product))} c/u
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setQty(l.product.id, l.qty - 1)}
-                          className="h-8 w-8 grid place-items-center rounded-full border border-[#E4E9E6] hover:bg-stone-50"
-                          aria-label="Quitar uno"
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <span className="w-6 text-center text-sm font-bold">{l.qty}</span>
-                        <button
-                          onClick={() => setQty(l.product.id, l.qty + 1)}
-                          className="h-8 w-8 grid place-items-center rounded-full border border-[#E4E9E6] hover:bg-stone-50"
-                          aria-label="Agregar uno"
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
-                      <p className="w-20 text-right text-sm font-bold text-[#17221C]">
-                        {fmtMXN(l.qty * unitPrice(l.product))}
-                      </p>
-                    </div>
-                  ))}
-
-                  <div className="pt-3 border-t border-[#E4E9E6] space-y-2.5">
-                    <input
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Tu nombre (opcional)"
-                      className="w-full rounded-xl border border-[#E4E9E6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
-                    />
-                    <input
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="WhatsApp / teléfono (opcional)"
-                      inputMode="tel"
-                      className="w-full rounded-xl border border-[#E4E9E6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
-                    />
-                    <textarea
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Notas para el puesto (opcional)"
-                      rows={2}
-                      className="w-full rounded-xl border border-[#E4E9E6] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-
-            {!orderNumber && cart.length > 0 && (
-              <div className="border-t border-[#E4E9E6] px-5 py-4">
-                {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm text-stone-500">Total estimado</span>
-                  <span className="text-lg font-bold text-[#17221C]">{fmtMXN(cartTotal)}</span>
-                </div>
-                <button
-                  onClick={submitOrder}
-                  disabled={submitting}
-                  className="w-full rounded-xl bg-[#168653] text-white font-bold py-3.5 text-sm hover:bg-[#105C3B] disabled:opacity-50 transition flex items-center justify-center gap-2"
-                >
-                  <Store size={17} />
-                  {submitting ? "Enviando…" : "Hacer pedido para recoger"}
-                </button>
-                <p className="text-[11px] text-stone-400 text-center mt-2">
-                  El pago se realiza al recoger en el puesto. Sin pago en línea por ahora.
+            <div className="flex-1 overflow-y-auto px-5 py-6">
+              <div className="text-center py-8">
+                <ShoppingBag size={48} className="mx-auto text-[#B75D29] mb-4" />
+                <h3 className="text-lg font-bold text-[#302D24]">
+                  {cartCount} producto{cartCount === 1 ? "" : "s"} en tu pedido
+                </h3>
+                <p className="text-sm text-stone-500 mt-2 leading-relaxed">
+                  Tu pedido se confirma en el carrito: puedes pagar en línea con CoDi
+                  o pagar al recoger en el puesto.
                 </p>
               </div>
-            )}
+            </div>
+
+            <div className="border-t border-[#E4D8C3] px-5 py-4">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm text-stone-500">Total estimado</span>
+                <span className="text-lg font-bold text-[#302D24]">{fmtMXN(cartTotal)}</span>
+              </div>
+              <button
+                onClick={() => router.push("/cart")}
+                className="w-full rounded-xl bg-[#B75D29] text-white font-bold py-3.5 text-sm hover:bg-[#302D24] transition flex items-center justify-center gap-2"
+              >
+                <Store size={17} />
+                Ver mi pedido y pagar
+              </button>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                className="w-full mt-2 rounded-xl border border-[#E4D8C3] text-[#302D24] font-semibold py-2.5 text-sm hover:bg-stone-50 transition"
+              >
+                Seguir comprando
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -43,7 +43,7 @@ export default function RegisterPage() {
   }
 
   const field =
-    "w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-transparent";
+    "w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#9A4A20] focus:border-transparent";
 
   return (
     <div className="max-w-md mx-auto px-4 py-16">
@@ -56,13 +56,13 @@ export default function RegisterPage() {
           <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Teléfono (opcional)" className={field} />
           <input required type="password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Contraseña (mín. 8 caracteres)" className={field} />
           {error && <p className="text-sm text-red-600">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full rounded-xl bg-emerald-700 text-white py-3 text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50">
+          <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#9A4A20] text-white py-3 text-sm font-semibold hover:bg-[#7A3A18] disabled:opacity-50">
             {loading ? "Creando…" : "Crear cuenta"}
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-gray-500">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/ingresar" className="text-emerald-700 font-semibold hover:underline">
+          <Link href="/ingresar" className="text-[#9A4A20] font-semibold hover:underline">
             Inicia sesión
           </Link>
         </p>

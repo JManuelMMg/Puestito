@@ -947,7 +947,7 @@ class _InvoiceItemCard extends StatelessWidget {
                                 fontFamily: 'Roboto',
                                 fontWeight: FontWeight.w400,
                                 fontSize: 14,
-                                color: Color(0xFF155DFC),
+                                color: Color(0xFFB75D29),
                               ),
                             ),
                           ),

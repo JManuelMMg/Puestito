@@ -11,12 +11,12 @@ const pinIcon = L.divIcon({
   className: "puestito-pin",
   html: `<div style="
     width:34px;height:34px;border-radius:50% 50% 50% 0;
-    background:#168653;border:3px solid #fff;
+    background:#B75D29;border:3px solid #fff;
     box-shadow:0 4px 12px rgba(23,60,45,.35);
     transform:rotate(-45deg);position:relative;
   "><div style="
     position:absolute;inset:8px;border-radius:50%;
-    background:#F2B544;
+    background:#D99D48;
   "></div></div>`,
   iconSize: [34, 34],
   iconAnchor: [17, 34],
@@ -53,7 +53,7 @@ export default function MarketMapInner({
       <Marker position={center} icon={pinIcon}>
         <Popup>
           <div className="min-w-[180px]">
-            <p className="font-bold text-[#17221C] text-sm leading-tight">{title}</p>
+            <p className="font-bold text-[#302D24] text-sm leading-tight">{title}</p>
             {subtitle && <p className="text-xs text-stone-500 mt-1">{subtitle}</p>}
             <div className="mt-2 flex gap-2 text-xs font-semibold">
               {directionsUrl ? (
@@ -61,7 +61,7 @@ export default function MarketMapInner({
                   href={directionsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#168653] hover:underline"
+                  className="text-[#B75D29] hover:underline"
                 >
                   Cómo llegar →
                 </a>

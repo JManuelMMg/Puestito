@@ -366,9 +366,9 @@ class _OrderCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+        color: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(10),
@@ -392,7 +392,7 @@ class _OrderCard extends StatelessWidget {
                     fontSize: 14,
                     color: isDark
                         ? AppColors.neutral200
-                        : const Color(0xFF171717),
+                        : const Color(0xFF302D24),
                   ),
                 ),
 
@@ -416,7 +416,7 @@ class _OrderCard extends StatelessWidget {
                     fontSize: 14,
                     color: isDark
                         ? AppColors.neutral400
-                        : const Color(0xFF525252),
+                        : const Color(0xFF4A453C),
                   ),
                 ),
               ],
@@ -473,7 +473,7 @@ class _OrderCard extends StatelessWidget {
             fontFamily: 'Roboto',
             fontWeight: FontWeight.w400,
             fontSize: 14,
-            color: isDark ? AppColors.neutral400 : const Color(0xFF525252),
+            color: isDark ? AppColors.neutral400 : const Color(0xFF4A453C),
           ),
         ),
       ],
@@ -493,13 +493,13 @@ class _OrderCard extends StatelessWidget {
         return const _StatusChipColors(
           bg: Color(0xFFDBEAFE),
           border: Color(0xFFBEDBFF),
-          text: Color(0xFF2B7FFF),
+          text: Color(0xFFB75D29),
         );
       case 'completed':
         return const _StatusChipColors(
-          bg: Color(0xFFDCFCE7),
-          border: Color(0xFFB9F8CF),
-          text: Color(0xFF00A63E),
+          bg: Color(0xFFEEF0DC),
+          border: Color(0xFFDCE3C0),
+          text: Color(0xFF96A24C),
         );
       case 'canceled':
       case 'cancelled':
@@ -511,15 +511,15 @@ class _OrderCard extends StatelessWidget {
         );
       case 'closed':
         return const _StatusChipColors(
-          bg: Color(0xFFF5F5F5),
-          border: Color(0xFFE5E5E5),
-          text: Color(0xFF525252),
+          bg: Color(0xFFEFE3C9),
+          border: Color(0xFFE4D8C3),
+          text: Color(0xFF4A453C),
         );
       default:
         return const _StatusChipColors(
-          bg: Color(0xFFF5F5F5),
-          border: Color(0xFFE5E5E5),
-          text: Color(0xFF525252),
+          bg: Color(0xFFEFE3C9),
+          border: Color(0xFFE4D8C3),
+          text: Color(0xFF4A453C),
         );
     }
   }

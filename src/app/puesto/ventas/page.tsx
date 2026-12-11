@@ -34,7 +34,7 @@ export default function VentasPage() {
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={`puestito-touch rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 ${filter === f ? "bg-[#168653] text-white" : "bg-white border border-[#E4E9E6] text-[#68756D] hover:border-[#168653]/40 hover:text-[#17221C]"}`}
+            className={`puestito-touch rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 ${filter === f ? "bg-[#B75D29] text-white" : "bg-white border border-[#E4D8C3] text-[#6E675A] hover:border-[#B75D29]/40 hover:text-[#302D24]"}`}
           >
             {f === "" ? "Todas" : f === "PAID" ? "Pagadas" : f === "PENDING_PAYMENT" ? "Pendientes" : "Reembolsadas"}
           </button>
@@ -44,10 +44,10 @@ export default function VentasPage() {
       {loading ? <Spinner /> : filtered.length === 0 ? (
         <EmptyState title="Sin ventas" />
       ) : (
-        <Card className="divide-y divide-[#EDF1EE]">
+        <Card className="divide-y divide-[#EFE3C9]">
           {filtered.map((s) => (
             <div key={s.id}>
-              <button className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#F7F9F7] transition-colors" onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id}>
+              <button className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#F7F0E4] transition-colors" onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id}>
                 <div>
                   <p className="font-semibold text-sm">{s.number} <span className="text-stone-400 font-normal">· P{s.stall.number}</span></p>
                   <p className="text-xs text-stone-400">{new Date(s.createdAt).toLocaleString("es-MX")}</p>

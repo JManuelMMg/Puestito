@@ -201,13 +201,13 @@ class RecentOrdersSection extends StatelessWidget {
       case 'processing':
         bgColor = const Color(0xFFDBEAFE);
         borderColor = const Color(0xFFBEDBFF);
-        textColor = const Color(0xFF2B7FFF);
+        textColor = const Color(0xFFB75D29);
         label = l10n.accountStatusProcessing;
         break;
       case 'completed':
-        bgColor = const Color(0xFFDCFCE7);
-        borderColor = const Color(0xFFB9F8CF);
-        textColor = const Color(0xFF00A63E);
+        bgColor = const Color(0xFFEEF0DC);
+        borderColor = const Color(0xFFDCE3C0);
+        textColor = const Color(0xFF96A24C);
         label = l10n.accountStatusCompleted;
         break;
       case 'pending':
@@ -232,7 +232,7 @@ class RecentOrdersSection extends StatelessWidget {
       default:
         bgColor = const Color(0xFFDBEAFE);
         borderColor = const Color(0xFFBEDBFF);
-        textColor = const Color(0xFF2B7FFF);
+        textColor = const Color(0xFFB75D29);
         label = status.isNotEmpty
             ? '${status[0].toUpperCase()}${status.substring(1)}'
             : l10n.accountStatusUnknown;

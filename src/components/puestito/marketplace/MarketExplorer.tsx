@@ -9,7 +9,7 @@ import RatingStars from "./RatingStars";
 
 const StallsMap = dynamic(() => import("./StallsMap"), {
   ssr: false,
-  loading: () => <div className="h-[420px] w-full animate-pulse bg-[#EDF1EE]" />,
+  loading: () => <div className="h-[420px] w-full animate-pulse bg-[#EFE3C9]" />,
 });
 
 interface Props {
@@ -94,11 +94,11 @@ export default function MarketExplorer({
     <div>
       {/* Tabs + estado en vivo */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="inline-flex rounded-full border border-[#E4E9E6] bg-white p-1">
+        <div className="inline-flex rounded-full border border-[#E4D8C3] bg-white p-1">
           <button
             onClick={() => setView("mapa")}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-              view === "mapa" ? "bg-[#168653] text-white" : "text-[#68756D] hover:text-[#17221C]"
+              view === "mapa" ? "bg-[#B75D29] text-white" : "text-[#6E675A] hover:text-[#302D24]"
             }`}
           >
             <MapIcon size={15} /> Mapa
@@ -106,27 +106,27 @@ export default function MarketExplorer({
           <button
             onClick={() => setView("croquis")}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-              view === "croquis" ? "bg-[#168653] text-white" : "text-[#68756D] hover:text-[#17221C]"
+              view === "croquis" ? "bg-[#B75D29] text-white" : "text-[#6E675A] hover:text-[#302D24]"
             }`}
           >
             <LayoutGrid size={15} /> Croquis
           </button>
         </div>
         <p className="text-xs text-stone-400 inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#168653] animate-pulse" />
+          <span className="h-2 w-2 rounded-full bg-[#B75D29] animate-pulse" />
           En vivo
           {updatedAt && ` · actualizado ${updatedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`}
         </p>
         <button
           onClick={refresh}
-          className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#168653] hover:underline"
+          className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#B75D29] hover:underline"
         >
           <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} /> Actualizar
         </button>
       </div>
 
       {view === "mapa" ? (
-        <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm">
+        <div className="rounded-3xl overflow-hidden border border-[#E4D8C3] bg-white shadow-sm">
           <div className="h-[420px] sm:h-[520px] relative">
             <StallsMap
               marketName={marketName}
@@ -135,7 +135,7 @@ export default function MarketExplorer({
               marketLng={marketLng}
               stalls={stalls}
             />
-            <div className="absolute bottom-3 left-3 z-[500] rounded-full bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#17221C] shadow-md border border-[#E4E9E6] pointer-events-none">
+            <div className="absolute bottom-3 left-3 z-[500] rounded-full bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#302D24] shadow-md border border-[#E4D8C3] pointer-events-none">
               {locatedCount} de {stalls.length} puestos ubicados · toca un pin para ver el puesto
             </div>
           </div>
@@ -148,7 +148,7 @@ export default function MarketExplorer({
           </p>
           {groups.map((g) => (
             <section key={g.zone}>
-              <h3 className="text-sm font-bold text-[#17221C] mb-2 capitalize">
+              <h3 className="text-sm font-bold text-[#302D24] mb-2 capitalize">
                 {g.zone === "general" ? "Puestos" : g.zone}
                 <span className="ml-2 text-xs font-normal text-stone-400">({g.items.length})</span>
               </h3>
@@ -159,19 +159,19 @@ export default function MarketExplorer({
                     <Link
                       key={s.id}
                       href={s.stallHref}
-                      className={`group relative rounded-2xl border bg-white p-3 shadow-sm transition hover:shadow-md hover:border-[#168653]/40 ${
-                        located ? "border-[#168653]/30" : "border-[#E4E9E6]"
+                      className={`group relative rounded-2xl border bg-white p-3 shadow-sm transition hover:shadow-md hover:border-[#B75D29]/40 ${
+                        located ? "border-[#B75D29]/30" : "border-[#E4D8C3]"
                       }`}
                     >
                       {located && (
-                        <span className="absolute top-2 right-2 text-[#168653]" title="Ubicado en el mapa">
+                        <span className="absolute top-2 right-2 text-[#B75D29]" title="Ubicado en el mapa">
                           <Navigation size={12} />
                         </span>
                       )}
-                      <p className="font-bold text-[#17221C] text-sm">
+                      <p className="font-bold text-[#302D24] text-sm">
                         #{s.number}
                         {s.promotion && (
-                          <span className="ml-1.5 align-middle rounded-full bg-[#F2B544]/20 text-[#8a5a00] text-[10px] font-bold px-1.5 py-0.5">
+                          <span className="ml-1.5 align-middle rounded-full bg-[#D99D48]/20 text-[#8a5a00] text-[10px] font-bold px-1.5 py-0.5">
                             Promo
                           </span>
                         )}
@@ -184,7 +184,7 @@ export default function MarketExplorer({
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="text-[11px] font-semibold text-[#168653] hover:underline"
+                          className="text-[11px] font-semibold text-[#B75D29] hover:underline"
                         >
                           Cómo llegar
                         </a>

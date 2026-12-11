@@ -149,8 +149,8 @@ export default function CajaPage() {
 
       {sessions.filter((s) => s.status === "CLOSED").length > 0 && (
         <Card>
-          <h2 className="font-bold px-5 py-4 border-b border-[#E4E9E6]">Historial de cortes</h2>
-          <ul className="divide-y divide-[#EDF1EE]">
+          <h2 className="font-bold px-5 py-4 border-b border-[#E4D8C3]">Historial de cortes</h2>
+          <ul className="divide-y divide-[#EFE3C9]">
             {sessions.filter((s) => s.status === "CLOSED").slice(0, 10).map((s) => (
               <li key={s.id} className="px-5 py-3 flex justify-between text-sm">
                 <span>{new Date(s.openedAt).toLocaleDateString("es-MX")} → {s.closedAt ? new Date(s.closedAt).toLocaleDateString("es-MX") : ""}</span>

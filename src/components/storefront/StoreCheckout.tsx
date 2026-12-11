@@ -150,7 +150,7 @@ export default function StoreCheckout() {
                 {idx === 0 && (
                   <Link
                     href="/account/orders"
-                    className="mt-4 inline-block text-sm text-emerald-700 hover:underline"
+                    className="mt-4 inline-block text-sm text-[#9A4A20] hover:underline"
                   >
                     Ver mis pedidos
                   </Link>
@@ -162,7 +162,7 @@ export default function StoreCheckout() {
 
         <Link
           href="/productos"
-          className="mt-8 block text-center text-sm text-gray-500 hover:text-emerald-700"
+          className="mt-8 block text-center text-sm text-gray-500 hover:text-[#9A4A20]"
         >
           Seguir comprando
         </Link>
@@ -174,7 +174,7 @@ export default function StoreCheckout() {
     return (
       <div className="max-w-2xl mx-auto py-16 text-center">
         <p className="text-gray-500">Tu pedido está vacío.</p>
-        <Link href="/productos" className="mt-4 inline-block text-emerald-700 font-semibold">
+        <Link href="/productos" className="mt-4 inline-block text-[#9A4A20] font-semibold">
           Ver productos
         </Link>
       </div>
@@ -215,7 +215,7 @@ export default function StoreCheckout() {
               <span>Subtotal</span><span>{fmtMXN(preview.subtotal)}</span>
             </div>
             {preview.discount > 0 && (
-              <div className="flex justify-between text-sm text-emerald-700">
+              <div className="flex justify-between text-sm text-[#9A4A20]">
                 <span>Descuento ({preview.couponCode})</span><span>-{fmtMXN(preview.discount)}</span>
               </div>
             )}
@@ -255,7 +255,7 @@ export default function StoreCheckout() {
 
           <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
             <h2 className="font-bold text-gray-900">Pago</h2>
-            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50">
+            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
               <input
                 type="radio"
                 name="pm"
@@ -268,7 +268,7 @@ export default function StoreCheckout() {
                 <span className="block text-xs text-gray-500">Pagas en efectivo o CoDi al recoger.</span>
               </span>
             </label>
-            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50">
+            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
               <input
                 type="radio"
                 name="pm"
@@ -285,7 +285,7 @@ export default function StoreCheckout() {
             <button
               onClick={submit}
               disabled={submitting}
-              className="w-full rounded-xl bg-emerald-700 text-white py-3 text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 transition-colors"
+              className="w-full rounded-xl bg-[#9A4A20] text-white py-3 text-sm font-semibold hover:bg-[#7A3A18] disabled:opacity-50 transition-colors"
             >
               {submitting ? "Confirmando…" : `Confirmar pedido · ${fmtMXN(preview.total)}`}
             </button>

@@ -34,7 +34,7 @@ export default function AnalyticsPage() {
         subtitle="Ventas reales desde PostgreSQL"
         action={
           <select
-            className="rounded-xl border border-[#E4E9E6] bg-white px-3 py-2 text-sm"
+            className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-sm"
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
           >
@@ -46,7 +46,7 @@ export default function AnalyticsPage() {
       />
 
       <div className="grid grid-cols-3 gap-3">
-        <Card className="p-4"><p className="text-xs text-stone-500">Ingresos</p><p className="text-xl font-bold text-[#168653]">{fmtMXN(data.totals.revenue)}</p></Card>
+        <Card className="p-4"><p className="text-xs text-stone-500">Ingresos</p><p className="text-xl font-bold text-[#B75D29]">{fmtMXN(data.totals.revenue)}</p></Card>
         <Card className="p-4"><p className="text-xs text-stone-500">Operaciones</p><p className="text-xl font-bold">{data.totals.salesCount}</p></Card>
         <Card className="p-4"><p className="text-xs text-stone-500">Ticket promedio</p><p className="text-xl font-bold">{fmtMXN(data.totals.avgTicket)}</p></Card>
       </div>
@@ -60,7 +60,7 @@ export default function AnalyticsPage() {
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip formatter={((v: number) => fmtMXN(v)) as never} />
-              <Bar dataKey="total" fill="#168653" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="total" fill="#B75D29" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -68,8 +68,8 @@ export default function AnalyticsPage() {
 
       <div className="grid md:grid-cols-2 gap-4">
         <Card>
-          <h2 className="font-bold px-5 py-4 border-b border-[#E4E9E6]">Métodos de pago</h2>
-          <ul className="divide-y divide-[#EDF1EE]">
+          <h2 className="font-bold px-5 py-4 border-b border-[#E4D8C3]">Métodos de pago</h2>
+          <ul className="divide-y divide-[#EFE3C9]">
             {data.byMethod.map((m) => (
               <li key={m.method} className="flex justify-between px-5 py-3 text-sm">
                 <span>{m.method === "CODI" ? "CoDi" : m.method === "CASH" ? "Efectivo" : m.method === "MIXED" ? "Mixto" : m.method}</span>
@@ -81,8 +81,8 @@ export default function AnalyticsPage() {
         </Card>
 
         <Card>
-          <h2 className="font-bold px-5 py-4 border-b border-[#E4E9E6]">Productos más vendidos</h2>
-          <ul className="divide-y divide-[#EDF1EE]">
+          <h2 className="font-bold px-5 py-4 border-b border-[#E4D8C3]">Productos más vendidos</h2>
+          <ul className="divide-y divide-[#EFE3C9]">
             {data.topProducts.map((p, i) => (
               <li key={p.name} className="flex justify-between px-5 py-3 text-sm">
                 <span>{i + 1}. {p.name}</span>

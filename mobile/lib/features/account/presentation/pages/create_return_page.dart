@@ -372,9 +372,9 @@ class _OrderPickCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+          color: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
           border: Border.all(
-            color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+            color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
             width: 1,
           ),
           borderRadius: BorderRadius.circular(10),
@@ -395,7 +395,7 @@ class _OrderPickCard extends StatelessWidget {
                       fontSize: 14,
                       color: isDark
                           ? AppColors.neutral200
-                          : const Color(0xFF171717),
+                          : const Color(0xFF302D24),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -408,7 +408,7 @@ class _OrderPickCard extends StatelessWidget {
                       fontSize: 14,
                       color: isDark
                           ? AppColors.neutral400
-                          : const Color(0xFF525252),
+                          : const Color(0xFF4A453C),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -424,7 +424,7 @@ class _OrderPickCard extends StatelessWidget {
                       fontSize: 14,
                       color: isDark
                           ? AppColors.neutral400
-                          : const Color(0xFF525252),
+                          : const Color(0xFF4A453C),
                     ),
                   ),
                 ],
@@ -717,9 +717,9 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+        color: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(10),
@@ -792,11 +792,11 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+            color: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
             border: Border.all(
               color: selected
                   ? AppColors.primary500
-                  : (isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5)),
+                  : (isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3)),
               width: selected ? 1.5 : 1,
             ),
             borderRadius: BorderRadius.circular(10),
@@ -841,7 +841,7 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
                         fontSize: 14,
                         color: isDark
                             ? AppColors.neutral200
-                            : const Color(0xFF171717),
+                            : const Color(0xFF302D24),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -903,11 +903,11 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
             decoration: BoxDecoration(
               color: selected
                   ? AppColors.primary500
-                  : (isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5)),
+                  : (isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9)),
               border: Border.all(
                 color: selected
                     ? AppColors.primary500
-                    : (isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5)),
+                    : (isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3)),
                 width: 1,
               ),
               borderRadius: BorderRadius.circular(10),
@@ -952,7 +952,7 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             border: Border.all(
-              color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+              color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
             ),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -1020,9 +1020,9 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+        color: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
         ),
         borderRadius: BorderRadius.circular(10),
       ),
@@ -1086,7 +1086,7 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
           color: AppColors.neutral500,
         ),
         filled: true,
-        fillColor: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+        fillColor: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 12,
@@ -1094,13 +1094,13 @@ class _CreateReturnFormState extends State<_CreateReturnForm> {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+            color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(
-            color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+            color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           ),
         ),
         focusedBorder: OutlineInputBorder(

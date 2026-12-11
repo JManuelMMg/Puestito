@@ -13,7 +13,7 @@ export default async function OfertasPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-700 mb-4">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#9A4A20] mb-4">
         <ArrowLeft size={16} /> Inicio
       </Link>
       <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2 mb-6">

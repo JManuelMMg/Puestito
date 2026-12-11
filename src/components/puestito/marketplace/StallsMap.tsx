@@ -5,7 +5,7 @@ import type { StallMapItem } from "./StallsMapInner";
 
 const StallsMapInner = dynamic(() => import("./StallsMapInner"), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse bg-[#EDF1EE]" />,
+  loading: () => <div className="h-full w-full animate-pulse bg-[#EFE3C9]" />,
 });
 
 export interface StallsMapProps {

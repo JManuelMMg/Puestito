@@ -533,7 +533,7 @@ class _AddReviewPageState extends State<AddReviewPage> {
                   isFilled ? Icons.star_rounded : Icons.star_outline_rounded,
                   size: 36,
                   color: isFilled
-                      ? const Color(0xFFFE9A00) // status-info/500
+                      ? const Color(0xFFD99D48) // status-info/500
                       : (isDark ? AppColors.neutral600 : AppColors.neutral300),
                 ),
               ),

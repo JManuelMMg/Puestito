@@ -37,7 +37,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <Link href="/productos" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-700 mb-6">
+      <Link href="/productos" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#9A4A20] mb-6">
         <ArrowLeft size={16} /> Productos
       </Link>
 
@@ -62,7 +62,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
           {sp.category && (
             <Link
               href={`/productos?categoria=${sp.category.id}`}
-              className="text-sm text-emerald-700 hover:underline w-fit"
+              className="text-sm text-[#9A4A20] hover:underline w-fit"
             >
               {sp.category.name}
             </Link>

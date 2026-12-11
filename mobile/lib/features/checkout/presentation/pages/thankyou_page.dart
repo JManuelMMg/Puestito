@@ -210,7 +210,7 @@ class ThankyouPage extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFF00C950).withAlpha(180),
+              color: const Color(0xFF96A24C).withAlpha(180),
             ),
           ),
           // Inner circle with check
@@ -219,7 +219,7 @@ class ThankyouPage extends StatelessWidget {
             height: 48,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0xFF00C950),
+              color: Color(0xFF96A24C),
             ),
             child: const Icon(Icons.check, color: AppColors.white, size: 28),
           ),
@@ -289,7 +289,7 @@ class _SuccessBlobPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final paint = Paint()
-      ..color = const Color(0xFF00C950).withAlpha(60)
+      ..color = const Color(0xFF96A24C).withAlpha(60)
       ..style = PaintingStyle.fill;
 
     // Draw a wavy circle (starburst effect)

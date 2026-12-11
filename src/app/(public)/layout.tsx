@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import Footer from "@/components/layout/footer";
 import Navbar from "@/components/layout/navbar";
+import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
 
 // Render dynamically so builds don't fail when the database is unreachable;
 // pages degrade gracefully via their own error handling.
@@ -18,6 +19,7 @@ export default async function RootLayout({
         {children}
       </div>
       <Footer />
+      <ChatWidget context="storefront" />
     </main>
   );
 }

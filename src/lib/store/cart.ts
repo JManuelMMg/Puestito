@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { effectivePrice, availableStock } from "@/lib/store/shared";
+import { effectivePrice, availableStock, productImageFallback } from "@/lib/store/shared";
 
 const CART_INCLUDE = {
   items: {
@@ -48,7 +48,7 @@ export function serializeCart(cart: CartWithItems | null) {
         productId: i.productId,
         variantId: i.variantId,
         name: i.product.name,
-        imageUrl: i.product.imageUrl,
+        imageUrl: i.product.imageUrl ?? productImageFallback(i.productId),
         variantName: i.variant?.name ?? null,
         unit,
         unitPrice: Number(unit),

@@ -70,7 +70,7 @@ export default function CartPage() {
         <p className="text-gray-500 mt-2">Explora el catálogo y agrega productos.</p>
         <Link
           href="/productos"
-          className="inline-flex mt-6 rounded-xl bg-emerald-700 text-white px-6 py-3 text-sm font-semibold hover:bg-emerald-800"
+          className="inline-flex mt-6 rounded-xl bg-[#9A4A20] text-white px-6 py-3 text-sm font-semibold hover:bg-[#7A3A18]"
         >
           Ver productos
         </Link>
@@ -144,7 +144,7 @@ export default function CartPage() {
               <span>{fmtMXN(cart.subtotal)}</span>
             </div>
             {cart.couponCode && (
-              <div className="flex justify-between text-sm text-emerald-700 mb-1">
+              <div className="flex justify-between text-sm text-[#9A4A20] mb-1">
                 <span>Cupón {cart.couponCode}</span>
                 <button
                   onClick={async () => { await cartApi.removeCoupon(); await load(); }}
@@ -169,7 +169,7 @@ export default function CartPage() {
               />
               <button
                 onClick={applyCoupon}
-                className="rounded-xl border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:border-emerald-500 flex items-center gap-1"
+                className="rounded-xl border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:border-[#F3E9D7]0 flex items-center gap-1"
               >
                 <Ticket size={14} /> Aplicar
               </button>
@@ -178,7 +178,7 @@ export default function CartPage() {
 
             <Link
               href="/checkout"
-              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white py-3 text-sm font-semibold hover:bg-emerald-800 transition-colors"
+              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#9A4A20] text-white py-3 text-sm font-semibold hover:bg-[#7A3A18] transition-colors"
             >
               Ir a pagar <ArrowRight size={16} />
             </Link>

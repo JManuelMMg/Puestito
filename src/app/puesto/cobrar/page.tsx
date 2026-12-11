@@ -323,15 +323,15 @@ export default function CobrarPage() {
           {method === "CARD" && result.status !== "PAID" ? (
             <div className="p-6 text-center space-y-4">
               <div className="mx-auto w-14 h-14 rounded-2xl bg-[#FDF3DC] grid place-items-center">
-                {stripePending ? <Clock3 size={26} className="text-[#F2B544]" /> : <CreditCard size={26} className="text-[#168653]" />}
+                {stripePending ? <Clock3 size={26} className="text-[#D99D48]" /> : <CreditCard size={26} className="text-[#B75D29]" />}
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#68756D]">
+                <p className="text-xs font-semibold text-[#6E675A]">
                   {stripePending ? "Esperando confirmación de Stripe" : stripeCancelNotice ? "Pago cancelado" : "Venta pendiente de pago"}
                 </p>
-                <p className="font-bold text-2xl text-[#17221C] tnum mt-1">{fmtMXN(result.total)}</p>
+                <p className="font-bold text-2xl text-[#302D24] tnum mt-1">{fmtMXN(result.total)}</p>
               </div>
-              <p className="text-sm text-[#68756D]">
+              <p className="text-sm text-[#6E675A]">
                 La venta {result.number} solo se marcará pagada al recibir confirmación verificada de Stripe.
               </p>
               {error && <p className="text-sm text-[#D94B4B]" role="alert">{error}</p>}
@@ -344,31 +344,31 @@ export default function CobrarPage() {
           ) : qr && !qr.status?.includes("PAID") ? (
             <div className="p-6 text-center space-y-4">
               <div className="mx-auto w-14 h-14 rounded-2xl bg-[#FDF3DC] grid place-items-center">
-                <Clock3 size={26} className="text-[#F2B544]" />
+                <Clock3 size={26} className="text-[#D99D48]" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#68756D]">Esperando pago</p>
-                <p className="font-bold text-2xl text-[#17221C] tnum mt-1">{fmtMXN(qr.amount)}</p>
+                <p className="text-xs font-semibold text-[#6E675A]">Esperando pago</p>
+                <p className="font-bold text-2xl text-[#302D24] tnum mt-1">{fmtMXN(qr.amount)}</p>
               </div>
               {qr.qrString ? (
-                <div className="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border border-[#E4E9E6] shadow-sm">
+                <div className="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border border-[#E4D8C3] shadow-sm">
                   <QRCode value={qr.qrString} size={200} />
                 </div>
               ) : (
                 <div className="mx-auto w-56 h-56 grid place-items-center">
-                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#168653] border-t-transparent" />
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#B75D29] border-t-transparent" />
                 </div>
               )}
-              <p className="text-sm text-[#68756D]">
+              <p className="text-sm text-[#6E675A]">
                 El cliente escanea con su app bancaria · Venta {result.number}
               </p>
-              <p className="text-xs text-[#68756D]/70">Te avisaremos cuando se confirme el pago.</p>
+              <p className="text-xs text-[#6E675A]/70">Te avisaremos cuando se confirme el pago.</p>
             </div>
           ) : (
-            <div className="relative bg-[#105C3B] text-white p-6 sm:p-8 text-center">
+            <div className="relative bg-[#302D24] text-white p-6 sm:p-8 text-center">
               <div className="relative">
                 <div className="mx-auto w-16 h-16 rounded-full bg-white/15 grid place-items-center backdrop-blur animate-[popIn_.35s_cubic-bezier(0.16,1,0.3,1)]">
-                  <CheckCircle2 size={34} className="text-[#F2B544]" />
+                  <CheckCircle2 size={34} className="text-[#D99D48]" />
                 </div>
                 <p className="mt-4 text-sm font-semibold text-white/70">
                   {result.status === "PAID" ? "Pago recibido" : "Venta registrada"}
@@ -381,8 +381,8 @@ export default function CobrarPage() {
 
           <div className="p-5 space-y-4">
           {receipt && (
-            <div className="rounded-xl border border-[#E4E9E6] bg-[#F7F9F7] p-4 text-left">
-              <p className="text-xs font-semibold text-[#68756D] mb-2">Comprobante</p>
+            <div className="rounded-xl border border-[#E4D8C3] bg-[#F7F0E4] p-4 text-left">
+              <p className="text-xs font-semibold text-[#6E675A] mb-2">Comprobante</p>
               <ul className="text-sm space-y-1">
                 {receipt.items.map((i, idx) => (
                   <li key={idx} className="flex justify-between text-stone-600">
@@ -391,7 +391,7 @@ export default function CobrarPage() {
                   </li>
                 ))}
               </ul>
-              <div className="flex justify-between font-bold pt-2 mt-2 border-t border-[#E4E9E6]">
+              <div className="flex justify-between font-bold pt-2 mt-2 border-t border-[#E4D8C3]">
                 <span>Total</span><span>{fmtMXN(receipt.total)}</span>
               </div>
               <div className="flex gap-2 mt-3">
@@ -405,7 +405,7 @@ export default function CobrarPage() {
                   <Copy size={14} /> {copied ? "Copiado ✓" : "Copiar"}
                 </Btn>
                 <a
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E4E9E6] px-3 py-2 text-xs font-semibold hover:bg-stone-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E4D8C3] px-3 py-2 text-xs font-semibold hover:bg-stone-50"
                   href={`https://wa.me/?text=${encodeURIComponent(receiptText(receipt))}`}
                   target="_blank" rel="noreferrer"
                 >
@@ -427,8 +427,8 @@ export default function CobrarPage() {
           <div className="md:col-span-3 space-y-3">
             {/* Venta rápida: importes frecuentes / libre */}
             <Card className="p-3">
-              <p className="text-xs font-semibold text-[#68756D] mb-2 flex items-center gap-1">
-                <Zap size={13} className="text-[#F2B544]" /> Venta rápida
+              <p className="text-xs font-semibold text-[#6E675A] mb-2 flex items-center gap-1">
+                <Zap size={13} className="text-[#D99D48]" /> Venta rápida
               </p>
               <div className="flex flex-wrap gap-2">
                 {QUICK_AMOUNTS.map((a) => (
@@ -437,8 +437,8 @@ export default function CobrarPage() {
                     onClick={() => { setQuickAmount(quickAmount === a ? null : a); setCart([]); }}
                     className={`rounded-full px-4 py-1.5 text-sm font-bold border transition ${
                       quickAmount === a
-                        ? "bg-[#F2B544] border-[#F2B544] text-[#17221C]"
-                        : "border-[#E4E9E6] bg-white hover:border-[#F2B544]"
+                        ? "bg-[#D99D48] border-[#D99D48] text-[#302D24]"
+                        : "border-[#E4D8C3] bg-white hover:border-[#D99D48]"
                     }`}
                   >
                     ${a}
@@ -447,7 +447,7 @@ export default function CobrarPage() {
                 <div className="flex items-center gap-1">
                   <span className="text-sm text-stone-400">$</span>
                   <input
-                    className="w-20 rounded-full border border-[#E4E9E6] px-3 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#168653]/40"
+                    className="w-20 rounded-full border border-[#E4D8C3] px-3 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#B75D29]/40"
                     type="number" min="1" step="0.01" placeholder="Otro"
                     value={customAmount}
                     onChange={(e) => {
@@ -460,7 +460,7 @@ export default function CobrarPage() {
                 </div>
               </div>
               {quickAmount != null && (
-                <p className="text-xs text-[#168653] font-semibold mt-2">
+                <p className="text-xs text-[#B75D29] font-semibold mt-2">
                   Cobro rápido por {fmtMXN(quickAmount)} — toca &quot;Cobrar&quot; abajo.
                 </p>
               )}
@@ -476,10 +476,10 @@ export default function CobrarPage() {
                     key={p.id}
                     onClick={() => addToCart(p)}
                     disabled={quickAmount != null}
-                    className="puestito-touch rounded-xl border border-[#E4E9E6] bg-white p-3 text-left hover:border-[#168653] hover:shadow-sm transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:hover:border-[#E4E9E6] disabled:active:scale-100"
+                    className="puestito-touch rounded-xl border border-[#E4D8C3] bg-white p-3 text-left hover:border-[#B75D29] hover:shadow-sm transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:hover:border-[#E4D8C3] disabled:active:scale-100"
                   >
                     <p className="text-sm font-semibold leading-tight line-clamp-2">{p.name}</p>
-                    <p className="text-[#168653] font-bold mt-1">{fmtMXN(p.price)}</p>
+                    <p className="text-[#B75D29] font-bold mt-1">{fmtMXN(p.price)}</p>
                     {p.inventory && Number(p.inventory.quantity) <= 5 && (
                       <p className="text-[10px] text-amber-600">Stock: {p.inventory.quantity}</p>
                     )}
@@ -502,9 +502,9 @@ export default function CobrarPage() {
                     <p className="text-xs text-stone-400">{fmtMXN(i.product.price)} c/u</p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button aria-label={`Quitar uno de ${i.product.name}`} className="puestito-touch h-8 w-8 rounded-lg border border-[#E4E9E6] grid place-items-center text-[#68756D] hover:border-[#168653]/50 active:scale-90 transition-transform" onClick={() => setQty(i.product.id, i.qty - 1)}>−</button>
+                    <button aria-label={`Quitar uno de ${i.product.name}`} className="puestito-touch h-8 w-8 rounded-lg border border-[#E4D8C3] grid place-items-center text-[#6E675A] hover:border-[#B75D29]/50 active:scale-90 transition-transform" onClick={() => setQty(i.product.id, i.qty - 1)}>−</button>
                     <span className="w-6 text-center text-sm font-semibold tnum">{i.qty}</span>
-                    <button aria-label={`Agregar uno de ${i.product.name}`} className="puestito-touch h-8 w-8 rounded-lg border border-[#E4E9E6] grid place-items-center text-[#68756D] hover:border-[#168653]/50 active:scale-90 transition-transform" onClick={() => setQty(i.product.id, i.qty + 1)}>+</button>
+                    <button aria-label={`Agregar uno de ${i.product.name}`} className="puestito-touch h-8 w-8 rounded-lg border border-[#E4D8C3] grid place-items-center text-[#6E675A] hover:border-[#B75D29]/50 active:scale-90 transition-transform" onClick={() => setQty(i.product.id, i.qty + 1)}>+</button>
                   </div>
                   <span className="w-16 text-right font-semibold">{fmtMXN(Number(i.product.price) * i.qty)}</span>
                 </li>
@@ -513,7 +513,7 @@ export default function CobrarPage() {
             )}
 
             {quickAmount != null && (
-              <div className="rounded-xl bg-[#F7F9F7] border border-[#F2B544]/50 px-3 py-2 text-sm flex justify-between">
+              <div className="rounded-xl bg-[#F7F0E4] border border-[#D99D48]/50 px-3 py-2 text-sm flex justify-between">
                 <span className="text-stone-600">Venta rápida</span>
                 <span className="font-bold">{fmtMXN(quickAmount)}</span>
               </div>
@@ -532,9 +532,9 @@ export default function CobrarPage() {
               </select>
             )}
 
-            <div className="border-t border-[#E4E9E6] mt-3 pt-3 space-y-3">
+            <div className="border-t border-[#E4D8C3] mt-3 pt-3 space-y-3">
               <div className="flex justify-between font-bold text-lg tnum">
-                <span>Total</span><span className="text-[#168653]">{fmtMXN(effectiveTotal)}</span>
+                <span>Total</span><span className="text-[#B75D29]">{fmtMXN(effectiveTotal)}</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label="Método de pago">
@@ -548,7 +548,7 @@ export default function CobrarPage() {
                     key={m}
                     onClick={() => setMethod(m)}
                     aria-pressed={method === m}
-                    className={`puestito-touch flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold border transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${method === m ? "bg-[#168653] text-white border-[#168653]" : "border-[#E4E9E6] text-[#68756D] hover:border-[#168653]/50 hover:text-[#17221C]"}`}
+                    className={`puestito-touch flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold border transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${method === m ? "bg-[#B75D29] text-white border-[#B75D29]" : "border-[#E4D8C3] text-[#6E675A] hover:border-[#B75D29]/50 hover:text-[#302D24]"}`}
                   >
                     {icon}{label}
                   </button>

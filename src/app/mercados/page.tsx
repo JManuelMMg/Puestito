@@ -114,23 +114,23 @@ export default async function MercadosPage({
 
   // Colores pastel rotativos para los mosaicos de categorías
   const PASTELS = [
-    "bg-[#E8F5EE] text-[#105C3B]",
+    "bg-[#F3E9D7] text-[#302D24]",
     "bg-[#FDF3DC] text-[#8a5a00]",
-    "bg-[#EAF1FB] text-[#1d4ed8]",
+    "bg-[#F3E9D7] text-[#B75D29]",
     "bg-[#FCE8EC] text-[#b4233c]",
-    "bg-[#EFE9FB] text-[#5b3fb8]",
-    "bg-[#E5F4F1] text-[#0f6b5c]",
+    "bg-[#FDF3DC] text-[#8A6410]",
+    "bg-[#E9ECD9] text-[#96A24C]",
   ];
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Banner promocional */}
-      <section className="relative overflow-hidden rounded-[28px] bg-[#105C3B] text-white mb-10">
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#168653]/60" />
-        <div className="absolute right-24 -bottom-20 h-56 w-56 rounded-full bg-[#F2B544]/25" />
+      <section className="relative overflow-hidden rounded-[28px] bg-[#302D24] text-white mb-10">
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#B75D29]/60" />
+        <div className="absolute right-24 -bottom-20 h-56 w-56 rounded-full bg-[#D99D48]/25" />
         <div className="absolute right-64 top-10 h-24 w-24 rounded-full bg-white/10" />
         <div className="relative z-10 px-7 py-10 sm:px-12 sm:py-14 max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#F2B544] mb-3">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#D99D48] mb-3">
             Mercado en tu bolsillo
           </p>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.05]">
@@ -143,7 +143,7 @@ export default async function MercadosPage({
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
               href="/mercados/buscar"
-              className="inline-flex items-center gap-2 rounded-full bg-[#F2B544] px-6 py-3 text-sm font-extrabold text-[#17221C] hover:brightness-95 transition"
+              className="inline-flex items-center gap-2 rounded-full bg-[#D99D48] px-6 py-3 text-sm font-extrabold text-[#302D24] hover:brightness-95 transition"
             >
               <Search size={17} /> Buscar productos
             </Link>
@@ -160,7 +160,7 @@ export default async function MercadosPage({
       {/* Categorías en mosaico */}
       {categoryNames.length > 0 && (
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-[#17221C] mb-4">Explora por categoría</h2>
+          <h2 className="text-lg font-bold text-[#302D24] mb-4">Explora por categoría</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {categoryNames.slice(0, 12).map((c, i) => (
               <Link
@@ -182,9 +182,9 @@ export default async function MercadosPage({
       )}
 
       {markets.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E4E9E6] bg-white p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-[#E4D8C3] bg-white p-12 text-center">
           <Store size={40} className="mx-auto text-stone-300 mb-3" />
-          <p className="font-semibold text-[#17221C]">
+          <p className="font-semibold text-[#302D24]">
             {query ? "Sin resultados para tu búsqueda" : "Aún no hay mercados publicados"}
           </p>
           <p className="text-sm text-stone-400 mt-1">
@@ -193,7 +193,7 @@ export default async function MercadosPage({
         </div>
       ) : (
         <>
-          <h2 id="mercados" className="text-lg font-bold text-[#17221C] mb-4 scroll-mt-24">
+          <h2 id="mercados" className="text-lg font-bold text-[#302D24] mb-4 scroll-mt-24">
             Mercados populares
             <span className="ml-2 text-sm font-normal text-stone-400">({markets.length})</span>
           </h2>
@@ -205,23 +205,23 @@ export default async function MercadosPage({
               <Link
                 key={m.id}
                 href={`/mercados/${m.id}`}
-                className="group bg-white rounded-3xl border border-[#E4E9E6] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#168653]/30 transition-all duration-200 flex flex-col"
+                className="group bg-white rounded-3xl border border-[#E4D8C3] overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#B75D29]/30 transition-all duration-200 flex flex-col"
               >
-                <div className="h-44 bg-[#E8F5EE] relative">
+                <div className="h-44 bg-[#F3E9D7] relative">
                   {m.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 grid place-items-center">
-                      <Store size={48} className="text-[#168653]/30" />
+                      <Store size={48} className="text-[#B75D29]/30" />
                     </div>
                   )}
-                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#105C3B]">
+                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[#302D24]">
                     {m._count.stalls} puestos
                   </span>
                 </div>
                 <div className="p-4 flex flex-col flex-1">
-                  <h2 className="font-bold text-[#17221C] group-hover:text-[#168653] transition">{m.name}</h2>
+                  <h2 className="font-bold text-[#302D24] group-hover:text-[#B75D29] transition">{m.name}</h2>
                   {(() => {
                     const r = ratingOf(m.id);
                     return r.avg != null ? (
@@ -244,15 +244,15 @@ export default async function MercadosPage({
                     )}
                   </div>
                   {topProducts.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-[#EDF1EE] flex flex-wrap gap-1.5">
+                    <div className="mt-3 pt-3 border-t border-[#EFE3C9] flex flex-wrap gap-1.5">
                       {topProducts.map((p) => (
-                        <span key={p.id} className="rounded-full bg-[#F7F9F7] border border-[#E4E9E6] px-2 py-0.5 text-[11px] text-stone-600">
+                        <span key={p.id} className="rounded-full bg-[#F7F0E4] border border-[#E4D8C3] px-2 py-0.5 text-[11px] text-stone-600">
                           {p.name} · {fmtMXN(Number(p.price))}
                         </span>
                       ))}
                     </div>
                   )}
-                  <span className="mt-auto pt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#168653] px-4 py-2 text-sm font-bold text-white group-hover:bg-[#105C3B] transition">
+                  <span className="mt-auto pt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#B75D29] px-4 py-2 text-sm font-bold text-white group-hover:bg-[#302D24] transition">
                     Ver mercado <ArrowRight size={15} />
                   </span>
                 </div>

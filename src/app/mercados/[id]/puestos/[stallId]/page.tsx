@@ -85,9 +85,9 @@ export default async function StallPage({
     <div className="max-w-6xl mx-auto px-4 py-6">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-xs text-stone-400 mb-4">
-        <Link href="/mercados" className="hover:text-[#168653]">Mercados</Link>
+        <Link href="/mercados" className="hover:text-[#B75D29]">Mercados</Link>
         <ChevronRight size={12} />
-        <Link href={`/mercados/${stall.market.id}`} className="hover:text-[#168653] truncate max-w-[200px]">
+        <Link href={`/mercados/${stall.market.id}`} className="hover:text-[#B75D29] truncate max-w-[200px]">
           {stall.market.name}
         </Link>
         <ChevronRight size={12} />
@@ -95,20 +95,20 @@ export default async function StallPage({
       </nav>
 
       {/* Header del puesto — banda de categoría + card */}
-      <div className="bg-white rounded-3xl border border-[#E4E9E6] overflow-hidden shadow-sm mb-6">
-        <div className="h-28 bg-[#E8F5EE] relative flex items-end p-5">
-          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white/80 backdrop-blur text-[#105C3B] font-extrabold text-3xl shadow-sm">
+      <div className="bg-white rounded-3xl border border-[#E4D8C3] overflow-hidden shadow-sm mb-6">
+        <div className="h-28 bg-[#F3E9D7] relative flex items-end p-5">
+          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white/80 backdrop-blur text-[#302D24] font-extrabold text-3xl shadow-sm">
             {stall.number}
           </span>
           {stall.category?.name && (
-            <span className="absolute top-4 right-4 rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-[#17221C]">
+            <span className="absolute top-4 right-4 rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-[#302D24]">
               {stall.category.name}
             </span>
           )}
         </div>
         <div className="p-5 flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-extrabold text-[#17221C] truncate">{stall.name}</h1>
+            <h1 className="text-2xl font-extrabold text-[#302D24] truncate">{stall.name}</h1>
             <p className="text-sm text-stone-500 truncate">
               {stall.merchant?.user?.name ?? "Comerciante"}
             </p>
@@ -126,7 +126,7 @@ export default async function StallPage({
               href={`https://www.google.com/maps/dir/?api=1&destination=${mapLat},${mapLng}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E9E6] px-4 py-2.5 text-sm font-bold text-[#17221C] hover:border-[#168653]/40 hover:text-[#168653] transition"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E4D8C3] px-4 py-2.5 text-sm font-bold text-[#302D24] hover:border-[#B75D29]/40 hover:text-[#B75D29] transition"
             >
               <Navigation size={14} /> Cómo llegar
             </a>
@@ -138,7 +138,7 @@ export default async function StallPage({
       </div>
 
       {stall.promotion && (
-        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-[#F2B544]/50 bg-[#F2B544]/10 px-4 py-3">
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-[#D99D48]/50 bg-[#D99D48]/10 px-4 py-3">
           <TicketPercent size={20} className="text-[#8a5a00] shrink-0" />
           <p className="text-sm font-semibold text-[#8a5a00]">{stall.promotion}</p>
         </div>
@@ -173,13 +173,13 @@ export default async function StallPage({
       {mapLat != null && mapLng != null && (
         <div className="mt-10">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-[#17221C]">
+            <h2 className="text-lg font-bold text-[#302D24]">
               ¿Dónde queda el puesto {stall.number}?
               {stall.location?.name ? ` — ${stall.location.name}` : ""}
             </h2>
             <Link
               href={`/mercados/${stall.market.id}/mapa`}
-              className="text-xs font-semibold text-[#168653] hover:underline"
+              className="text-xs font-semibold text-[#B75D29] hover:underline"
             >
               Ver croquis del mercado →
             </Link>
@@ -188,7 +188,7 @@ export default async function StallPage({
             const lat = mapLat;
             const lng = mapLng;
             return (
-              <div className="rounded-3xl overflow-hidden border border-[#E4E9E6] bg-white shadow-sm">
+              <div className="rounded-3xl overflow-hidden border border-[#E4D8C3] bg-white shadow-sm">
                 <div className="h-[320px] sm:h-[400px]">
                   <MarketMap
                     lat={lat}

@@ -57,56 +57,68 @@ body::-webkit-scrollbar-thumb {
 
 
 @theme {
+  /* Paleta oficial Puestito — mercados mexicanos.
+     Terracota #B75D29 · Mostaza #D99D48 · Oliva #96A24C · Crema #EFE3C9 · Carbón #302D24 */
+
   /* Brand / interactive */
-  --color-primary: #2563eb;
-  --color-primary-soft: #79a3ff;
-  --color-primary-strong: #0052cc;
-  --color-accent: #006aff;
-  --color-accent-strong: #0041ff;
-  --color-info: #02b1fd;
+  --color-primary: #B75D29;
+  --color-primary-soft: #D99D48;
+  --color-primary-strong: #9A4A20;
+  --color-accent: #D99D48;
+  --color-accent-strong: #B75D29;
+  --color-info: #96A24C;
   --color-action: #FFFFFFB2;
 
   /* Status */
-  --color-danger: #ff4a4a;
-  --color-danger-strong: #ff0000;
-  --color-success: #5ba34b;
-  --color-compare-active: #00ae00;
-  --color-rating: #fbbf24;
+  --color-danger: #C0392B;
+  --color-danger-strong: #96281B;
+  --color-success: #96A24C;
+  --color-compare-active: #96A24C;
+  --color-rating: #D99D48;
 
   /* Text */
-  --color-muted: #7d7d7d;
-  --color-muted-strong: #525252;
-  --color-muted-cool: #818a9c;
-  --color-ink: #2c2c2c;
-  --color-light-primary: #E9E9E9;
-  --color-dark-primary: #404040;
-  --color-light-secondary: #333333;
-  --color-tertiary: #F8AF00;
-  --color-quaternary: #e5e7eb;
-  --color-quinary: #666666;
-  --color-senary: #171717;
-  --color-septenary: #f2f2f2;
-  --color-octonary: #5a8eff;
-  --color-novenary: #e3ecff;
-  --color-denary: #314779;
+  --color-muted: #6E675A;
+  --color-muted-strong: #4A453C;
+  --color-muted-cool: #7A7264;
+  --color-ink: #302D24;
+  --color-light-primary: #EFE3C9;
+  --color-dark-primary: #3E3A30;
+  --color-light-secondary: #302D24;
+  --color-tertiary: #D99D48;
+  --color-quaternary: #E4D8C3;
+  --color-quinary: #5C564A;
+  --color-senary: #302D24;
+  --color-septenary: #F7F0E4;
+  --color-octonary: #B75D29;
+  --color-novenary: #F3E9D7;
+  --color-denary: #6E4B2A;
 
+  /* Paleta oficial (tokens semánticos) */
+  --color-terracota: #B75D29;
+  --color-terracota-dark: #9A4A20;
+  --color-mostaza: #D99D48;
+  --color-oliva: #96A24C;
+  --color-crema: #EFE3C9;
+  --color-crema-light: #F7F0E4;
+  --color-carbon: #302D24;
+  --color-carbon-light: #3E3A30;
 
   /* Borders */
-  --color-border: #e9e9e9;
-  --color-border-muted: #e5e7eb;
-  --color-border-cool: #91a4b633;
+  --color-border: #E4D8C3;
+  --color-border-muted: #EDE3D2;
+  --color-border-cool: #B75D2933;
   /* #404040 dark-mode border uses the existing `dark-grey` token */
 
   /* Misc brand */
-  --color-brand-navy: #060c3b;
+  --color-brand-navy: #302D24;
   /* Surfaces */
-  --color-surface-cool: #f5f7fa;
-  --color-surface-muted: #ebebeb;
-  --color-surface-dark: #262626;
-  --color-surface-darker: #222222;
-  --color-surface-darkest: #171717;
-  --color-surface-navy: #1e2939;
-  --color-surface-slate: #415161;
+  --color-surface-cool: #F7F0E4;
+  --color-surface-muted: #EFE3C9;
+  --color-surface-dark: #3E3A30;
+  --color-surface-darker: #302D24;
+  --color-surface-darkest: #26231D;
+  --color-surface-navy: #302D24;
+  --color-surface-slate: #4A453C;
 
   /* Overlays (translucent black/white) */
   --color-overlay-subtle: #00000008;
@@ -130,18 +142,18 @@ body::-webkit-scrollbar-thumb {
   /* Font families */
   --font-outfit: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-outfit), system-ui, sans-serif;
-  --background: #ffffff;
-  --foreground: #000;
-  --color-selected-black: #00000099;
+  --background: #F7F0E4;
+  --foreground: #302D24;
+  --color-selected-black: #302D2499;
   --color-selected-white: #FFFFFF99;
 
-  --hero-background: #ffffff;
-  --hero-foreground: #000;
-  --dark-grey: #404040;
-  --selected-color: #e3ecff;
-  --selected-color-dark: #555b69;
-  --selected-bottom-dark: #95b6ff;
-  --selected-bg-bottom-dark: #314779;
+  --hero-background: #F7F0E4;
+  --hero-foreground: #302D24;
+  --dark-grey: #3E3A30;
+  --selected-color: #F3E9D7;
+  --selected-color-dark: #EFE3C9;
+  --selected-bottom-dark: #D99D48;
+  --selected-bg-bottom-dark: #3E3A30;
   --input-color: #b3b3b3;
   /* font size  */
   --font-size-xxs: 13px;
@@ -165,11 +177,11 @@ body::-webkit-scrollbar-thumb {
 }
 
 .dark {
-  --background: #171717;
-  --foreground: #ffffff;
+  --background: #302D24;
+  --foreground: #EFE3C9;
 
-  --hero-background: #171717;
-  --hero-foreground: #ffffff;
+  --hero-background: #302D24;
+  --hero-foreground: #EFE3C9;
 }
 
 @theme inline {
@@ -331,15 +343,15 @@ body {
 /* ─── Puestito design system ────────────────────────────────────── */
 :root {
   /* Brand (master spec) */
-  --puestito-green: #168653;
-  --puestito-green-deep: #105C3B;
-  --puestito-green-soft: #E8F5EE;
-  --puestito-cream: #F7F9F7;
-  --puestito-carbon: #17221C;
-  --puestito-muted: #68756D;
-  --puestito-yellow: #F2B544;
+  --puestito-green: #B75D29;
+  --puestito-green-deep: #302D24;
+  --puestito-green-soft: #F3E9D7;
+  --puestito-cream: #F7F0E4;
+  --puestito-carbon: #302D24;
+  --puestito-muted: #6E675A;
+  --puestito-yellow: #D99D48;
   --puestito-red: #D94B4B;
-  --puestito-border: #E4E9E6;
+  --puestito-border: #E4D8C3;
   --puestito-border-strong: #D3DCD7;
 
   /* Motion (Emil Kowalski: ease-out entradas, ease-in salidas, <300ms) */

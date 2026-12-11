@@ -721,9 +721,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     'gray': Color(0xFF9E9E9E),
 
     // Blues
-    'navy': Color(0xFF000080),
-    'navy blue': Color(0xFF000080),
-    'navyblue': Color(0xFF000080),
+    'navy': Color(0xFF302D24),
+    'navy blue': Color(0xFF302D24),
+    'navyblue': Color(0xFF302D24),
     'dark blue': Color(0xFF0D47A1),
     'darkblue': Color(0xFF0D47A1),
     'light blue': Color(0xFF64B5F6),

@@ -132,9 +132,9 @@ class DefaultAddressesSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFDCFCE7),
+        color: const Color(0xFFEEF0DC),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFB9F8CF)),
+        border: Border.all(color: const Color(0xFFDCE3C0)),
       ),
       child: Text(
         l10n.accountDefault,
@@ -142,7 +142,7 @@ class DefaultAddressesSection extends StatelessWidget {
           fontFamily: 'Roboto',
           fontWeight: FontWeight.w700,
           fontSize: 12,
-          color: Color(0xFF00A63E),
+          color: Color(0xFF96A24C),
         ),
       ),
     );

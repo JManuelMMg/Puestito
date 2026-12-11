@@ -407,9 +407,9 @@ class _ReturnCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5),
+        color: isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9),
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(10),
@@ -426,7 +426,7 @@ class _ReturnCard extends StatelessWidget {
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w500,
               fontSize: 14,
-              color: isDark ? AppColors.neutral200 : const Color(0xFF171717),
+              color: isDark ? AppColors.neutral200 : const Color(0xFF302D24),
             ),
           ),
 
@@ -446,7 +446,7 @@ class _ReturnCard extends StatelessWidget {
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w400,
                   fontSize: 14,
-                  color: isDark ? AppColors.neutral400 : const Color(0xFF525252),
+                  color: isDark ? AppColors.neutral400 : const Color(0xFF4A453C),
                 ),
               ),
             ],
@@ -465,7 +465,7 @@ class _ReturnCard extends StatelessWidget {
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w400,
               fontSize: 14,
-              color: isDark ? AppColors.neutral400 : const Color(0xFF525252),
+              color: isDark ? AppColors.neutral400 : const Color(0xFF4A453C),
             ),
           ),
           const SizedBox(height: 8),
@@ -546,11 +546,11 @@ class ReturnStatusChip extends StatelessWidget {
     } else {
       bg = isDark
           ? AppColors.neutral700.withValues(alpha: 0.4)
-          : const Color(0xFFF5F5F5);
+          : const Color(0xFFEFE3C9);
       border = isDark
           ? AppColors.neutral600.withValues(alpha: 0.5)
-          : const Color(0xFFE5E5E5);
-      text = isDark ? AppColors.neutral300 : const Color(0xFF525252);
+          : const Color(0xFFE4D8C3);
+      text = isDark ? AppColors.neutral300 : const Color(0xFF4A453C);
     }
 
     return Container(

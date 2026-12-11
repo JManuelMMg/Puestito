@@ -4,6 +4,12 @@ import { ok } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
+function marketImageFallback(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return `/image/markets/m${(h % 3) + 1}.svg`;
+}
+
 /** GET /api/v1/store/markets — mercados activos con conteo de puestos/productos. */
 export async function GET(_req: NextRequest) {
   const markets = await prisma.market.findMany({
@@ -56,7 +62,7 @@ export async function GET(_req: NextRequest) {
       address: m.address,
       latitude: m.latitude?.toString() ?? null,
       longitude: m.longitude?.toString() ?? null,
-      imageUrl: m.imageUrl,
+      imageUrl: m.imageUrl ?? marketImageFallback(m.id),
       hours: m.hours,
       activeStalls: m._count.stalls,
       categories: m._count.categories,

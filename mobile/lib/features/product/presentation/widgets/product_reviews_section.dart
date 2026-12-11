@@ -158,7 +158,7 @@ class ProductReviewsSection extends StatelessWidget {
                                   ? Icons.star_rounded
                                   : Icons.star_outline_rounded,
                               size: 14,
-                              color: const Color(0xFFFE9A00),
+                              color: const Color(0xFFD99D48),
                             ),
                         ],
                       ),
@@ -208,7 +208,7 @@ class ProductReviewsSection extends StatelessWidget {
     required double fraction,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const barColor = Color(0xFFFE9A00);
+    const barColor = Color(0xFFD99D48);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -397,7 +397,7 @@ class ProductReviewsSection extends StatelessWidget {
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
                             size: 16,
-                            color: const Color(0xFFFE9A00),
+                            color: const Color(0xFFD99D48),
                           ),
                       ],
                     ),

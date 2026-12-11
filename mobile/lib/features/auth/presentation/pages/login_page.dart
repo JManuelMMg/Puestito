@@ -84,7 +84,7 @@ class _LoginPageState extends State<LoginPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(l10n.authLoginSuccess),
-                backgroundColor: Color(0xFF00A63E),
+                backgroundColor: Color(0xFF96A24C),
               ),
             );
             // Back to the shell, on the tab the admin configured.

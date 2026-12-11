@@ -19,7 +19,7 @@ export default async function SearchPage({
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-700 mb-4">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#9A4A20] mb-4">
         <ArrowLeft size={16} /> Inicio
       </Link>
       <h1 className="text-2xl font-bold text-gray-900 mb-1">
@@ -34,14 +34,14 @@ export default async function SearchPage({
           {stalls.length > 0 && (
             <section className="mb-8">
               <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
-                <Store size={18} className="text-emerald-700" /> Puestos
+                <Store size={18} className="text-[#9A4A20]" /> Puestos
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {stalls.map((s) => (
                   <Link
                     key={s.id}
                     href={`/mercados/${s.market.id}/puestos/${s.id}`}
-                    className="bg-white rounded-2xl border border-gray-200 p-4 hover:border-emerald-500 transition-colors"
+                    className="bg-white rounded-2xl border border-gray-200 p-4 hover:border-[#F3E9D7]0 transition-colors"
                   >
                     <p className="font-semibold text-gray-900">
                       Puesto {s.number} — {s.name}

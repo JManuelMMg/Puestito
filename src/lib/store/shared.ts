@@ -110,6 +110,13 @@ export function availableStock(product: {
   return product.inventory.quantity.minus(product.inventory.reserved);
 }
 
+/** Placeholder local por producto cuando no hay imagen propia. */
+export function productImageFallback(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return `/image/products/p${(h % 6) + 1}.svg`;
+}
+
 export function serializeProduct(p: {
   id: string;
   sku: string | null;
@@ -139,7 +146,7 @@ export function serializeProduct(p: {
     sku: p.sku,
     name: p.name,
     description: p.description,
-    imageUrl: p.imageUrl,
+    imageUrl: p.imageUrl ?? productImageFallback(p.id),
     price: Number(p.price),
     promoPrice: p.promoPrice != null ? Number(p.promoPrice) : null,
     unitPrice: Number(effectivePrice(p)),

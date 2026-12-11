@@ -111,7 +111,7 @@ export default function ProductosPage() {
                 <p className="font-semibold text-sm">{p.name}</p>
                 {p.isFavorite && <span title="Favorito">⭐</span>}
               </div>
-              <p className="text-[#168653] font-bold mt-1">
+              <p className="text-[#B75D29] font-bold mt-1">
                 {p.promoPrice != null && Number(p.promoPrice) > 0 && Number(p.promoPrice) < Number(p.price) ? (
                   <>
                     <span className="text-stone-400 line-through font-normal text-xs mr-1">{fmtMXN(p.price)}</span>

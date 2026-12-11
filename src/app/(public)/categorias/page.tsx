@@ -11,7 +11,7 @@ export default async function CategoriasPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-emerald-700 mb-6">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[#9A4A20] mb-6">
         <ArrowLeft size={16} /> Inicio
       </Link>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Categorías</h1>
@@ -23,7 +23,7 @@ export default async function CategoriasPage() {
             <Link
               key={c.id}
               href={`/productos?categoria=${c.id}`}
-              className="bg-white rounded-2xl border border-gray-200 p-4 hover:border-emerald-500 hover:shadow-sm transition-all"
+              className="bg-white rounded-2xl border border-gray-200 p-4 hover:border-[#F3E9D7]0 hover:shadow-sm transition-all"
             >
               <p className="font-semibold text-gray-900">{c.name}</p>
               <p className="text-xs text-gray-400 mt-1">{c.productCount} productos</p>

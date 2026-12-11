@@ -46,7 +46,7 @@ export default function AddToCartButton({
               onClick={() => setVariantId(v.id)}
               className={`rounded-xl border px-3 py-2 text-sm ${
                 variantId === v.id
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold"
+                  ? "border-[#9A4A20] bg-[#F3E9D7] text-[#7A3A18] font-semibold"
                   : "border-gray-200 text-gray-600 hover:border-gray-300"
               }`}
             >
@@ -79,7 +79,7 @@ export default function AddToCartButton({
           type="button"
           onClick={add}
           disabled={!inStock || loading}
-          className="flex-1 rounded-xl bg-emerald-700 text-white py-3 text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 transition-colors"
+          className="flex-1 rounded-xl bg-[#9A4A20] text-white py-3 text-sm font-semibold hover:bg-[#7A3A18] disabled:opacity-50 transition-colors"
         >
           {loading ? "Agregando…" : added ? "✓ Agregado" : "Agregar al pedido"}
         </button>

@@ -71,7 +71,7 @@ class _SocialIconButton extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF404040) : Colors.white,
+            color: isDark ? const Color(0xFF4A453C) : Colors.white,
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(

@@ -30,22 +30,22 @@ export default function PuestitoRegisterPage() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F9F7] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F0E4] px-4">
         <Card className="w-full max-w-sm p-8 text-center">
           <h1 className="text-xl font-bold mb-2">Cuenta creada</h1>
           <p className="text-sm text-stone-500 mb-6">
             Tu cuenta está lista. Un administrador de mercado deberá asignarte a un puesto.
           </p>
-          <Link href="/puesto/login" className="text-[#168653] font-semibold">Ir a iniciar sesión →</Link>
+          <Link href="/puesto/login" className="text-[#B75D29] font-semibold">Ir a iniciar sesión →</Link>
         </Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F7F9F7] px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F0E4] px-4">
       <Card className="w-full max-w-sm p-8">
-        <h1 className="text-2xl font-bold text-[#17221C] mb-1">Crear cuenta</h1>
+        <h1 className="text-2xl font-bold text-[#302D24] mb-1">Crear cuenta</h1>
         <p className="text-sm text-stone-500 mb-6">Únete a Puestito como comerciante o administrador.</p>
         <form onSubmit={onSubmit} className="space-y-4">
           <Field label="Nombre completo">
@@ -66,7 +66,7 @@ export default function PuestitoRegisterPage() {
           </Btn>
         </form>
         <p className="text-xs text-stone-400 mt-4 text-center">
-          ¿Ya tienes cuenta? <Link href="/puesto/login" className="text-[#168653] font-medium">Inicia sesión</Link>
+          ¿Ya tienes cuenta? <Link href="/puesto/login" className="text-[#B75D29] font-medium">Inicia sesión</Link>
         </p>
       </Card>
     </div>

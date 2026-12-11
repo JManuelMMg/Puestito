@@ -52,7 +52,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: const Color(0xFF00A63E),
+                backgroundColor: const Color(0xFF96A24C),
               ),
             );
             Navigator.of(context).pop();

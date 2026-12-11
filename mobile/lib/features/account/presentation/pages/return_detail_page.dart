@@ -330,7 +330,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
         fontFamily: 'Roboto',
         fontWeight: FontWeight.w700,
         fontSize: 16,
-        color: isDark ? AppColors.neutral200 : const Color(0xFF171717),
+        color: isDark ? AppColors.neutral200 : const Color(0xFF302D24),
       ),
     );
   }
@@ -344,7 +344,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
       decoration: BoxDecoration(
         color: isDark ? AppColors.neutral800 : AppColors.white,
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(12),
@@ -363,7 +363,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
                 fontFamily: 'Roboto',
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
-                color: isDark ? AppColors.neutral200 : const Color(0xFF171717),
+                color: isDark ? AppColors.neutral200 : const Color(0xFF302D24),
               ),
             ),
           ),
@@ -407,7 +407,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
                   fontSize: 14,
                   color: isDark
                       ? AppColors.neutral200
-                      : const Color(0xFF171717),
+                      : const Color(0xFF302D24),
                 ),
               ),
             ),
@@ -445,7 +445,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w400,
               fontSize: 14,
-              color: isDark ? AppColors.neutral400 : const Color(0xFF525252),
+              color: isDark ? AppColors.neutral400 : const Color(0xFF4A453C),
             ),
           ),
         ),
@@ -490,7 +490,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
       decoration: BoxDecoration(
         color: isDark ? AppColors.neutral800 : AppColors.white,
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(12),
@@ -507,12 +507,12 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? AppColors.neutral700
-                      : const Color(0xFFF5F5F5),
+                      : const Color(0xFFEFE3C9),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isDark
                         ? AppColors.neutral600
-                        : const Color(0xFFE5E5E5),
+                        : const Color(0xFFE4D8C3),
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -609,7 +609,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w500,
               fontSize: 13,
-              color: isDark ? AppColors.neutral400 : const Color(0xFF525252),
+              color: isDark ? AppColors.neutral400 : const Color(0xFF4A453C),
             ),
           ),
         ),
@@ -620,7 +620,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w600,
               fontSize: 13,
-              color: isDark ? AppColors.neutral200 : const Color(0xFF171717),
+              color: isDark ? AppColors.neutral200 : const Color(0xFF302D24),
             ),
           ),
         ),
@@ -681,7 +681,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
                 fontFamily: 'Roboto',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
-                color: isDark ? AppColors.neutral200 : const Color(0xFF171717),
+                color: isDark ? AppColors.neutral200 : const Color(0xFF302D24),
               ),
             ),
             const SizedBox(height: 12),
@@ -738,7 +738,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
         color: isDark ? AppColors.neutral800 : AppColors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5),
+          color: isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3),
           width: 1,
         ),
       ),
@@ -834,11 +834,11 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
               style: OutlinedButton.styleFrom(
                 foregroundColor: isDark
                     ? AppColors.neutral200
-                    : const Color(0xFF0F172A),
+                    : const Color(0xFF302D24),
                 side: BorderSide(
                   color: isDark
                       ? AppColors.neutral500
-                      : const Color(0xFF0F172A),
+                      : const Color(0xFF302D24),
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(6),
@@ -913,7 +913,7 @@ class _ReturnDetailBodyState extends State<_ReturnDetailBody> {
                 return ElevatedButton(
                   onPressed: state.sendingMessage ? null : _sendMessage,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: const Color(0xFF302D24),
                     foregroundColor: AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -1208,11 +1208,11 @@ class _MessageBubble extends StatelessWidget {
     // Customer: soft light blue tint on right
     final bubbleColor = isCustomer
         ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF0F6FF))
-        : (isDark ? AppColors.neutral800 : const Color(0xFFF5F5F5));
+        : (isDark ? AppColors.neutral800 : const Color(0xFFEFE3C9));
 
     final borderColor = isCustomer
         ? (isDark ? const Color(0xFF334155) : const Color(0xFFD6E4FF))
-        : (isDark ? AppColors.neutral700 : const Color(0xFFE5E5E5));
+        : (isDark ? AppColors.neutral700 : const Color(0xFFE4D8C3));
 
     return Align(
       alignment: isCustomer ? Alignment.centerRight : Alignment.centerLeft,
@@ -1243,7 +1243,7 @@ class _MessageBubble extends StatelessWidget {
                     fontSize: 12,
                     color: isDark
                         ? AppColors.neutral200
-                        : const Color(0xFF171717),
+                        : const Color(0xFF302D24),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1266,7 +1266,7 @@ class _MessageBubble extends StatelessWidget {
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
                 height: 1.35,
-                color: isDark ? AppColors.neutral200 : const Color(0xFF262626),
+                color: isDark ? AppColors.neutral200 : const Color(0xFF3E3A30),
               ),
             ),
             if (message.hasAttachment) ...[

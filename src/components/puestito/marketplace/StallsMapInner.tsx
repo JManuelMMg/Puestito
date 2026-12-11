@@ -25,7 +25,7 @@ export interface StallMapItem {
 // Pin verde de puesto: círculo con número.
 function stallIcon(item: StallMapItem) {
   const hasPromo = !!item.promotion;
-  const bg = item.status && item.status !== "ACTIVE" ? "#9CA3AF" : hasPromo ? "#B45309" : "#168653";
+  const bg = item.status && item.status !== "ACTIVE" ? "#9CA3AF" : hasPromo ? "#B45309" : "#B75D29";
   return L.divIcon({
     className: "puestito-stall-pin",
     html: `<div style="
@@ -46,10 +46,10 @@ const marketIcon = L.divIcon({
   className: "puestito-market-pin",
   html: `<div style="
     width:38px;height:38px;border-radius:12px;
-    background:#105C3B;border:3px solid #fff;
+    background:#302D24;border:3px solid #fff;
     box-shadow:0 4px 14px rgba(16,92,59,.4);
     display:flex;align-items:center;justify-content:center;
-    color:#F2B544;font:800 16px/1 Inter,sans-serif;
+    color:#D99D48;font:800 16px/1 Inter,sans-serif;
   ">P</div>`,
   iconSize: [38, 38],
   iconAnchor: [19, 19],
@@ -121,7 +121,7 @@ export default function StallsMapInner({
         <Marker position={[marketLat, marketLng]} icon={marketIcon}>
           <Popup>
             <div className="min-w-[170px]">
-              <p className="font-bold text-[#17221C] text-sm leading-tight">{marketName}</p>
+              <p className="font-bold text-[#302D24] text-sm leading-tight">{marketName}</p>
               {marketAddress && <p className="text-xs text-stone-500 mt-1">{marketAddress}</p>}
             </div>
           </Popup>
@@ -132,7 +132,7 @@ export default function StallsMapInner({
         <Marker key={s.id} position={[s.lat, s.lng]} icon={stallIcon(s)}>
           <Popup>
             <div className="min-w-[200px]">
-              <p className="font-bold text-[#17221C] text-sm leading-tight">
+              <p className="font-bold text-[#302D24] text-sm leading-tight">
                 Puesto {s.number} — {s.name}
               </p>
               <p className="text-xs text-stone-500 mt-0.5">
@@ -142,18 +142,18 @@ export default function StallsMapInner({
               </p>
               {s.ratingAvg != null && (
                 <p className="text-xs mt-1">
-                  <span className="text-[#F2B544]">★</span>{" "}
-                  <span className="font-semibold text-[#17221C]">{s.ratingAvg.toFixed(1)}</span>
+                  <span className="text-[#D99D48]">★</span>{" "}
+                  <span className="font-semibold text-[#302D24]">{s.ratingAvg.toFixed(1)}</span>
                   <span className="text-stone-400"> ({s.reviewCount})</span>
                 </p>
               )}
               {s.promotion && (
-                <p className="mt-1.5 rounded-lg bg-[#F2B544]/20 px-2 py-1 text-[11px] font-semibold text-[#8a5a00]">
+                <p className="mt-1.5 rounded-lg bg-[#D99D48]/20 px-2 py-1 text-[11px] font-semibold text-[#8a5a00]">
                   {s.promotion}
                 </p>
               )}
               <div className="mt-2 flex flex-col gap-1 text-xs font-semibold">
-                <a href={s.stallHref} className="text-[#168653] hover:underline">
+                <a href={s.stallHref} className="text-[#B75D29] hover:underline">
                   Ver puesto y catálogo →
                 </a>
                 <a

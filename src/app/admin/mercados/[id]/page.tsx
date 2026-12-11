@@ -145,7 +145,7 @@ export default function MercadoDetailPage() {
       )}
 
       {stalls.length === 0 ? <EmptyState title="Sin puestos" /> : (
-        <Card className="divide-y divide-[#EDF1EE]">
+        <Card className="divide-y divide-[#EFE3C9]">
           {stalls.map((s) => (
             <div key={s.id} className="px-4 py-3 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-40">
@@ -166,8 +166,8 @@ export default function MercadoDetailPage() {
               {s.status === "PENDING" && <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setStatus(s.id, "ACTIVE")}>Activar</Btn>}
               {s.status === "ACTIVE" && <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setStatus(s.id, "SUSPENDED")}>Suspender</Btn>}
               {editStall === s.id && (
-                <div className="w-full rounded-xl bg-[#F7F9F7] border border-[#E4E9E6] p-3 mt-1">
-                  <p className="text-xs font-bold text-[#17221C] mb-2">Ubicación en mapa, croquis y promoción</p>
+                <div className="w-full rounded-xl bg-[#F7F0E4] border border-[#E4D8C3] p-3 mt-1">
+                  <p className="text-xs font-bold text-[#302D24] mb-2">Ubicación en mapa, croquis y promoción</p>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <Field label="Zona / pasillo"><input className={inputCls} value={geoForm.zone} onChange={(e) => setGeoForm({ ...geoForm, zone: e.target.value })} placeholder="Ej. Pasillo A" /></Field>
                     <Field label="Latitud"><input className={inputCls} type="number" step="any" value={geoForm.latitude} onChange={(e) => setGeoForm({ ...geoForm, latitude: e.target.value })} placeholder="19.4326" /></Field>
@@ -190,7 +190,7 @@ export default function MercadoDetailPage() {
 
       {/* Avisos del mercado */}
       <div className="flex justify-between items-center">
-        <h2 className="font-bold flex items-center gap-2"><Megaphone size={18} className="text-[#F2B544]" /> Avisos ({announcements.length})</h2>
+        <h2 className="font-bold flex items-center gap-2"><Megaphone size={18} className="text-[#D99D48]" /> Avisos ({announcements.length})</h2>
         <Btn variant="ghost" onClick={() => setShowAnnForm(!showAnnForm)}>+ Publicar aviso</Btn>
       </div>
 
@@ -206,7 +206,7 @@ export default function MercadoDetailPage() {
       )}
 
       {announcements.length > 0 && (
-        <Card className="divide-y divide-[#EDF1EE]">
+        <Card className="divide-y divide-[#EFE3C9]">
           {announcements.map((a) => (
             <div key={a.id} className="px-4 py-3 flex items-start gap-3">
               <div className="flex-1 min-w-0">
@@ -225,7 +225,7 @@ export default function MercadoDetailPage() {
       )}
 
       <p className="text-xs text-stone-400">
-        <Link href="/admin/mercados" className="text-[#168653]">← Volver a mercados</Link>
+        <Link href="/admin/mercados" className="text-[#B75D29]">← Volver a mercados</Link>
       </p>
     </div>
   );

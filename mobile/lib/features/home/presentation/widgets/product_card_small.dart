@@ -93,7 +93,7 @@ class ProductCardSmall extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: product.hasSaleBadge
                               ? const Color(0xFFDC2626)
-                              : const Color(0xFF0F172A),
+                              : const Color(0xFF302D24),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(

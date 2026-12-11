@@ -4,37 +4,44 @@ import 'package:flutter/material.dart';
 /// Light mode: node-id=92-1679
 /// Dark mode: node-id=92-1730
 
+/// Paleta oficial Puestito — mercados mexicanos.
+/// Terracota #B75D29 · Mostaza #D99D48 · Oliva #96A24C · Crema #EFE3C9 · Carbón #302D24
 class AppColors {
-  // Primary
-  static const Color primary500 = Color(0xFFFF6900);
-  static const Color primary600 = Color(0xFFF54900);
+  // Brand
+  static const Color primary500 = Color(0xFFB75D29); // terracota
+  static const Color primary600 = Color(0xFF9A4A20); // terracota oscuro
+  static const Color accent500 = Color(0xFFD99D48);  // mostaza
+  static const Color olive500 = Color(0xFF96A24C);   // oliva
+  static const Color cream50 = Color(0xFFF7F0E4);
+  static const Color cream100 = Color(0xFFEFE3C9);
+  static const Color carbon900 = Color(0xFF302D24);
 
   // Neutral - Light
-  static const Color neutral50 = Color(0xFFFAFAFA);
-  static const Color neutral100 = Color(0xFFF5F5F5);
-  static const Color neutral200 = Color(0xFFE5E5E5);
-  static const Color neutral300 = Color(0xFFD4D4D4);
-  static const Color neutral400 = Color(0xFFA1A1A1);
-  static const Color neutral500 = Color(0xFF737373);
-  static const Color neutral600 = Color(0xFF525252);
-  static const Color neutral700 = Color(0xFF404040);
-  static const Color neutral800 = Color(0xFF262626);
-  static const Color neutral900 = Color(0xFF171717);
+  static const Color neutral50 = Color(0xFFF7F0E4);
+  static const Color neutral100 = Color(0xFFEFE3C9);
+  static const Color neutral200 = Color(0xFFE4D8C3);
+  static const Color neutral300 = Color(0xFFD8CBB2);
+  static const Color neutral400 = Color(0xFFA79B85);
+  static const Color neutral500 = Color(0xFF6E675A);
+  static const Color neutral600 = Color(0xFF5C564A);
+  static const Color neutral700 = Color(0xFF4A453C);
+  static const Color neutral800 = Color(0xFF3E3A30);
+  static const Color neutral900 = Color(0xFF302D24);
 
   // Status
-  static const Color successGreen = Color(0xFF00A63E);
-  static const Color success50 = Color(0xFFF0FDF4);
-  static const Color success500 = Color(0xFF00C950);
-  static const Color success700 = Color(0xFF008236);
-  static const Color errorRed = Color(0xFFFB2C36);
+  static const Color successGreen = Color(0xFF96A24C);
+  static const Color success50 = Color(0xFFEEF0DC);
+  static const Color success500 = Color(0xFF96A24C);
+  static const Color success700 = Color(0xFF6E7A34);
+  static const Color errorRed = Color(0xFFC0392B);
 
   // Process / Info
-  static const Color process600 = Color(0xFF155DFC);
-  static const Color process700 = Color(0xFF1447E6);
+  static const Color process600 = Color(0xFFB75D29);
+  static const Color process700 = Color(0xFF9A4A20);
 
   // Static
   static const Color white = Color(0xFFFFFFFF);
-  static const Color black = Color(0xFF000000);
+  static const Color black = Color(0xFF302D24);
 }
 
 class AppTextStyles {

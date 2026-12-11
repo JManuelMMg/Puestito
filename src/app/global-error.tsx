@@ -3,7 +3,7 @@
 export default function GlobalError({ reset }: { reset: () => void }) {
   return (
     <html lang="es">
-      <body style={{ margin: 0, fontFamily: "Inter, system-ui, sans-serif", background: "#F7F9F7" }}>
+      <body style={{ margin: 0, fontFamily: "Inter, system-ui, sans-serif", background: "#F7F0E4" }}>
         <div
           style={{
             minHeight: "100vh",
@@ -18,7 +18,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
               maxWidth: "24rem",
               width: "100%",
               background: "#fff",
-              border: "1px solid #E4E9E6",
+              border: "1px solid #E4D8C3",
               borderRadius: "1rem",
               padding: "2rem",
               textAlign: "center",
@@ -40,10 +40,10 @@ export default function GlobalError({ reset }: { reset: () => void }) {
             >
               !
             </div>
-            <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 800, color: "#17221C" }}>
+            <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 800, color: "#302D24" }}>
               Algo salió mal
             </h2>
-            <p style={{ margin: "0.5rem 0 1.5rem", fontSize: "0.875rem", color: "#68756D", lineHeight: 1.5 }}>
+            <p style={{ margin: "0.5rem 0 1.5rem", fontSize: "0.875rem", color: "#6E675A", lineHeight: 1.5 }}>
               Ocurrió un error inesperado. Puede ser temporal — intenta de
               nuevo en un momento.
             </p>
@@ -54,7 +54,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
                 width: "100%",
                 border: "none",
                 borderRadius: "0.75rem",
-                background: "#168653",
+                background: "#B75D29",
                 color: "#fff",
                 fontSize: "0.875rem",
                 fontWeight: 600,

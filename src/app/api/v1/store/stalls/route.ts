@@ -4,6 +4,12 @@ import { ok } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
+function stallImageFallback(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return `/image/stalls/s${(h % 3) + 1}.svg`;
+}
+
 /** GET /api/v1/store/stalls?marketId= — puestos activos de un mercado. */
 export async function GET(req: NextRequest) {
   const marketId = req.nextUrl.searchParams.get("marketId");
@@ -39,7 +45,7 @@ export async function GET(req: NextRequest) {
       number: s.number,
       name: s.name,
       description: s.description,
-      photoUrl: s.photoUrl,
+      photoUrl: s.photoUrl ?? stallImageFallback(s.id),
       promotion: s.promotion,
       category: s.category,
       productCount: s._count.products,

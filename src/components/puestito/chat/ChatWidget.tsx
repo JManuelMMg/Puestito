@@ -58,7 +58,7 @@ function renderInline(text: string): React.ReactNode[] {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       if (linkMatch) {
         parts.push(
-          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#168653] underline underline-offset-2">
+          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#B75D29] underline underline-offset-2">
             {linkMatch[1]}
           </a>,
         );
@@ -218,7 +218,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
         <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
           <div
             role="status"
-            className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#603D31] shadow-lg shadow-[#603D31]/10"
+            className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#4A3B2A] shadow-lg shadow-[#4A3B2A]/10"
           >
             ¡Hola! Soy Canelito, tu chatbot de Puestito 🐾
           </div>
@@ -226,7 +226,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             type="button"
             onClick={openChat}
             aria-label="Abrir el chatbot de Canelito"
-            className="canelito-float h-20 w-20 overflow-hidden rounded-[1.75rem] border-2 border-white bg-[#F7DCCB] shadow-xl shadow-[#168653]/30 transition hover:scale-110 active:scale-95 md:h-24 md:w-24"
+            className="canelito-float h-20 w-20 overflow-hidden rounded-[1.75rem] border-2 border-white bg-[#F7DCCB] shadow-xl shadow-[#B75D29]/30 transition hover:scale-110 active:scale-95 md:h-24 md:w-24"
           >
             <Image
               src="/image/canelito-avatar.png"
@@ -242,9 +242,9 @@ export function ChatWidget({ context }: { context: ChatContext }) {
 
       {/* Panel */}
       {open && (
-        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 z-50 flex h-[min(70dvh,600px)] max-h-[calc(100dvh-6rem)] w-[calc(100vw-1rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#E4E9E6] bg-white shadow-2xl md:bottom-6 md:right-4 md:h-[min(75vh,600px)] md:w-[min(94vw,400px)]">
+        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 z-50 flex h-[min(70dvh,600px)] max-h-[calc(100dvh-6rem)] w-[calc(100vw-1rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#E4D8C3] bg-white shadow-2xl md:bottom-6 md:right-4 md:h-[min(75vh,600px)] md:w-[min(94vw,400px)]">
           {/* Header */}
-          <div className="flex items-center gap-3 bg-[#105C3B] px-4 py-3 text-white">
+          <div className="flex items-center gap-3 bg-[#302D24] px-4 py-3 text-white">
             <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/40 bg-[#F7DCCB]">
               <Image
                 src="/image/canelito-reference-cutout.png"
@@ -280,14 +280,14 @@ export function ChatWidget({ context }: { context: ChatContext }) {
           </div>
 
           {/* Mensajes */}
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F9F7] px-4 py-4">
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F0E4] px-4 py-4">
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
                     m.role === "user"
-                      ? "rounded-br-md bg-[#168653] text-white"
-                      : "rounded-bl-md border border-[#E4E9E6] bg-white text-[#17221C]"
+                      ? "rounded-br-md bg-[#B75D29] text-white"
+                      : "rounded-bl-md border border-[#E4D8C3] bg-white text-[#302D24]"
                   }`}
                 >
                   {m.role === "user" ? m.content : <BotText text={m.content} />}
@@ -300,7 +300,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                           type="button"
                           onClick={() => send(s)}
                           disabled={busy}
-                          className="rounded-full border border-[#168653]/30 bg-[#E8F5EE] px-2.5 py-1 text-[11px] font-medium text-[#105C3B] transition hover:bg-[#168653]/10 disabled:opacity-50"
+                          className="rounded-full border border-[#B75D29]/30 bg-[#F3E9D7] px-2.5 py-1 text-[11px] font-medium text-[#302D24] transition hover:bg-[#B75D29]/10 disabled:opacity-50"
                         >
                           {s}
                         </button>
@@ -309,7 +309,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                         <Link
                           key={a.href}
                           href={a.href}
-                          className="rounded-full bg-[#168653] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#105C3B]"
+                          className="rounded-full bg-[#B75D29] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#302D24]"
                         >
                           {a.label}
                         </Link>
@@ -322,11 +322,11 @@ export function ChatWidget({ context }: { context: ChatContext }) {
 
             {busy && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#E4E9E6] bg-white px-4 py-3 shadow-sm">
+                <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#E4D8C3] bg-white px-4 py-3 shadow-sm">
                   {[0, 1, 2].map((d) => (
                     <span
                       key={d}
-                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#168653]"
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#B75D29]"
                       style={{ animationDelay: `${d * 120}ms` }}
                     />
                   ))}
@@ -337,11 +337,11 @@ export function ChatWidget({ context }: { context: ChatContext }) {
 
           {/* Input */}
           <form
-            className="border-t border-[#E4E9E6] bg-white p-3"
+            className="border-t border-[#E4D8C3] bg-white p-3"
             onSubmit={(e) => { e.preventDefault(); send(input); }}
           >
             {listening && interim && (
-              <p className="mb-2 rounded-xl bg-[#E8F5EE] px-3 py-1.5 text-xs text-[#105C3B]">
+              <p className="mb-2 rounded-xl bg-[#F3E9D7] px-3 py-1.5 text-xs text-[#302D24]">
                 🎙️ {interim}
               </p>
             )}
@@ -356,7 +356,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition active:scale-95 disabled:opacity-40 ${
                     listening
                       ? "animate-pulse border-[#D94B4B]/30 bg-[#D94B4B]/10 text-[#D94B4B]"
-                      : "border-[#E4E9E6] bg-[#F7F9F7] text-[#168653] hover:bg-[#E8F5EE]"
+                      : "border-[#E4D8C3] bg-[#F7F0E4] text-[#B75D29] hover:bg-[#F3E9D7]"
                   }`}
                 >
                   {listening ? <MicOff size={17} /> : <Mic size={17} />}
@@ -368,13 +368,13 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={listening ? "Escuchando… habla ahora" : speechSupported ? "Escribe o toca el micrófono…" : "Escribe tu pregunta…"}
                 maxLength={500}
-                className="flex-1 rounded-full border border-[#E4E9E6] bg-[#F7F9F7] px-4 py-2.5 text-sm text-[#17221C] placeholder:text-[#68756D]/70 focus:border-[#168653] focus:outline-none focus:ring-2 focus:ring-[#168653]/20"
+                className="flex-1 rounded-full border border-[#E4D8C3] bg-[#F7F0E4] px-4 py-2.5 text-sm text-[#302D24] placeholder:text-[#6E675A]/70 focus:border-[#B75D29] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/20"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || busy}
                 aria-label="Enviar mensaje"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#168653] text-white transition hover:bg-[#105C3B] disabled:opacity-40 active:scale-95"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#B75D29] text-white transition hover:bg-[#302D24] disabled:opacity-40 active:scale-95"
               >
                 <Send size={16} />
               </button>

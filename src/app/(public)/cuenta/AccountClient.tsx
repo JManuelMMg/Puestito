@@ -128,7 +128,7 @@ export default function AccountClient() {
             key={key}
             onClick={() => setTab(key)}
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
-              tab === key ? "border-emerald-700 text-emerald-700" : "border-transparent text-gray-500 hover:text-gray-800"
+              tab === key ? "border-[#9A4A20] text-[#9A4A20]" : "border-transparent text-gray-500 hover:text-gray-800"
             }`}
           >
             {label}
@@ -150,8 +150,8 @@ export default function AccountClient() {
             <label className="block text-xs font-medium text-gray-500 mb-1">Correo</label>
             <input value={profile?.email ?? ""} disabled className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500" />
           </div>
-          {msg && <p className="text-sm text-emerald-700">{msg}</p>}
-          <button className="rounded-xl bg-emerald-700 text-white px-5 py-2.5 text-sm font-semibold hover:bg-emerald-800">
+          {msg && <p className="text-sm text-[#9A4A20]">{msg}</p>}
+          <button className="rounded-xl bg-[#9A4A20] text-white px-5 py-2.5 text-sm font-semibold hover:bg-[#7A3A18]">
             Guardar
           </button>
         </form>
@@ -160,7 +160,7 @@ export default function AccountClient() {
       {tab === "orders" && (
         <div className="space-y-3">
           {orders.length === 0 && (
-            <p className="text-gray-500 text-sm">Aún no tienes pedidos. <Link href="/productos" className="text-emerald-700 font-semibold">Explorar catálogo</Link></p>
+            <p className="text-gray-500 text-sm">Aún no tienes pedidos. <Link href="/productos" className="text-[#9A4A20] font-semibold">Explorar catálogo</Link></p>
           )}
           {orders.map((o) => {
             const st = ORDER_STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };

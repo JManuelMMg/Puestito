@@ -1203,13 +1203,13 @@ class _OrderDetailBodyState extends State<_OrderDetailBody> {
         return const _StatusChipColors(
           bg: Color(0xFFDBEAFE),
           border: Color(0xFFBEDBFF),
-          text: Color(0xFF2B7FFF),
+          text: Color(0xFFB75D29),
         );
       case 'completed':
         return const _StatusChipColors(
-          bg: Color(0xFFDCFCE7),
-          border: Color(0xFFB9F8CF),
-          text: Color(0xFF00A63E),
+          bg: Color(0xFFEEF0DC),
+          border: Color(0xFFDCE3C0),
+          text: Color(0xFF96A24C),
         );
       case 'canceled':
       case 'cancelled':
@@ -1221,15 +1221,15 @@ class _OrderDetailBodyState extends State<_OrderDetailBody> {
         );
       case 'closed':
         return const _StatusChipColors(
-          bg: Color(0xFFF5F5F5),
-          border: Color(0xFFE5E5E5),
-          text: Color(0xFF525252),
+          bg: Color(0xFFEFE3C9),
+          border: Color(0xFFE4D8C3),
+          text: Color(0xFF4A453C),
         );
       default:
         return const _StatusChipColors(
-          bg: Color(0xFFF5F5F5),
-          border: Color(0xFFE5E5E5),
-          text: Color(0xFF525252),
+          bg: Color(0xFFEFE3C9),
+          border: Color(0xFFE4D8C3),
+          text: Color(0xFF4A453C),
         );
     }
   }
@@ -1705,7 +1705,7 @@ class _ItemCard extends StatelessWidget {
                                 fontFamily: 'Roboto',
                                 fontWeight: FontWeight.w400,
                                 fontSize: 14,
-                                color: const Color(0xFF155DFC),
+                                color: const Color(0xFFB75D29),
                               ),
                             ),
                           ),

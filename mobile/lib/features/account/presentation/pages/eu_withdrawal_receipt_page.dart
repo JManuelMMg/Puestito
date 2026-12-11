@@ -57,7 +57,7 @@ class EuWithdrawalReceiptPage extends StatelessWidget {
     if (s == 'confirmed' || s == 'refunded') {
       return isDark
           ? const Color(0xFF22C55E).withValues(alpha: 0.18)
-          : const Color(0xFFDCFCE7);
+          : const Color(0xFFEEF0DC);
     }
     if (s == 'declined') {
       return isDark
@@ -140,7 +140,7 @@ class EuWithdrawalReceiptPage extends StatelessWidget {
                       isDeclined ? Icons.close : Icons.check,
                       color: isDeclined
                           ? const Color(0xFFDC2626)
-                          : const Color(0xFF16A34A),
+                          : const Color(0xFF96A24C),
                       size: 20,
                     ),
                   ),
@@ -358,7 +358,7 @@ class EuWithdrawalReceiptPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   _TimelineStep(
                     icon: Icons.check_circle,
-                    iconColor: const Color(0xFF16A34A),
+                    iconColor: const Color(0xFF96A24C),
                     title: l10n.accountEuWithdrawNextRecorded,
                     subtitle: receivedDateText,
                     isDark: isDark,
@@ -366,7 +366,7 @@ class EuWithdrawalReceiptPage extends StatelessWidget {
                   const SizedBox(height: 12),
                   _TimelineStep(
                     icon: Icons.check_circle,
-                    iconColor: const Color(0xFF16A34A),
+                    iconColor: const Color(0xFF96A24C),
                     title: l10n.accountEuWithdrawNextEmail,
                     subtitle: l10n.accountEuWithdrawNextEmailDesc,
                     isDark: isDark,
@@ -449,7 +449,7 @@ class EuWithdrawalReceiptPage extends StatelessWidget {
                           ? Icons.check_circle
                           : Icons.radio_button_unchecked,
                       iconColor: withdrawal.status.toLowerCase() == 'refunded'
-                          ? const Color(0xFF16A34A)
+                          ? const Color(0xFF96A24C)
                           : (isDark ? AppColors.neutral500 : AppColors.neutral400),
                       title: l10n.accountEuWithdrawNextRefund,
                       subtitle: l10n.accountEuWithdrawNextRefundDesc,

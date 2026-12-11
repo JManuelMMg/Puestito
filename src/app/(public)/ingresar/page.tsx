@@ -52,14 +52,14 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-emerald-700 text-white py-3 text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50"
+            className="w-full rounded-xl bg-[#9A4A20] text-white py-3 text-sm font-semibold hover:bg-[#7A3A18] disabled:opacity-50"
           >
             {loading ? "Entrando…" : "Entrar"}
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-gray-500">
           ¿No tienes cuenta?{" "}
-          <Link href="/registrarse" className="text-emerald-700 font-semibold hover:underline">
+          <Link href="/registrarse" className="text-[#9A4A20] font-semibold hover:underline">
             Regístrate
           </Link>
         </p>

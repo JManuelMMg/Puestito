@@ -802,7 +802,7 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w600,
               fontSize: 14,
-              color: Color(0xFF155DFC),
+              color: Color(0xFFB75D29),
             ),
           ),
         ),

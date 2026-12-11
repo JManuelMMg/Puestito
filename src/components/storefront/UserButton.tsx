@@ -22,7 +22,7 @@ export default function UserButton() {
       className="flex items-center justify-center h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
     >
       {authed ? (
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-700 text-xs font-bold text-white">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#9A4A20] text-xs font-bold text-white">
           {initial}
         </span>
       ) : (

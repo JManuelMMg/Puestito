@@ -84,7 +84,7 @@ export default function MerchantDashboard() {
           data.stalls.length > 1 ? (
             <select
               aria-label="Seleccionar puesto"
-              className="rounded-xl border border-[#E4E9E6] bg-white px-3 py-2 text-sm text-[#17221C] focus:outline-none focus:ring-2 focus:ring-[#168653]/30"
+              className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-sm text-[#302D24] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/30"
               value={stallId}
               onChange={(e) => setStallId(e.target.value)}
             >
@@ -97,7 +97,7 @@ export default function MerchantDashboard() {
       />
 
       {data.stalls.length === 0 && (
-        <Card className="p-6 text-center text-[#68756D]">
+        <Card className="p-6 text-center text-[#6E675A]">
           Aún no tienes un puesto asignado. Pide a tu administrador de mercado que te vincule.
         </Card>
       )}
@@ -105,7 +105,7 @@ export default function MerchantDashboard() {
       {today && (
         <>
           {/* Hero: vendido hoy */}
-          <Card className="relative overflow-hidden bg-[#105C3B] border-transparent text-white">
+          <Card className="relative overflow-hidden bg-[#302D24] border-transparent text-white">
             <div className="relative p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -115,7 +115,7 @@ export default function MerchantDashboard() {
                   </p>
                   <p className="text-xs text-white/60 mt-2 flex items-center gap-1.5">
                     {diff != null && diff >= 0 ? (
-                      <TrendingUp size={13} className="text-[#F2B544]" />
+                      <TrendingUp size={13} className="text-[#D99D48]" />
                     ) : diff != null ? (
                       <TrendingDown size={13} className="text-white/50" />
                     ) : null}
@@ -148,7 +148,7 @@ export default function MerchantDashboard() {
           <div>
             <Link
               href="/puesto/cobrar"
-              className="puestito-touch puestito-focus group flex items-center justify-between rounded-2xl bg-[#168653] px-5 py-4 text-white transition-[background-color,transform] duration-150 hover:bg-[#0D4A30] active:scale-[0.98]"
+              className="puestito-touch puestito-focus group flex items-center justify-between rounded-2xl bg-[#B75D29] px-5 py-4 text-white transition-[background-color,transform] duration-150 hover:bg-[#302D24] active:scale-[0.98]"
             >
               <span className="flex items-center gap-3">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15">
@@ -167,10 +167,10 @@ export default function MerchantDashboard() {
                 <Link
                   key={a.href}
                   href={a.href}
-                  className="puestito-touch puestito-focus flex flex-col items-center gap-1.5 rounded-2xl border border-[#E4E9E6] bg-white px-2 py-3.5 text-center transition-[border-color,box-shadow] duration-150 hover:border-[#168653]/40 hover:shadow-sm"
+                  className="puestito-touch puestito-focus flex flex-col items-center gap-1.5 rounded-2xl border border-[#E4D8C3] bg-white px-2 py-3.5 text-center transition-[border-color,box-shadow] duration-150 hover:border-[#B75D29]/40 hover:shadow-sm"
                 >
-                  <span className="text-[#168653]">{a.icon}</span>
-                  <span className="text-xs font-semibold text-[#17221C]">{a.label}</span>
+                  <span className="text-[#B75D29]">{a.icon}</span>
+                  <span className="text-xs font-semibold text-[#302D24]">{a.label}</span>
                 </Link>
               ))}
             </div>
@@ -178,28 +178,28 @@ export default function MerchantDashboard() {
 
           {/* Actividad reciente */}
           <Card>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#EDF1EE]">
-              <h2 className="font-bold text-[#17221C]">Actividad reciente</h2>
-              <Link href="/puesto/ventas" className="text-xs font-semibold text-[#168653] hover:underline flex items-center gap-1">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFE3C9]">
+              <h2 className="font-bold text-[#302D24]">Actividad reciente</h2>
+              <Link href="/puesto/ventas" className="text-xs font-semibold text-[#B75D29] hover:underline flex items-center gap-1">
                 Ver todo <ArrowRight size={12} />
               </Link>
             </div>
-            <ul className="divide-y divide-[#EDF1EE]">
+            <ul className="divide-y divide-[#EFE3C9]">
               {data.recentSales.length === 0 && (
-                <li className="px-5 py-6 text-center text-sm text-[#68756D]">Sin ventas todavía hoy.</li>
+                <li className="px-5 py-6 text-center text-sm text-[#6E675A]">Sin ventas todavía hoy.</li>
               )}
               {data.recentSales.map((s) => (
                 <li key={s.id} className="flex items-center justify-between px-5 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#17221C] truncate">
-                      {s.number} <span className="text-[#68756D] font-normal">· puesto {s.stall.number}</span>
+                    <p className="text-sm font-medium text-[#302D24] truncate">
+                      {s.number} <span className="text-[#6E675A] font-normal">· puesto {s.stall.number}</span>
                     </p>
-                    <p className="text-xs text-[#68756D]">
+                    <p className="text-xs text-[#6E675A]">
                       {new Date(s.createdAt).toLocaleString("es-MX", { hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>
                   <div className="text-right shrink-0 ml-3">
-                    <p className="font-bold text-[#17221C] tnum">{fmtMXN(s.total)}</p>
+                    <p className="font-bold text-[#302D24] tnum">{fmtMXN(s.total)}</p>
                     <Badge tone={s.status === "PAID" ? "green" : s.status === "PENDING_PAYMENT" ? "yellow" : "neutral"}>
                       {s.status === "PAID" ? "Pagada" : s.status === "PENDING_PAYMENT" ? "Pendiente" : s.status}
                     </Badge>

@@ -33,10 +33,10 @@ export default function PuestitoLoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-[#F7F9F7]">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-[#F7F0E4]">
       {/* Panel de marca (desktop) */}
-      <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#105C3B] p-12 text-white">
-        <div className="absolute inset-x-0 bottom-0 h-1 bg-[#168653]" aria-hidden="true" />
+      <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#302D24] p-12 text-white">
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-[#B75D29]" aria-hidden="true" />
 
         <Link href="/mercados" className="relative flex items-center gap-2.5 w-fit">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-white font-bold text-xl">
@@ -76,18 +76,18 @@ export default function PuestitoLoginPage() {
       <div className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex items-center gap-2.5 mb-8">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#168653] text-white font-bold text-xl">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#B75D29] text-white font-bold text-xl">
               P
             </span>
             <div>
-              <p className="font-bold text-xl tracking-tight text-[#17221C]">Puestito</p>
-              <p className="text-xs text-[#68756D]">El poder de tu negocio, en tu mano</p>
+              <p className="font-bold text-xl tracking-tight text-[#302D24]">Puestito</p>
+              <p className="text-xs text-[#6E675A]">El poder de tu negocio, en tu mano</p>
             </div>
           </div>
 
           <Card className="p-7 sm:p-8">
-            <h1 className="text-xl font-bold text-[#17221C] tracking-tight">Iniciar sesión</h1>
-            <p className="text-sm text-[#68756D] mt-1 mb-6">
+            <h1 className="text-xl font-bold text-[#302D24] tracking-tight">Iniciar sesión</h1>
+            <p className="text-sm text-[#6E675A] mt-1 mb-6">
               Entra a tu panel de vendedor o administración.
             </p>
 
@@ -130,14 +130,14 @@ export default function PuestitoLoginPage() {
             </form>
           </Card>
 
-          <p className="text-sm text-[#68756D] mt-6 text-center">
+          <p className="text-sm text-[#6E675A] mt-6 text-center">
             ¿No tienes cuenta?{" "}
-            <Link href="/puesto/registro" className="text-[#168653] font-semibold hover:underline">
+            <Link href="/puesto/registro" className="text-[#B75D29] font-semibold hover:underline">
               Registra tu puesto
             </Link>
           </p>
-          <p className="text-xs text-[#68756D]/70 mt-3 text-center">
-            <Link href="/mercados" className="hover:text-[#168653] hover:underline">← Explorar mercados</Link>
+          <p className="text-xs text-[#6E675A]/70 mt-3 text-center">
+            <Link href="/mercados" className="hover:text-[#B75D29] hover:underline">← Explorar mercados</Link>
           </p>
         </div>
       </div>

@@ -300,12 +300,12 @@ class ProductInfoSection extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF008236) // status-success/700
-            : const Color(0xFFDCFCE7), // status-success/100
+            ? const Color(0xFF6E7A34) // status-success/700
+            : const Color(0xFFEEF0DC), // status-success/100
         border: Border.all(
           color: isDark
               ? const Color(0xFF0D542B) // status-success/900
-              : const Color(0xFFB9F8CF), // status-success/200
+              : const Color(0xFFDCE3C0), // status-success/200
         ),
         borderRadius: BorderRadius.circular(6),
       ),
@@ -317,7 +317,7 @@ class ProductInfoSection extends StatelessWidget {
           fontWeight: FontWeight.w400,
           color: isDark
               ? const Color(0xFFF0FDF4) // status-success/50
-              : const Color(0xFF00A63E), // status-success/600
+              : const Color(0xFF96A24C), // status-success/600
         ),
       ),
     );

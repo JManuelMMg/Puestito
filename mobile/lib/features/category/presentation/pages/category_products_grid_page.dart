@@ -957,7 +957,7 @@ class _ProductCardGrid extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: product.hasSaleBadge
                             ? const Color(0xFFDC2626)
-                            : const Color(0xFF0F172A),
+                            : const Color(0xFF302D24),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -1281,7 +1281,7 @@ class _ProductCardList extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   color: isDark
                       ? AppColors.neutral800
-                      : const Color(0xFFF5F5F5),
+                      : const Color(0xFFEFE3C9),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
