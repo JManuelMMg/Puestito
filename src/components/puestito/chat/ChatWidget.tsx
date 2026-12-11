@@ -1,13 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { X, Send, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
-import { apiFetch } from "@/lib/fetch";
-import { isSpeechRecognitionSupported, createRecognizer, speakAssistant, stopSpeakingAudio } from "@/modules/voice/conversation";
-
-export type ChatContext = "storefront" | "seller" | "admin";
+import {
+  X,
+  Send,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Copy,
+  Check,
+  RotateCcw,
+  Square,
+  Sparkles,
+  History,
+  Trash2,
+  PhoneCall,
+} from "lucide-react";
+import {
+  isSpeechRecognitionSupported,
+  createRecognizer,
+  speakAssistant,
+  stopSpeakingAudio,
+} from "@/modules/voice/conversation";
+import {
+  sendChatMessageStream,
+  listConversations,
+  getConversation,
+  deleteConversation,
+  type ConversationSummary,
+} from "@/lib/chat-client";
+import LivePanel from "@/components/puestito/chat/LivePanel";
+import type { ChatContext } from "@/modules/chat/types";
 
 interface ChatAction {
   label: string;
@@ -19,12 +45,19 @@ interface ChatMessage {
   content: string;
   suggestions?: string[];
   actions?: ChatAction[];
+  streaming?: boolean;
+  error?: boolean;
 }
 
 const WELCOME: Record<ChatContext, { text: string; suggestions: string[] }> = {
   storefront: {
-    text: "¡Hola! Soy Canelito, la mascota y asistente de Puestito 🐾 Puedo ayudarte a buscar productos, comparar precios, ver promociones y encontrar puestos. ¿Qué se te antoja?",
-    suggestions: ["¿Qué promociones hay?", "Buscar aguacate", "¿Qué mercados hay?", "¿A qué hora abren?"],
+    text: "¡Hola! Soy Canelito, la mascota y asistente de Puestito 🐾 Puedo ayudarte a buscar productos, comparar precios, ver promociones y encontrar mercados y puestos. ¿Qué se te antoja?",
+    suggestions: [
+      "Encuentra productos cerca de mí",
+      "Compara precios",
+      "Busca un mercado",
+      "¿Qué promociones hay?",
+    ],
   },
   seller: {
     text: "¡Hola! Soy Canelito, tu asistente de Puestito 🐾 Puedo decirte cómo van tus ventas, qué se te está acabando, tu caja y tus pedidos. ¿Qué necesitas?",
@@ -42,10 +75,30 @@ const TITLES: Record<ChatContext, string> = {
   admin: "Canelito · Asistente de administración",
 };
 
+const QUICK_ACTIONS: Record<ChatContext, { label: string; prompt: string }[]> = {
+  storefront: [
+    { label: "Buscar producto", prompt: "¿Dónde consigo " },
+    { label: "Comparar precios", prompt: "¿Cuál es más barato " },
+    { label: "Promociones", prompt: "¿Qué promociones hay?" },
+    { label: "Horarios", prompt: "¿A qué hora abren los mercados?" },
+  ],
+  seller: [
+    { label: "Mis ventas", prompt: "¿Cuánto vendí hoy?" },
+    { label: "Inventario", prompt: "¿Qué se me está acabando?" },
+    { label: "Mi caja", prompt: "¿Cómo va mi caja?" },
+    { label: "Pedidos", prompt: "¿Tengo pedidos nuevos?" },
+  ],
+  admin: [
+    { label: "Resumen", prompt: "Resumen general" },
+    { label: "Mercados", prompt: "¿Qué mercados hay?" },
+    { label: "Ventas", prompt: "¿Cuánto se vendió hoy?" },
+  ],
+};
+
 function renderInline(text: string): React.ReactNode[] {
-  // Markdown-lite: **negrita** y [texto](url)
+  // Markdown-lite: **negrita**, *cursiva* y [texto](url)
   const parts: React.ReactNode[] = [];
-  const regex = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  const regex = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
   let last = 0;
   let key = 0;
   for (const m of text.matchAll(regex)) {
@@ -54,11 +107,13 @@ function renderInline(text: string): React.ReactNode[] {
     const token = m[0];
     if (token.startsWith("**")) {
       parts.push(<strong key={key++} className="font-semibold">{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith("*")) {
+      parts.push(<em key={key++}>{token.slice(1, -1)}</em>);
     } else {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       if (linkMatch) {
         parts.push(
-          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#B75D29] underline underline-offset-2">
+          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" className="text-[#B75D29] underline underline-offset-2 dark:text-[#D99D48]">
             {linkMatch[1]}
           </a>,
         );
@@ -70,26 +125,91 @@ function renderInline(text: string): React.ReactNode[] {
   return parts;
 }
 
+/** Renderiza una línea de texto con listas markdown-lite (• y 1.). */
 function BotText({ text }: { text: string }) {
-  const blocks = text.split("\n");
+  const lines = text.split("\n");
+  const blocks: React.ReactNode[] = [];
+  let list: string[] = [];
+  let key = 0;
+
+  const flushList = () => {
+    if (!list.length) return;
+    const ordered = /^\d+[.)]\s/.test(list[0]);
+    const items = list.map((li) => li.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ""));
+    blocks.push(
+      ordered ? (
+        <ol key={key++} className="list-decimal space-y-0.5 pl-5">
+          {items.map((it, i) => (
+            <li key={i}>{renderInline(it)}</li>
+          ))}
+        </ol>
+      ) : (
+        <ul key={key++} className="list-disc space-y-0.5 pl-5">
+          {items.map((it, i) => (
+            <li key={i}>{renderInline(it)}</li>
+          ))}
+        </ul>
+      ),
+    );
+    list = [];
+  };
+
+  for (const line of lines) {
+    const isItem = /^\s*(?:[-*•]|\d+[.)])\s+/.test(line);
+    if (isItem) {
+      list.push(line);
+    } else {
+      flushList();
+      if (line.trim() === "") {
+        blocks.push(<div key={key++} className="h-1.5" />);
+      } else {
+        blocks.push(<p key={key++}>{renderInline(line)}</p>);
+      }
+    }
+  }
+  flushList();
+  return <div className="space-y-1">{blocks}</div>;
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
   return (
-    <div className="space-y-1">
-      {blocks.map((line, i) => (
-        <p key={i} className={i === 0 ? "" : ""}>{renderInline(line) || "\u00A0"}</p>
-      ))}
-    </div>
+    <button
+      type="button"
+      aria-label="Copiar respuesta"
+      title="Copiar"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        } catch {
+          /* portapapeles no disponible */
+        }
+      }}
+      className="grid h-6 w-6 place-items-center rounded-md text-[#6E675A]/60 hover:bg-black/5 hover:text-[#302D24] dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+    >
+      {copied ? <Check size={13} /> : <Copy size={13} />}
+    </button>
   );
 }
 
-export function ChatWidget({ context }: { context: ChatContext }) {
+export function ChatWidget({ context, marketId }: { context: ChatContext; marketId?: string }) {
   const [open, setOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [lastUserMessage, setLastUserMessage] = useState<string | null>(null);
+
   const recognizerRef = useRef<ReturnType<typeof createRecognizer>>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -99,10 +219,12 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     return () => clearTimeout(t);
   }, []);
 
+  const welcome = WELCOME[context];
+
   function openChat() {
     setOpen(true);
     if (messages.length === 0) {
-      setMessages([{ role: "assistant", content: WELCOME[context].text, suggestions: WELCOME[context].suggestions }]);
+      setMessages([{ role: "assistant", content: welcome.text, suggestions: welcome.suggestions }]);
     }
   }
 
@@ -130,7 +252,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
         setListening(false);
         setInterim("");
         recognizerRef.current = null;
-        send(text);
+        void send(text);
       },
       onEnd: () => {
         setListening(false);
@@ -148,77 +270,201 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     setListening(true);
   }
 
-  async function send(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed || busy) return;
-    setInput("");
+  /** Detiene la respuesta en curso (streaming o audio). */
+  function stopResponse() {
+    abortRef.current?.abort();
+    abortRef.current = null;
     stopSpeakingAudio();
-    const userMsg: ChatMessage = { role: "user", content: trimmed };
-    setMessages((m) => [...m, userMsg]);
-    setBusy(true);
-
-    const history = messages
-      .filter((m) => m.role !== "assistant" || m.content)
-      .slice(-6)
-      .map((m) => ({ role: m.role, content: m.content }));
-
-    try {
-      const res = await apiFetch("/api/v1/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed, context, history }),
-      });
-      const json = await res.json();
-      let replyText = "";
-      if (json.ok) {
-        replyText = json.data.reply;
-        setMessages((m) => [...m, {
-          role: "assistant",
-          content: replyText,
-          suggestions: json.data.suggestions,
-          actions: json.data.actions,
-        }]);
-      } else {
-        replyText = json.error ?? "No pude responder. Intenta de nuevo.";
-        setMessages((m) => [...m, { role: "assistant", content: replyText }]);
+    setBusy(false);
+    setMessages((m) => {
+      const last = m[m.length - 1];
+      if (last?.role === "assistant" && last.streaming) {
+        return [...m.slice(0, -1), { ...last, streaming: false }];
       }
-      // Respuesta por voz (Magpie TTS) si el modo voz está activo
-      if (voiceOn && replyText) speakAssistant(replyText);
-    } catch {
-      const errText = "Error de conexión. Revisa tu internet e intenta de nuevo.";
-      setMessages((m) => [...m, { role: "assistant", content: errText }]);
-      if (voiceOn) speakAssistant(errText);
-    } finally {
-      setBusy(false);
-    }
+      return m;
+    });
   }
 
-  // Limpiar al cerrar (solo sistemas externos; el estado se resetea en closeChat)
+  function retryLast() {
+    if (!lastUserMessage || busy) return;
+    // Quitar el último mensaje del asistente (el fallido/vacío) y reenviar.
+    setMessages((m) => {
+      const last = m[m.length - 1];
+      return last?.role === "assistant" ? m.slice(0, -1) : m;
+    });
+    void send(lastUserMessage);
+  }
+
+  const send = useCallback(
+    async (raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed || busy) return;
+      setInput("");
+      stopSpeakingAudio();
+      abortRef.current?.abort();
+
+      const assistantIdx = messages.length + 1;
+      setMessages((m) => [
+        ...m,
+        { role: "user", content: trimmed },
+        { role: "assistant", content: "", streaming: true },
+      ]);
+      setLastUserMessage(trimmed);
+      setBusy(true);
+
+      let accumulated = "";
+      let suggestions: string[] | undefined;
+      let actions: ChatAction[] | undefined;
+      let streamDone = false;
+      let streamFailed = false;
+
+      const finish = () => {
+        streamDone = true;
+      };
+
+      const controller = sendChatMessageStream(
+        { message: trimmed, context, marketId, conversationId },
+        {
+          onMeta: (cid) => setConversationId(cid),
+          onToken: (text) => {
+            accumulated += text;
+            setMessages((m) => {
+              const copy = [...m];
+              copy[assistantIdx] = {
+                ...copy[assistantIdx],
+                content: accumulated,
+                streaming: true,
+              };
+              return copy;
+            });
+          },
+          onDone: (data) => {
+            suggestions = data.suggestions;
+            actions = data.actions;
+            if (data.conversationId) setConversationId(data.conversationId);
+            setMessages((m) => {
+              const copy = [...m];
+              copy[assistantIdx] = {
+                role: "assistant",
+                content: data.reply || accumulated,
+                suggestions: data.suggestions,
+                actions: data.actions,
+                streaming: false,
+              };
+              return copy;
+            });
+            finish();
+          },
+          onError: () => {
+            streamFailed = true;
+            finish();
+          },
+        },
+      );
+      abortRef.current = controller;
+      controller.signal.addEventListener("abort", finish);
+
+      // Esperar a que el stream termine (done/error/abort) con timeout.
+      const deadline = Date.now() + 45_000;
+      while (!streamDone && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 80));
+      }
+
+      if (!accumulated && streamFailed) {
+        setMessages((m) => {
+          const copy = [...m];
+          copy[assistantIdx] = {
+            role: "assistant",
+            content: "No pude responder. Intenta de nuevo.",
+            error: true,
+          };
+          return copy;
+        });
+      } else {
+        setMessages((m) => {
+          const copy = [...m];
+          const last = copy[assistantIdx];
+          if (last) copy[assistantIdx] = { ...last, streaming: false };
+          return copy;
+        });
+      }
+      setBusy(false);
+      abortRef.current = null;
+
+      const finalText = accumulated || "";
+      if (voiceOn && finalText && !streamFailed) speakAssistant(finalText);
+    },
+    [busy, context, marketId, messages, voiceOn, conversationId],
+  );
+
+  // Limpiar al cerrar
   useEffect(() => {
     if (!open) {
       recognizerRef.current?.abort();
       recognizerRef.current = null;
+      abortRef.current?.abort();
       stopSpeakingAudio();
     }
   }, [open]);
 
+  async function openHistory() {
+    setShowHistory(true);
+    setConversations(await listConversations(context));
+  }
+
+  async function loadConversation(id: string) {
+    const conv = await getConversation(id);
+    if (!conv) return;
+    setConversationId(conv.id);
+    setMessages(
+      (conv.messages ?? []).map((m: { role: string; content: string }) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      })),
+    );
+    setShowHistory(false);
+  }
+
+  async function removeConversation(id: string) {
+    await deleteConversation(id);
+    setConversations((c) => c.filter((x) => x.id !== id));
+    if (conversationId === id) {
+      setConversationId(null);
+      setMessages([{ role: "assistant", content: welcome.text, suggestions: welcome.suggestions }]);
+    }
+  }
+
+  function newChat() {
+    abortRef.current?.abort();
+    stopSpeakingAudio();
+    setBusy(false);
+    setConversationId(null);
+    setMessages([{ role: "assistant", content: welcome.text, suggestions: welcome.suggestions }]);
+    setShowHistory(false);
+  }
+
   function closeChat() {
     recognizerRef.current?.abort();
     recognizerRef.current = null;
+    abortRef.current?.abort();
     setListening(false);
     setInterim("");
     stopSpeakingAudio();
     setOpen(false);
   }
 
+  function handleLiveTranscript(role: "user" | "assistant", text: string) {
+    setMessages((m) => [...m, { role, content: text }]);
+  }
+
   return (
     <>
       {/* Botón flotante */}
-      {!open && (
+      {!open && !liveOpen && (
         <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
           <div
             role="status"
-            className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#4A3B2A] shadow-lg shadow-[#4A3B2A]/10"
+            className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#4A3B2A] shadow-lg shadow-[#4A3B2A]/10 dark:border-white/10 dark:bg-[#3A352C] dark:text-[#EFE3C9]"
           >
             ¡Hola! Soy Canelito, tu chatbot de Puestito 🐾
           </div>
@@ -240,9 +486,9 @@ export function ChatWidget({ context }: { context: ChatContext }) {
         </div>
       )}
 
-      {/* Panel */}
-      {open && (
-        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 z-50 flex h-[min(70dvh,600px)] max-h-[calc(100dvh-6rem)] w-[calc(100vw-1rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#E4D8C3] bg-white shadow-2xl md:bottom-6 md:right-4 md:h-[min(75vh,600px)] md:w-[min(94vw,400px)]">
+      {/* Panel de chat */}
+      {open && !liveOpen && (
+        <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-2 z-50 flex h-[min(70dvh,600px)] max-h-[calc(100dvh-6rem)] w-[calc(100vw-1rem)] max-w-[400px] flex-col overflow-hidden rounded-3xl border border-[#E4D8C3] bg-white shadow-2xl dark:border-white/10 dark:bg-[#26231D] md:bottom-6 md:right-4 md:h-[min(75vh,600px)] md:w-[min(94vw,400px)]">
           {/* Header */}
           <div className="flex items-center gap-3 bg-[#302D24] px-4 py-3 text-white">
             <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/40 bg-[#F7DCCB]">
@@ -271,6 +517,24 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             </button>
             <button
               type="button"
+              onClick={openHistory}
+              aria-label="Historial de conversaciones"
+              title="Historial"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
+            >
+              <History size={17} />
+            </button>
+            <button
+              type="button"
+              onClick={newChat}
+              aria-label="Nueva conversación"
+              title="Nueva conversación"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
+            >
+              <Sparkles size={17} />
+            </button>
+            <button
+              type="button"
               onClick={closeChat}
               aria-label="Cerrar asistente"
               className="grid h-8 w-8 place-items-center rounded-full text-white/80 hover:bg-white/10"
@@ -279,28 +543,88 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             </button>
           </div>
 
+          {/* Historial */}
+          {showHistory && (
+            <div className="max-h-56 overflow-y-auto border-b border-[#E4D8C3] bg-[#F7F0E4] dark:border-white/10 dark:bg-[#1E1B16]">
+              {conversations.length === 0 ? (
+                <p className="px-4 py-3 text-xs text-[#6E675A] dark:text-white/50">
+                  No hay conversaciones guardadas todavía.
+                </p>
+              ) : (
+                conversations.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center gap-2 border-b border-[#E4D8C3]/50 px-4 py-2.5 dark:border-white/5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void loadConversation(c.id)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <p className="truncate text-sm font-medium text-[#302D24] dark:text-[#EFE3C9]">
+                        {c.title || "Conversación"}
+                      </p>
+                      <p className="text-[11px] text-[#6E675A] dark:text-white/50">
+                        {c._count.messages} mensajes · {new Date(c.updatedAt).toLocaleDateString("es-MX")}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeConversation(c.id)}
+                      aria-label="Eliminar conversación"
+                      className="grid h-7 w-7 place-items-center rounded-full text-[#6E675A]/60 hover:bg-black/5 hover:text-[#C0392B] dark:text-white/40 dark:hover:bg-white/10"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Acceso a En Vivo */}
+          <button
+            type="button"
+            onClick={() => { closeChat(); setLiveOpen(true); }}
+            className="flex items-center justify-center gap-2 border-b border-[#E4D8C3] bg-gradient-to-r from-[#B75D29]/10 to-[#D99D48]/10 px-4 py-2.5 text-xs font-semibold text-[#B75D29] transition hover:from-[#B75D29]/20 hover:to-[#D99D48]/20 dark:border-white/10"
+          >
+            <PhoneCall size={15} />
+            Probar Canelito En Vivo — habla conmigo
+          </button>
+
           {/* Mensajes */}
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F0E4] px-4 py-4">
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-[#F7F0E4] px-4 py-4 dark:bg-[#1E1B16]">
             {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div key={i} className={`group flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
                     m.role === "user"
                       ? "rounded-br-md bg-[#B75D29] text-white"
-                      : "rounded-bl-md border border-[#E4D8C3] bg-white text-[#302D24]"
+                      : "rounded-bl-md border border-[#E4D8C3] bg-white text-[#302D24] dark:border-white/10 dark:bg-[#302D24] dark:text-[#EFE3C9]"
                   }`}
                 >
                   {m.role === "user" ? m.content : <BotText text={m.content} />}
+                  {m.role === "assistant" && m.streaming && !m.content && (
+                    <span className="inline-flex gap-1 py-1">
+                      {[0, 1, 2].map((d) => (
+                        <span
+                          key={d}
+                          className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#B75D29]"
+                          style={{ animationDelay: `${d * 120}ms` }}
+                        />
+                      ))}
+                    </span>
+                  )}
 
-                  {m.role === "assistant" && (m.suggestions?.length || m.actions?.length) ? (
+                  {m.role === "assistant" && (m.suggestions?.length || m.actions?.length) && !m.streaming ? (
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {m.suggestions?.map((s) => (
                         <button
                           key={s}
                           type="button"
-                          onClick={() => send(s)}
+                          onClick={() => void send(s)}
                           disabled={busy}
-                          className="rounded-full border border-[#B75D29]/30 bg-[#F3E9D7] px-2.5 py-1 text-[11px] font-medium text-[#302D24] transition hover:bg-[#B75D29]/10 disabled:opacity-50"
+                          className="rounded-full border border-[#B75D29]/30 bg-[#F3E9D7] px-2.5 py-1 text-[11px] font-medium text-[#302D24] transition hover:bg-[#B75D29]/10 disabled:opacity-50 dark:border-[#B75D29]/40 dark:bg-[#3A352C] dark:text-[#EFE3C9]"
                         >
                           {s}
                         </button>
@@ -316,32 +640,57 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                       ))}
                     </div>
                   ) : null}
+
+                  {m.role === "assistant" && m.error && (
+                    <button
+                      type="button"
+                      onClick={retryLast}
+                      className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#C0392B]/10 px-2.5 py-1 text-[11px] font-semibold text-[#C0392B] hover:bg-[#C0392B]/20"
+                    >
+                      <RotateCcw size={11} /> Reintentar
+                    </button>
+                  )}
+
+                  {m.role === "assistant" && m.content && !m.streaming && (
+                    <div className="mt-1 flex justify-end opacity-0 transition group-hover:opacity-100">
+                      <CopyButton text={m.content} />
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
-
-            {busy && (
-              <div className="flex justify-start">
-                <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-[#E4D8C3] bg-white px-4 py-3 shadow-sm">
-                  {[0, 1, 2].map((d) => (
-                    <span
-                      key={d}
-                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#B75D29]"
-                      style={{ animationDelay: `${d * 120}ms` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
+
+          {/* Acciones rápidas (solo en la bienvenida) */}
+          {messages.length === 1 && messages[0].role === "assistant" && (
+            <div className="flex gap-1.5 overflow-x-auto border-t border-[#E4D8C3] bg-white px-3 py-2 dark:border-white/10 dark:bg-[#302D24]">
+              {QUICK_ACTIONS[context].map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => {
+                    if (q.prompt.endsWith(" ")) {
+                      setInput(q.prompt);
+                      inputRef.current?.focus();
+                    } else {
+                      void send(q.prompt);
+                    }
+                  }}
+                  className="shrink-0 rounded-full bg-[#F3E9D7] px-3 py-1.5 text-[11px] font-medium text-[#302D24] hover:bg-[#B75D29]/15 dark:bg-[#3A352C] dark:text-[#EFE3C9]"
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Input */}
           <form
-            className="border-t border-[#E4D8C3] bg-white p-3"
-            onSubmit={(e) => { e.preventDefault(); send(input); }}
+            className="border-t border-[#E4D8C3] bg-white p-3 dark:border-white/10 dark:bg-[#302D24]"
+            onSubmit={(e) => { e.preventDefault(); void send(input); }}
           >
             {listening && interim && (
-              <p className="mb-2 rounded-xl bg-[#F3E9D7] px-3 py-1.5 text-xs text-[#302D24]">
+              <p className="mb-2 rounded-xl bg-[#F3E9D7] px-3 py-1.5 text-xs text-[#302D24] dark:bg-[#3A352C] dark:text-[#EFE3C9]">
                 🎙️ {interim}
               </p>
             )}
@@ -356,7 +705,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition active:scale-95 disabled:opacity-40 ${
                     listening
                       ? "animate-pulse border-[#D94B4B]/30 bg-[#D94B4B]/10 text-[#D94B4B]"
-                      : "border-[#E4D8C3] bg-[#F7F0E4] text-[#B75D29] hover:bg-[#F3E9D7]"
+                      : "border-[#E4D8C3] bg-[#F7F0E4] text-[#B75D29] hover:bg-[#F3E9D7] dark:border-white/10 dark:bg-[#3A352C] dark:text-[#D99D48]"
                   }`}
                 >
                   {listening ? <MicOff size={17} /> : <Mic size={17} />}
@@ -368,19 +717,41 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={listening ? "Escuchando… habla ahora" : speechSupported ? "Escribe o toca el micrófono…" : "Escribe tu pregunta…"}
                 maxLength={500}
-                className="flex-1 rounded-full border border-[#E4D8C3] bg-[#F7F0E4] px-4 py-2.5 text-sm text-[#302D24] placeholder:text-[#6E675A]/70 focus:border-[#B75D29] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/20"
+                className="flex-1 rounded-full border border-[#E4D8C3] bg-[#F7F0E4] px-4 py-2.5 text-sm text-[#302D24] placeholder:text-[#6E675A]/70 focus:border-[#B75D29] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/20 dark:border-white/10 dark:bg-[#1E1B16] dark:text-[#EFE3C9]"
               />
-              <button
-                type="submit"
-                disabled={!input.trim() || busy}
-                aria-label="Enviar mensaje"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#B75D29] text-white transition hover:bg-[#302D24] disabled:opacity-40 active:scale-95"
-              >
-                <Send size={16} />
-              </button>
+              {busy ? (
+                <button
+                  type="button"
+                  onClick={stopResponse}
+                  aria-label="Detener respuesta"
+                  title="Detener"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#3E3A30] text-white transition hover:bg-[#302D24] active:scale-95 dark:bg-[#4A453C]"
+                >
+                  <Square size={14} />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!input.trim()}
+                  aria-label="Enviar mensaje"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#B75D29] text-white transition hover:bg-[#302D24] disabled:opacity-40 active:scale-95"
+                >
+                  <Send size={16} />
+                </button>
+              )}
             </div>
           </form>
         </div>
+      )}
+
+      {/* Modo En Vivo */}
+      {liveOpen && (
+        <LivePanel
+          context={context}
+          marketId={marketId}
+          onClose={() => setLiveOpen(false)}
+          onTranscript={handleLiveTranscript}
+        />
       )}
     </>
   );

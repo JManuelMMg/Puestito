@@ -163,6 +163,7 @@ model User {
   productReviews    ProductReview[]
   favorites         UserFavorite[]
   marketplaceOrders MarketplaceOrder[]
+  chatConversations ChatConversation[]
 }
 
 model PuestitoSession {
@@ -1027,4 +1028,30 @@ model ContactMessage {
   userId    String?
   status    String   @default("NEW") // NEW READ ARCHIVED
   createdAt DateTime @default(now())
+}
+
+model ChatConversation {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestToken  String?
+  context     String   // storefront | seller | admin
+  title       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  messages    ChatMessage[]
+
+  @@index([userId])
+  @@index([guestToken])
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String   // user | assistant
+  content        String
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId, createdAt])
 }

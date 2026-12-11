@@ -22,11 +22,13 @@ class ChatReply extends Equatable {
   final String reply;
   final List<String> suggestions;
   final List<ChatAction> actions;
+  final String? conversationId;
 
   const ChatReply({
     required this.reply,
     this.suggestions = const [],
     this.actions = const [],
+    this.conversationId,
   });
 
   factory ChatReply.fromJson(Map<String, dynamic> json) => ChatReply(
@@ -40,10 +42,11 @@ class ChatReply extends Equatable {
                 .map(ChatAction.fromJson)
                 .toList() ??
             const [],
+        conversationId: json['conversationId']?.toString(),
       );
 
   @override
-  List<Object?> get props => [reply, suggestions, actions];
+  List<Object?> get props => [reply, suggestions, actions, conversationId];
 }
 
 class ChatHistoryEntry {
@@ -72,12 +75,14 @@ class ChatRepository {
   Future<ChatReply> send(
     String message, {
     required List<ChatHistoryEntry> history,
+    String? conversationId,
   }) async {
     final data = await StoreApi.post<Map<String, dynamic>>(
       '/api/v1/chat',
       data: {
         'message': message,
         'context': 'storefront',
+        'conversationId': ?conversationId,
         'history': history
             .map((h) => {'role': h.role, 'content': h.content})
             .toList(),

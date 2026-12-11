@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/api/store_api.dart';
@@ -38,6 +42,14 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
   final List<ChatHistoryEntry> _history = [];
   bool _busy = false;
 
+  // Modo voz: dictado continuo (es-MX) + respuestas habladas.
+  final _speech = stt.SpeechToText();
+  final _tts = FlutterTts();
+  bool _speechReady = false;
+  bool _listening = false;
+  bool _voiceReplies = true;
+  String? _conversationId;
+
   @override
   void initState() {
     super.initState();
@@ -47,10 +59,93 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
       text: w.reply,
       suggestions: w.suggestions,
     ));
+    _initVoice();
+  }
+
+  Future<void> _initVoice() async {
+    try {
+      _speechReady = await _speech.initialize(
+        onError: (_) => _setListening(false),
+        onStatus: (status) {
+          if (status == 'done' || status == 'notListening') {
+            _setListening(false);
+          }
+        },
+      );
+      await _tts.setLanguage('es-MX');
+      await _tts.setSpeechRate(0.48);
+      await _tts.setPitch(1.0);
+    } catch (_) {
+      _speechReady = false;
+    }
+  }
+
+  void _setListening(bool v) {
+    if (!mounted || _listening == v) return;
+    setState(() => _listening = v);
+  }
+
+  Future<void> _toggleListening() async {
+    if (_listening) {
+      await _speech.stop();
+      _setListening(false);
+      return;
+    }
+    if (!_speechReady) {
+      _speechReady = await _speech.initialize();
+      if (!_speechReady) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No se pudo activar el micrófono. Revisa los permisos.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+    }
+    // Interrumpir la voz de Canelito si estaba hablando (barge-in).
+    await _tts.stop();
+    await _speech.listen(
+      onResult: (result) {
+        final text = result.recognizedWords.trim();
+        if (result.finalResult && text.isNotEmpty) {
+          _setListening(false);
+          unawaited(_send(text));
+        } else if (text.isNotEmpty) {
+          _controller.text = text;
+          _controller.selection = TextSelection.collapsed(
+            offset: text.length,
+          );
+        }
+      },
+      listenOptions: stt.SpeechListenOptions(
+        localeId: 'es_MX',
+        partialResults: true,
+        cancelOnError: true,
+      ),
+    );
+    _setListening(true);
+  }
+
+  Future<void> _speak(String text) async {
+    if (!_voiceReplies || text.isEmpty) return;
+    // Quita markdown-ish para que suene natural.
+    final clean = text
+        .replaceAll(RegExp(r'[*_`#>\[\]()]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    try {
+      await _tts.speak(clean);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _speech.cancel();
+    _tts.stop();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -71,7 +166,12 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
     _scrollToEnd();
 
     try {
-      final reply = await _repo.send(text, history: _history);
+      final reply = await _repo.send(
+        text,
+        history: _history,
+        conversationId: _conversationId,
+      );
+      _conversationId = reply.conversationId ?? _conversationId;
       _history.add(ChatHistoryEntry('assistant', reply.reply));
       if (!mounted) return;
       setState(() {
@@ -82,6 +182,7 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
           actions: reply.actions,
         ));
       });
+      unawaited(_speak(reply.reply));
     } on StoreApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -140,16 +241,21 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Canelito · Asistente Puestito',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'En línea · responde al instante',
-                  style: TextStyle(fontSize: 11, color: Colors.white70),
+                  _listening
+                      ? 'Escuchando…'
+                      : _voiceReplies
+                          ? 'En línea · responde con voz'
+                          : 'En línea · responde al instante',
+                  style:
+                      const TextStyle(fontSize: 11, color: Colors.white70),
                 ),
               ],
             ),
@@ -192,6 +298,18 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
               ),
               child: Row(
                 children: [
+                  IconButton(
+                    onPressed: _busy ? null : _toggleListening,
+                    tooltip: _listening ? 'Detener escucha' : 'Hablar',
+                    icon: Icon(
+                      _listening ? Icons.mic : Icons.mic_none,
+                      color: _listening
+                          ? AppColors.primary500
+                          : (isDark
+                              ? AppColors.neutral400
+                              : AppColors.neutral600),
+                    ),
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _controller,
@@ -200,9 +318,12 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
                       onSubmitted: _send,
                       decoration: InputDecoration(
                         counterText: '',
-                        hintText: 'Escribe tu pregunta…',
+                        hintText: _listening
+                            ? 'Escuchando… habla ahora'
+                            : 'Escribe tu pregunta…',
                         filled: true,
-                        fillColor: isDark ? AppColors.neutral900 : AppColors.cream50,
+                        fillColor:
+                            isDark ? AppColors.neutral900 : AppColors.cream50,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 10,
@@ -214,7 +335,18 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () => setState(() => _voiceReplies = !_voiceReplies),
+                    tooltip: _voiceReplies ? 'Silenciar voz' : 'Activar voz',
+                    icon: Icon(
+                      _voiceReplies ? Icons.volume_up : Icons.volume_off,
+                      size: 20,
+                      color: isDark
+                          ? AppColors.neutral400
+                          : AppColors.neutral600,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   GestureDetector(
                     onTap: _busy
                         ? null

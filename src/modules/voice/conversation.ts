@@ -6,8 +6,6 @@
  * - TTS: POST /api/v1/tts (NVIDIA Magpie) con fallback a speechSynthesis.
  */
 
-import { speak as browserSpeak } from "@/modules/voice/client";
-
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 interface SpeechRecognitionLike {
@@ -104,6 +102,139 @@ export function createRecognizer(callbacks: RecognizerCallbacks): Recognizer | n
   };
 }
 
+// ─── Reconocimiento continuo para "Canelito En Vivo" ────────────────
+
+export interface LiveRecognizerCallbacks {
+  /** Texto parcial de la frase en curso. */
+  onInterim?: (text: string) => void;
+  /** Frase finalizada (cada segmento isFinal en modo continuo). */
+  onFinal: (text: string) => void;
+  onError?: (error: string) => void;
+}
+
+export interface LiveRecognizer {
+  stop: () => void;
+  abort: () => void;
+  /** Pausa la escucha mientras el asistente reproduce audio. */
+  pause: () => void;
+  /** Reanuda la escucha al terminar el audio. */
+  resume: () => void;
+}
+
+/**
+ * SpeechRecognition en modo continuo para la conversación por voz.
+ * Se reinicia solo al terminar cada sesión de reconocimiento mientras
+ * el modo En Vivo esté activo. El llamador decide qué hacer con cada
+ * frase final (enviar al chat, interrumpir al asistente, etc.).
+ */
+export function createLiveRecognizer(
+  callbacks: LiveRecognizerCallbacks,
+): LiveRecognizer | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as Record<string, unknown>;
+  const Ctor = (w.SpeechRecognition ??
+    w.webkitSpeechRecognition) as SpeechRecognitionCtor | undefined;
+  if (!Ctor) return null;
+
+  let rec: SpeechRecognitionLike | null = null;
+  let aborted = false;
+  let speaking = false;
+
+  const start = () => {
+    if (aborted) return;
+    rec = new Ctor();
+    rec.lang = "es-MX";
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+
+    let buffer = "";
+
+    rec.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript ?? "";
+        if (result.isFinal) {
+          buffer += (buffer ? " " : "") + transcript.trim();
+        } else {
+          interim += transcript;
+        }
+      }
+      callbacks.onInterim?.((buffer + " " + interim).trim());
+      // Emitir la frase acumulada cuando hay una pausa natural:
+      // el navegador marca isFinal por segmento; publicamos el buffer
+      // completo para que el caller lo trate como una intervención.
+      if (buffer.trim().length > 0) {
+        const text = buffer.trim();
+        buffer = "";
+        callbacks.onFinal(text);
+      }
+    };
+
+    rec.onerror = (event) => {
+      const err = event.error ?? "unknown";
+      if (err === "aborted" || err === "no-speech") return;
+      callbacks.onError?.(err);
+    };
+
+    rec.onend = () => {
+      rec = null;
+      // Auto-restart mientras la sesión siga activa y no estemos
+      // reproduciendo la voz del asistente.
+      if (!aborted && !speaking) setTimeout(start, 150);
+    };
+
+    try {
+      rec.start();
+    } catch {
+      // Algunos navegadores exigen gesto de usuario; el caller reintenta.
+    }
+  };
+
+  /** Pausa la escucha (mientras Canelito habla). */
+  const pause = () => {
+    speaking = true;
+    try {
+      rec?.abort();
+    } catch {
+      /* noop */
+    }
+  };
+  /** Reanuda la escucha tras terminar el audio. */
+  const resume = () => {
+    speaking = false;
+    setTimeout(start, 150);
+  };
+
+  start();
+
+  return {
+    stop: () => {
+      aborted = true;
+      speaking = false;
+      try {
+        rec?.stop();
+      } catch {
+        /* noop */
+      }
+      rec = null;
+    },
+    abort: () => {
+      aborted = true;
+      speaking = false;
+      try {
+        rec?.abort();
+      } catch {
+        /* noop */
+      }
+      rec = null;
+    },
+    pause,
+    resume,
+  };
+}
+
 // ─── TTS (NVIDIA Magpie vía /api/v1/tts) ───────────────────────────
 
 let currentAudio: HTMLAudioElement | null = null;
@@ -121,6 +252,8 @@ export function stopSpeakingAudio() {
 /**
  * Reproduce la respuesta del asistente por voz.
  * Intenta NVIDIA Magpie (mejor calidad) y cae al TTS del navegador.
+ * Devuelve una promesa que resuelve cuando el audio termina (o falla),
+ * para que el modo En Vivo sepa cuándo reanudar el micrófono.
  */
 /**
  * Convierte el markdown/datos del chat a texto pensado para leerse en voz alta:
@@ -215,6 +348,22 @@ export async function speakAssistant(text: string): Promise<void> {
   const clean = toSpeakable(text);
   if (!clean) return;
 
+  // Fallback del navegador: resolver al terminar la utterance.
+  const speakBrowser = (): Promise<void> =>
+    new Promise((resolve) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        resolve();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = "es-MX";
+      utter.onend = () => resolve();
+      utter.onerror = () => resolve();
+      window.speechSynthesis.speak(utter);
+      // Salvaguarda: algunas voces nunca disparan onend.
+      setTimeout(resolve, 30_000);
+    });
+
   try {
     const res = await fetch("/api/v1/tts", {
       method: "POST",
@@ -226,18 +375,32 @@ export async function speakAssistant(text: string): Promise<void> {
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
     currentAudio = audio;
-    audio.onended = () => {
-      URL.revokeObjectURL(url);
-      if (currentAudio === audio) currentAudio = null;
-    };
-    audio.onerror = () => {
-      URL.revokeObjectURL(url);
-      if (currentAudio === audio) currentAudio = null;
-      browserSpeak(clean, { lang: "es-MX" });
-    };
+    const done = new Promise<void>((resolve) => {
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        if (currentAudio === audio) currentAudio = null;
+        resolve();
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (currentAudio === audio) currentAudio = null;
+        resolve();
+      };
+    });
     await audio.play();
+    // Si el usuario interrumpe (stopSpeakingAudio), resolver también.
+    const interrupted = new Promise<void>((resolve) => {
+      const check = setInterval(() => {
+        if (currentAudio !== audio) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 200);
+      setTimeout(() => clearInterval(check), 120_000);
+    });
+    await Promise.race([done, interrupted]);
     return;
   } catch {
-    browserSpeak(clean, { lang: "es-MX" });
+    await speakBrowser();
   }
 }

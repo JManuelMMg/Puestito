@@ -93,3 +93,80 @@ export async function askLlm(
     clearTimeout(timer);
   }
 }
+
+/**
+ * Versión streaming de askLlm: devuelve un async generator con los deltas
+ * de texto tal como llegan del proveedor (API compatible con OpenAI SSE).
+ * Devuelve null si el proveedor no está configurado.
+ */
+export async function* askLlmStream(
+  context: ChatContext,
+  message: string,
+  history: ChatMessage[],
+  dataContext: string,
+): AsyncGenerator<string> | null {
+  if (!API_KEY) return null;
+
+  const system = `${SYSTEM_PROMPTS[context]}${dataContext ? `\n\nDatos actuales de la plataforma (úsalo si es relevante, no lo recites completo):\n${dataContext}` : ""}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const res = await fetch(`${BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        temperature: 0.3,
+        max_tokens: 600,
+        chat_template_kwargs: { enable_thinking: false },
+        stream: true,
+        messages: [
+          { role: "system", content: system },
+          ...history.slice(-6),
+          { role: "user", content: message },
+        ],
+      }),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok || !res.body) return null;
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let sawDone = false;
+
+    while (!sawDone) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === "[DONE]") {
+          sawDone = true;
+          break;
+        }
+        try {
+          const json = JSON.parse(payload);
+          const delta: string | undefined =
+            json?.choices?.[0]?.delta?.content;
+          if (delta) yield delta;
+        } catch {
+          // línea parcial o keep-alive; se ignora
+        }
+      }
+    }
+  } catch {
+    // Error de red/timeout: el caller emite lo que ya tenga + done.
+  } finally {
+    clearTimeout(timer);
+  }
+}
