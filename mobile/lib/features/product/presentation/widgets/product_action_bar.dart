@@ -218,8 +218,7 @@ class _ProductActionBarState extends State<ProductActionBar> {
     final product = productState.product;
     if (product == null) return false;
 
-    final productId =
-        product.numericId ?? int.tryParse(product.id.split('/').last) ?? 0;
+    final productId = product.id;
 
     final customizableOptions = _buildCustomizableOptionsPayload(
       context: context,
@@ -377,8 +376,7 @@ class _ProductActionBarState extends State<ProductActionBar> {
           return false;
         }
         // Legacy: send variant ID as productId
-        final variantNumericId =
-            variant.numericId ?? int.tryParse(variant.id.split('/').last) ?? 0;
+        final variantNumericId = variant.id;
         context.read<CartBloc>().add(
           AddToCart(
             productId: variantNumericId,

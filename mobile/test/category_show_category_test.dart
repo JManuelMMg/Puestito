@@ -58,14 +58,14 @@ void main() {
     final bloc = CategoryBloc(repository: repository);
     addTearDown(bloc.close);
 
-    bloc.add(const ShowCategory(23));
+    bloc.add(const ShowCategory('/api/shop/categories/23'));
     await bloc.stream.firstWhere(
       (s) => s.selectedCategory?.numericId == 23,
     );
 
     expect(repository.loadCalls, 1);
     expect(bloc.state.selectedCategory?.name, 'Furniture');
-    expect(repository.filters.last, '{"category_id":23}');
+    expect(repository.filters.last, '{"category_id":"/api/shop/categories/23"}');
   });
 
   test('ShowCategory ignores ids that are not top-level categories', () async {
@@ -73,7 +73,7 @@ void main() {
     final bloc = CategoryBloc(repository: repository);
     addTearDown(bloc.close);
 
-    bloc.add(const ShowCategory(99));
+    bloc.add(const ShowCategory('/api/shop/categories/99'));
     await bloc.stream.firstWhere((s) => s.status == CategoryStatus.loaded);
     await Future<void>.delayed(Duration.zero);
 

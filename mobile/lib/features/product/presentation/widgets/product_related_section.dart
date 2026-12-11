@@ -50,10 +50,7 @@ class ProductRecommendationSection extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final product = products[index];
                   final homeProduct = _asHomeProduct(product);
-                  final productId =
-                      product.numericId ??
-                      int.tryParse(product.id.split('/').last) ??
-                      0;
+                  final productId = product.id;
                   return BlocBuilder<WishlistCubit, WishlistCubitState>(
                     builder: (context, wishlistState) => ProductCardLarge(
                       key: ValueKey('recommendation_${product.id}'),
@@ -63,12 +60,12 @@ class ProductRecommendationSection extends StatelessWidget {
                           ? null
                           : () => onProductTap!(product),
                       isWishlisted:
-                          productId > 0 &&
+                          productId.isNotEmpty &&
                           wishlistState.isWishlisted(productId),
                       isWishlistProcessing:
-                          productId > 0 &&
+                          productId.isNotEmpty &&
                           wishlistState.isProcessing(productId),
-                      onWishlistTap: productId <= 0
+                      onWishlistTap: productId.isEmpty
                           ? null
                           : () => _toggleWishlist(context, productId),
                     ),
@@ -111,7 +108,7 @@ class ProductRecommendationSection extends StatelessWidget {
     reviewStarCount: product.reviewStarCount,
   );
 
-  Future<void> _toggleWishlist(BuildContext context, int productId) async {
+  Future<void> _toggleWishlist(BuildContext context, String productId) async {
     final l10n = AppLocalizations.of(context)!;
     try {
       final result = await context.read<WishlistCubit>().toggleWishlist(

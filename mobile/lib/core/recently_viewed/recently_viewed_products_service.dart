@@ -52,7 +52,7 @@ class RecentlyViewedProductsService {
     final name = product.name?.trim() ?? '';
     final urlKey = product.urlKey?.trim() ?? '';
 
-    if (numericId == null || numericId <= 0 || name.isEmpty || urlKey.isEmpty) {
+    if (product.id.isEmpty || name.isEmpty || urlKey.isEmpty) {
       return;
     }
 
@@ -95,8 +95,7 @@ class RecentlyViewedProductsService {
       recentProduct,
       ...current.where(
         (item) =>
-            item.numericId != recentProduct.numericId &&
-            item.urlKey != recentProduct.urlKey,
+            item.urlKey != recentProduct.urlKey && item.id != recentProduct.id,
       ),
     ].take(_maxItems).toList();
 

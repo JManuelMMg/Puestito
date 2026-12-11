@@ -28,7 +28,7 @@ class _RecordingCartRepository extends CartRepository {
   int guestLookups = 0;
 
   @override
-  Future<bool> guestCheckoutAllowed(Iterable<int> productIds) async {
+  Future<bool> guestCheckoutAllowed(Iterable<String> productIds) async {
     guestLookups++;
     return true;
   }
@@ -51,16 +51,16 @@ class _TestCartBloc extends CartBloc {
 }
 
 const _cart = CartModel(
-  id: 1,
+  id: '1',
   subtotal: 120,
   formattedSubtotal: r'$120.00',
   grandTotal: 120,
   formattedGrandTotal: r'$120.00',
   items: [
     CartItemModel(
-      id: 11,
-      cartId: 1,
-      productId: 77,
+      id: '11',
+      cartId: '1',
+      productId: '77',
       name: 'Royal Luxe Leather Sofa',
       price: 120,
       total: 120,
@@ -213,7 +213,7 @@ void main() {
     await _pumpCart(
       tester,
       seededStoreConfigCubit(const {'miniCartOfferInfo': 'Sale today'}),
-      cart: const CartModel(id: 1),
+      cart: const CartModel(id: '1'),
     );
 
     expect(find.text('Sale today'), findsOneWidget);

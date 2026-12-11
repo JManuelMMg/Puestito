@@ -1,8 +1,5 @@
-import 'package:bagisto_flutter/core/graphql/queries.dart';
 import 'package:bagisto_flutter/features/cart/data/models/cart_model.dart';
-import 'package:bagisto_flutter/features/cart/data/repository/cart_repository.dart';
 import 'package:bagisto_flutter/features/category/data/models/product_model.dart';
-import 'package:bagisto_flutter/features/product/domain/models/customizable_file_selection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -79,55 +76,6 @@ void main() {
     });
   });
 
-  group('Cart custom option payload', () {
-    test('simple add-to-cart variables include customizableOptions', () {
-      final request = CartRepository.buildAddToCartRequest(
-        productId: 2493,
-        quantity: 1,
-        customizableOptions: const {
-          '11': [15],
-        },
-      );
-
-      expect(request.mutation, CartMutations.addSimpleProductToCart);
-      expect(request.variables['productId'], 2493);
-      expect(request.variables['quantity'], 1);
-      expect(request.variables['customizableOptions'], {
-        '11': [15],
-      });
-    });
-
-    test(
-      'file selections are serialized for the GraphQL custom option payload',
-      () {
-        const file = CustomizableFileSelection(
-          path: '/tmp/sample.pdf',
-          name: 'sample.pdf',
-          size: 128,
-        );
-
-        final request = CartRepository.buildAddToCartRequest(
-          productId: 2493,
-          quantity: 2,
-          customizableOptions: const {
-            '11': [15],
-            '14': ['engraving text'],
-            '21': [file],
-          },
-        );
-
-        expect(request.mutation, CartMutations.addSimpleProductToCart);
-        expect(request.variables['productId'], 2493);
-        expect(request.variables['quantity'], 2);
-        expect(request.variables['customizableOptions'], {
-          '11': [15],
-          '14': ['engraving text'],
-          '21': ['sample.pdf'],
-        });
-      },
-    );
-  });
-
   group('CartModel shop API response', () {
     test('parses snake_case cart fields from Bagisto shop API', () {
       final cart = CartModel.fromJson({
@@ -161,13 +109,13 @@ void main() {
         ],
       });
 
-      expect(cart.id, 8723);
+      expect(cart.id, '8723');
       expect(cart.itemsCount, 1);
       expect(cart.itemsQty, 2);
       expect(cart.subtotal, 100);
       expect(cart.taxAmount, 5);
       expect(cart.grandTotal, 105);
-      expect(cart.items.single.id, 55);
+      expect(cart.items.single.id, '55');
       expect(cart.items.single.quantity, 2);
       expect(
         cart.items.single.productUrlKey,

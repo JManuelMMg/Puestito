@@ -39,7 +39,7 @@ void main() {
     final bloc = CheckoutBloc(repository: repository);
     addTearDown(bloc.close);
 
-    bloc.add(const InitCheckout(cart: CartModel(id: 1), isGuest: false));
+    bloc.add(const InitCheckout(cart: CartModel(id: '1'), isGuest: false));
     final state = await bloc.stream.firstWhere((s) => !s.isLoading);
 
     expect(state.isAccountSuspended, isTrue);
@@ -52,7 +52,7 @@ void main() {
     final bloc = CheckoutBloc(repository: repository);
     addTearDown(bloc.close);
 
-    bloc.add(const InitCheckout(cart: CartModel(id: 1), isGuest: false));
+    bloc.add(const InitCheckout(cart: CartModel(id: '1'), isGuest: false));
     await bloc.stream.firstWhere((s) => !s.isLoading);
 
     expect(bloc.state.isAccountSuspended, isFalse);

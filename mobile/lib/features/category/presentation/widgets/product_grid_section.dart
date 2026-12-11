@@ -213,14 +213,11 @@ class _ProductCard extends StatelessWidget {
                     if (!StoreConfig.of(context).showWishlist) {
                       return const SizedBox.shrink();
                     }
-                    final pid =
-                        product.numericId ??
-                        int.tryParse(product.id.split('/').last) ??
-                        0;
+                    final pid = product.id;
                     final isWishlisted =
-                        pid > 0 && wishlistState.isWishlisted(pid);
+                        pid.isNotEmpty && wishlistState.isWishlisted(pid);
                     final isProcessing =
-                        pid > 0 && wishlistState.isProcessing(pid);
+                        pid.isNotEmpty && wishlistState.isProcessing(pid);
                     return Positioned(
                       top: 5,
                       right: 5,
@@ -385,9 +382,8 @@ class _ProductCard extends StatelessWidget {
   }
 
   void _toggleWishlist(BuildContext context, ProductModel product) async {
-    final productId =
-        product.numericId ?? int.tryParse(product.id.split('/').last) ?? 0;
-    if (productId <= 0) return;
+    final productId = product.id;
+    if (productId.isEmpty) return;
 
     try {
       final result = await context.read<WishlistCubit>().toggleWishlist(

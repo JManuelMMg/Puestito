@@ -249,7 +249,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
       );
       final productId = itemToRemove.productNumericId;
       if (productId != null && wishlistCubit != null) {
-        wishlistCubit!.removeProductFromWishlist(productId);
+        wishlistCubit!.removeProductFromWishlist(productId.toString());
         debugPrint('❤️ WishlistBloc: synced removal with WishlistCubit');
       }
 
@@ -307,7 +307,7 @@ class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
       if (wishlistCubit != null) {
         final productId = item.productNumericId;
         if (productId != null) {
-          wishlistCubit!.removeProductFromWishlist(productId);
+          wishlistCubit!.removeProductFromWishlist(productId.toString());
         }
         debugPrint('❤️ WishlistBloc: synced move-to-cart with WishlistCubit');
       }

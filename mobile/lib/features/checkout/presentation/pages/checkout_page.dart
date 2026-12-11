@@ -68,7 +68,7 @@ class CheckoutPage extends StatelessWidget {
 
     final latestToken = getLatestAuthToken();
     final repo = CheckoutRepository(
-      client: context.read<CartBloc>().repository.client,
+      client: GraphQLClientProvider.buildClient(token: latestToken),
       initialToken: latestToken,
     );
 

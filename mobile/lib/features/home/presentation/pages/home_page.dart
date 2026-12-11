@@ -321,8 +321,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Quick-add a product to cart (for simple products only).
   void _addProductToCart(BuildContext context, HomeProduct product) {
     final l10n = AppLocalizations.of(context)!;
-    final productId = int.tryParse(product.id) ?? 0;
-    if (productId <= 0) return;
+    final productId = product.id;
+    if (productId.isEmpty) return;
 
     // For configurable products, navigate to detail page instead
     if (product.type == 'configurable') {
@@ -349,9 +349,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Toggle wishlist for a product (add/remove).
   void _toggleWishlist(BuildContext context, HomeProduct product) async {
     final l10n = AppLocalizations.of(context)!;
-    final productId =
-        product.numericId ?? int.tryParse(product.id.split('/').last) ?? 0;
-    if (productId <= 0) return;
+    final productId = product.id;
+    if (productId.isEmpty) return;
 
     try {
       final result = await context.read<WishlistCubit>().toggleWishlist(
@@ -867,10 +866,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   final product = products[index];
                   return BlocBuilder<WishlistCubit, WishlistCubitState>(
                     builder: (context, wishlistState) {
-                      final pid =
-                          product.numericId ??
-                          int.tryParse(product.id.split('/').last) ??
-                          0;
+                      final pid = product.id;
                       return ProductCardLarge(
                         key: ValueKey('prod_large_${product.id}'),
                         product: product,
@@ -878,9 +874,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         onTap: () => _openProductDetail(context, product),
                         onAddToCart: () => _addProductToCart(context, product),
                         isWishlisted:
-                            pid > 0 && wishlistState.isWishlisted(pid),
+                            pid.isNotEmpty && wishlistState.isWishlisted(pid),
                         isWishlistProcessing:
-                            pid > 0 && wishlistState.isProcessing(pid),
+                            pid.isNotEmpty && wishlistState.isProcessing(pid),
                         onWishlistTap: () => _toggleWishlist(context, product),
                       );
                     },

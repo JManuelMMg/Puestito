@@ -8,7 +8,7 @@ import '../../../../core/store_config/store_config.dart';
 import '../../../checkout/data/models/checkout_model.dart';
 
 class CartModel {
-  final int id;
+  final String id;
   final String? cartToken;
   final double subtotal;
   final String? formattedSubtotal;
@@ -58,7 +58,7 @@ class CartModel {
 
   factory CartModel.fromJson(Map<String, dynamic> json) {
     return CartModel(
-      id: _parseInt(json['id']),
+      id: json['id']?.toString() ?? '',
       cartToken: _read(json, 'cartToken', 'cart_token') as String?,
       subtotal: _parseDouble(_read(json, 'subtotal', 'sub_total')),
       formattedSubtotal:
@@ -135,7 +135,7 @@ class CartModel {
   }
 
   /// Empty cart
-  static const CartModel empty = CartModel(id: 0);
+  static const CartModel empty = CartModel(id: '');
 
   bool get isEmpty => items.isEmpty;
 
@@ -158,7 +158,7 @@ class CartModel {
   bool get hasStockableItems => !isEmpty && !isVirtualOnly;
 
   CartModel copyWith({
-    int? id,
+    String? id,
     String? cartToken,
     double? subtotal,
     String? formattedSubtotal,
@@ -358,9 +358,9 @@ class CartTaxBreakdownItem {
 }
 
 class CartItemModel {
-  final int id;
-  final int cartId;
-  final int productId;
+  final String id;
+  final String cartId;
+  final String productId;
   final String name;
   final double price;
   final String? formattedPrice;
@@ -405,11 +405,9 @@ class CartItemModel {
   factory CartItemModel.fromJson(Map<String, dynamic> json) {
     final baseImageValue = CartModel._read(json, 'baseImage', 'base_image');
     return CartItemModel(
-      id: CartModel._parseInt(json['id']),
-      cartId: CartModel._parseInt(CartModel._read(json, 'cartId', 'cart_id')),
-      productId: CartModel._parseInt(
-        CartModel._read(json, 'productId', 'product_id'),
-      ),
+      id: json['id']?.toString() ?? '',
+      cartId: CartModel._read(json, 'cartId', 'cart_id')?.toString() ?? '',
+      productId: CartModel._read(json, 'productId', 'product_id')?.toString() ?? '',
       name: json['name'] as String? ?? '',
       price: CartModel._parseDouble(json['price']),
       formattedPrice:
@@ -684,7 +682,7 @@ class CartItemModel {
 
 /// Response from createCartToken
 class CartTokenResponse {
-  final int id;
+  final String id;
   final String cartToken;
   final String? sessionToken;
   final bool isGuest;
@@ -702,7 +700,7 @@ class CartTokenResponse {
 
   factory CartTokenResponse.fromJson(Map<String, dynamic> json) {
     return CartTokenResponse(
-      id: CartModel._parseInt(json['id']),
+      id: json['id']?.toString() ?? '',
       cartToken: json['cartToken'] as String? ?? '',
       sessionToken: json['sessionToken'] as String?,
       isGuest: json['isGuest'] as bool? ?? true,

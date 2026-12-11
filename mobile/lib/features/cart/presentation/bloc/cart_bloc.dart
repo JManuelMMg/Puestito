@@ -22,7 +22,7 @@ class LoadCart extends CartEvent {}
 
 /// Add a product to cart
 class AddToCart extends CartEvent {
-  final int productId;
+  final String productId;
   final int quantity;
   final List<String> downloadableLinks;
   final List<Map<String, int>> groupedItems;
@@ -60,7 +60,7 @@ class AddToCart extends CartEvent {
 
 /// Update an item's quantity
 class UpdateCartItemQuantity extends CartEvent {
-  final int cartItemId;
+  final String cartItemId;
   final int quantity;
   const UpdateCartItemQuantity({
     required this.cartItemId,
@@ -72,7 +72,7 @@ class UpdateCartItemQuantity extends CartEvent {
 
 /// Remove an item from cart
 class RemoveFromCart extends CartEvent {
-  final int cartItemId;
+  final String cartItemId;
   const RemoveFromCart({required this.cartItemId});
   @override
   List<Object?> get props => [cartItemId];
@@ -170,13 +170,13 @@ class CartState extends Equatable {
   /// Whether the current cart session is a guest session.
   final bool isGuest;
 
-  /// The numeric cart ID (used for mergeCart on login).
-  final int? cartId;
+  /// The cart ID (used for mergeCart on login).
+  final String? cartId;
 
   final String? errorMessage;
   final String? successMessage;
   final bool isAddingToCart;
-  final int? updatingItemId;
+  final String? updatingItemId;
   final bool isApplyingCoupon;
   final List<ShippingRate> estimatedShippingMethods;
   final String? selectedEstimatedShippingRate;
@@ -217,11 +217,11 @@ class CartState extends Equatable {
     CartModel? cart,
     String? cartToken,
     bool? isGuest,
-    int? cartId,
+    String? cartId,
     String? errorMessage,
     String? successMessage,
     bool? isAddingToCart,
-    int? updatingItemId,
+    String? updatingItemId,
     bool? isApplyingCoupon,
     List<ShippingRate>? estimatedShippingMethods,
     String? selectedEstimatedShippingRate,
@@ -335,12 +335,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   // ─── Token persistence helpers ───────────────────────────────────────
 
-  Future<void> _saveGuestSession(String token, int? cartId) async {
+  Future<void> _saveGuestSession(String token, String? cartId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_guestCartTokenKey, token);
       if (cartId != null) {
-        await prefs.setInt(_guestCartIdKey, cartId);
+        await prefs.setString(_guestCartIdKey, cartId);
       }
       debugPrint(
         '[CartBloc] saved guest session: ${token.length > 8 ? token.substring(0, 8) : token}…, cartId=$cartId',
@@ -350,11 +350,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
   }
 
-  Future<({String? token, int? cartId})> _loadGuestSession() async {
+  Future<({String? token, String? cartId})> _loadGuestSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(_guestCartTokenKey);
-      final cartId = prefs.getInt(_guestCartIdKey);
+      final cartId = prefs.getString(_guestCartIdKey);
       final prefix = token != null && token.length > 8
           ? token.substring(0, 8)
           : token;
@@ -515,7 +515,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
             state.copyWith(
               status: CartStatus.loaded,
               cart: cart,
-              cartId: cart.id > 0 ? cart.id : null,
+              cartId: cart.id.isNotEmpty ? cart.id : null,
               clearError: true,
             ),
           );
@@ -564,7 +564,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         state.copyWith(
           status: CartStatus.loaded,
           cart: cart,
-          cartId: cart.id > 0 ? cart.id : state.cartId,
+          cartId: cart.id.isNotEmpty ? cart.id : state.cartId,
           clearError: true,
         ),
       );
@@ -624,7 +624,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         state.copyWith(
           status: CartStatus.loaded,
           cart: cart,
-          cartId: cart.id > 0 ? cart.id : state.cartId,
+          cartId: cart.id.isNotEmpty ? cart.id : state.cartId,
           isAddingToCart: false,
           successMessage: 'Product added to cart successfully',
           clearError: true,
@@ -656,7 +656,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         state.copyWith(
           status: CartStatus.loaded,
           cart: freshCart,
-          cartId: freshCart.id > 0 ? freshCart.id : state.cartId,
+          cartId: freshCart.id.isNotEmpty ? freshCart.id : state.cartId,
           clearUpdatingItem: true,
           clearError: true,
         ),
@@ -728,7 +728,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         state.copyWith(
           status: CartStatus.loaded,
           cart: updatedCart,
-          cartId: updatedCart.id > 0 ? updatedCart.id : state.cartId,
+          cartId: updatedCart.id.isNotEmpty ? updatedCart.id : state.cartId,
           clearUpdatingItem: true,
           successMessage: 'Item removed from cart',
           clearError: true,
@@ -836,7 +836,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     );
 
     // Merge guest cart if it had items
-    if (hadGuestItems && guestCartId > 0) {
+    if (hadGuestItems && guestCartId.isNotEmpty) {
       try {
         debugPrint(
           '[CartBloc] Merging guest cart (id=$guestCartId) into user cart',
@@ -848,7 +848,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         emit(
           state.copyWith(
             cart: mergedCart,
-            cartId: mergedCart.id > 0 ? mergedCart.id : null,
+            cartId: mergedCart.id.isNotEmpty ? mergedCart.id : null,
             status: CartStatus.loaded,
             clearError: true,
           ),
@@ -871,7 +871,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         state.copyWith(
           status: CartStatus.loaded,
           cart: cart,
-          cartId: cart.id > 0 ? cart.id : null,
+          cartId: cart.id.isNotEmpty ? cart.id : null,
           clearError: true,
         ),
       );

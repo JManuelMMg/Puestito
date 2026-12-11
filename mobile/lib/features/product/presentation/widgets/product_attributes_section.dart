@@ -431,15 +431,14 @@ class ProductAttributesSection extends StatelessWidget {
   Widget _buildActionRow(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final productId =
-        product.numericId ?? int.tryParse(product.id.split('/').last) ?? 0;
+    final productId = product.id;
 
     return BlocBuilder<WishlistCubit, WishlistCubitState>(
       builder: (context, wishlistState) {
         final isWishlisted =
-            productId != 0 && wishlistState.isWishlisted(productId);
+            productId.isNotEmpty && wishlistState.isWishlisted(productId);
         final isProcessing =
-            productId != 0 && wishlistState.isProcessing(productId);
+            productId.isNotEmpty && wishlistState.isProcessing(productId);
         final config = StoreConfig.of(context);
         if (!config.showWishlist &&
             !config.showCompare &&
@@ -545,8 +544,8 @@ class ProductAttributesSection extends StatelessWidget {
     );
   }
 
-  void _toggleWishlist(BuildContext context, int productId) async {
-    if (productId == 0) return;
+  void _toggleWishlist(BuildContext context, String productId) async {
+    if (productId.isEmpty) return;
 
     try {
       final result = await context.read<WishlistCubit>().toggleWishlist(

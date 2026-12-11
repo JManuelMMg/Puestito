@@ -20,7 +20,7 @@ class CheckoutAccessGuard {
 
     final productIds = cartBloc.state.cart.items
         .map((item) => item.productId)
-        .where((id) => id > 0);
+        .where((id) => id.isNotEmpty);
     try {
       final allowed = await cartBloc.repository.guestCheckoutAllowed(
         productIds,

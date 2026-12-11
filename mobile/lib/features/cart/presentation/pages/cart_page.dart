@@ -73,7 +73,7 @@ class _CartPageState extends State<CartPage> {
   final TextEditingController _estimateStateController =
       TextEditingController();
   final TextEditingController _estimateZipController = TextEditingController();
-  final Set<int> _expandedItems = {};
+  final Set<String> _expandedItems = {};
   bool _wasApplyingCoupon = false;
   bool _hadCoupon = false;
   bool _taxBreakdownExpanded = false;
@@ -793,10 +793,10 @@ class _CartPageState extends State<CartPage> {
                             BlocBuilder<WishlistCubit, WishlistCubitState>(
                             builder: (context, wishlistState) {
                               final isWishlisted =
-                                  item.productId > 0 &&
+                                  item.productId.isNotEmpty &&
                                   wishlistState.isWishlisted(item.productId);
                               final isWishlistProcessing =
-                                  item.productId > 0 &&
+                                  item.productId.isNotEmpty &&
                                   wishlistState.isProcessing(item.productId);
 
                               return GestureDetector(
@@ -2646,9 +2646,8 @@ class _CartPageState extends State<CartPage> {
     HomeProduct product,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final productId =
-        product.numericId ?? int.tryParse(product.id.split('/').last) ?? 0;
-    if (productId <= 0) return;
+    final productId = product.id;
+    if (productId.isEmpty) return;
 
     try {
       final result = await context.read<WishlistCubit>().toggleWishlist(
@@ -2727,7 +2726,7 @@ class _CartPageState extends State<CartPage> {
                 itemBuilder: (context, index) {
                   final product = products[index];
                   final homeProduct = _toHomeProduct(product);
-                  final pid = homeProduct.numericId ?? 0;
+                  final pid = homeProduct.id;
 
                   return BlocBuilder<WishlistCubit, WishlistCubitState>(
                     builder: (context, wishlistState) {
@@ -2736,9 +2735,10 @@ class _CartPageState extends State<CartPage> {
                         product: homeProduct,
                         cardWidth: cardWidth,
                         isWishlisted:
-                            pid > 0 && wishlistState.isWishlisted(pid),
+                            pid.isNotEmpty && wishlistState.isWishlisted(pid),
                         isWishlistProcessing:
-                            pid > 0 && wishlistState.isProcessing(pid),
+                            pid.isNotEmpty &&
+                                wishlistState.isProcessing(pid),
                         onWishlistTap: () =>
                             _toggleCrossSellWishlist(context, homeProduct),
                         onTap: () {
@@ -2759,13 +2759,10 @@ class _CartPageState extends State<CartPage> {
                               .toLowerCase();
                           if (pType == 'simple' &&
                               (product.isSaleable ?? true)) {
-                            final pidInt =
-                                product.numericId ??
-                                int.tryParse(product.id.split('/').last) ??
-                                0;
-                            if (pidInt > 0) {
+                            final pidStr = product.id;
+                            if (pidStr.isNotEmpty) {
                               context.read<CartBloc>().add(
-                                AddToCart(productId: pidInt, quantity: 1),
+                                AddToCart(productId: pidStr, quantity: 1),
                               );
                               return;
                             }

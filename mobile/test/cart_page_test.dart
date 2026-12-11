@@ -23,14 +23,14 @@ void main() {
       final cartBloc = _TestCartBloc()
         ..seedLoadedCart(
           const CartModel(
-            id: 1,
+            id: '1',
             grandTotal: 120,
             formattedGrandTotal: '\$120.00',
             items: [
               CartItemModel(
-                id: 11,
-                cartId: 1,
-                productId: 77,
+                id: '11',
+                cartId: '1',
+                productId: '77',
                 name: 'Royal Luxe Leather Sofa',
                 price: 120,
                 total: 120,
@@ -39,7 +39,7 @@ void main() {
             ],
           ),
         );
-      final wishlistCubit = _TestWishlistCubit()..seedWishlisted(77);
+      final wishlistCubit = _TestWishlistCubit()..seedWishlisted('77');
 
       await tester.pumpWidget(
         MultiBlocProvider(
@@ -63,10 +63,10 @@ void main() {
       await tester.tap(find.byIcon(Icons.favorite));
       await tester.pumpAndSettle();
 
-      expect(wishlistCubit.toggledProductIds, [77]);
+      expect(wishlistCubit.toggledProductIds, ['77']);
       expect(cartBloc.recordedEvents.whereType<RemoveFromCart>(), isEmpty);
       expect(find.text('Royal Luxe Leather Sofa'), findsOneWidget);
-      expect(wishlistCubit.state.isWishlisted(77), isFalse);
+      expect(wishlistCubit.state.isWishlisted('77'), isFalse);
     },
   );
 
@@ -74,14 +74,14 @@ void main() {
     WidgetTester tester,
   ) async {
     const cart = CartModel(
-      id: 1,
+      id: '1',
       grandTotal: 120,
       formattedGrandTotal: '\$120.00',
       items: [
         CartItemModel(
-          id: 11,
-          cartId: 1,
-          productId: 77,
+          id: '11',
+          cartId: '1',
+          productId: '77',
           name: 'Royal Luxe Leather Sofa',
           price: 120,
           total: 120,
@@ -121,21 +121,21 @@ void main() {
 }
 
 class _TestWishlistCubit extends WishlistCubit {
-  final List<int> toggledProductIds = [];
+  final List<String> toggledProductIds = [];
 
-  void seedWishlisted(int productId) {
+  void seedWishlisted(String productId) {
     emit(
       WishlistCubitState(
-        wishlistedProducts: {productId: '/api/shop/wishlists/1'},
+        wishlistedProducts: {productId: true},
         isLoaded: true,
       ),
     );
   }
 
   @override
-  Future<bool?> toggleWishlist({required int productId}) async {
+  Future<bool?> toggleWishlist({required String productId}) async {
     toggledProductIds.add(productId);
-    final updatedMap = Map<int, String>.from(state.wishlistedProducts)
+    final updatedMap = Map<String, bool>.from(state.wishlistedProducts)
       ..remove(productId);
     emit(state.copyWith(wishlistedProducts: updatedMap));
     return false;

@@ -464,7 +464,7 @@ class _ProductCard extends StatelessWidget {
                   Positioned(
                     top: 5,
                     right: 5,
-                    child: _WishlistIcon(productId: item.productNumericId),
+                    child: _WishlistIcon(productId: item.productNumericId.toString()),
                   ),
                 ],
               ),
@@ -701,7 +701,7 @@ class _ProductCard extends StatelessWidget {
     if (item.productNumericId <= 0) return;
 
     context.read<CartBloc>().add(
-      AddToCart(productId: item.productNumericId, quantity: 1),
+      AddToCart(productId: item.productNumericId.toString(), quantity: 1),
     );
   }
 
@@ -825,7 +825,7 @@ class _ValueCell extends StatelessWidget {
 // ──────────────────────────────────────────────
 
 class _WishlistIcon extends StatelessWidget {
-  final int productId;
+  final String productId;
 
   const _WishlistIcon({required this.productId});
 
