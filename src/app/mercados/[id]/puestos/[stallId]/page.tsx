@@ -20,7 +20,9 @@ export default async function StallPage({
   const stall = await prisma.stall.findFirst({
     where: { id: stallId, marketId: id, status: "ACTIVE" },
     include: {
-      market: { select: { id: true, name: true, address: true, status: true } },
+      market: {
+        select: { id: true, name: true, address: true, status: true, latitude: true, longitude: true },
+      },
       merchant: { include: { user: { select: { name: true } } } },
       category: { select: { id: true, name: true } },
       location: true,
@@ -58,6 +60,13 @@ export default async function StallPage({
     mapLat = Number(stall.location.latitude);
     mapLng = Number(stall.location.longitude);
   }
+  // Sin coordenadas propias: se muestra el mercado como ubicación aproximada.
+  const approxLocation = mapLat == null || mapLng == null;
+  if (approxLocation && stall.market.latitude != null && stall.market.longitude != null) {
+    mapLat = Number(stall.market.latitude);
+    mapLng = Number(stall.market.longitude);
+  }
+  const stallLabel = `Puesto ${stall.number} — ${stall.name}`;
 
   const categories = [
     ...new Map(
@@ -124,7 +133,7 @@ export default async function StallPage({
           </div>
           {mapLat != null && mapLng != null && (
             <a
-              href={inAppDirectionsHref({ lat: mapLat, lng: mapLng, name: `Puesto ${stall.number} — ${stall.name}` })}
+              href={inAppDirectionsHref({ lat: mapLat, lng: mapLng, name: stallLabel })}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#E4D8C3] px-4 py-2.5 text-sm font-bold text-[#302D24] hover:border-[#B75D29]/40 hover:text-[#B75D29] transition"
             >
               <Navigation size={14} /> Cómo llegar
@@ -134,6 +143,36 @@ export default async function StallPage({
             Recoge en el puesto
           </span>
         </div>
+
+        {/* Ubicación del puesto: mapa con vista de calles o satélite */}
+        {mapLat != null && mapLng != null && (
+          <div className="border-t border-[#E4D8C3]">
+            <div className="h-[280px] sm:h-[360px]">
+              <MarketMap
+                lat={mapLat}
+                lng={mapLng}
+                title={stallLabel}
+                subtitle={stall.location?.name ?? stall.market.address ?? undefined}
+                zoom={approxLocation ? 17 : 19}
+                directionsUrl={inAppDirectionsHref({ lat: mapLat, lng: mapLng, name: stallLabel })}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
+              <span className="inline-flex items-center gap-1 text-stone-500">
+                <MapPin size={12} />
+                {approxLocation
+                  ? `Ubicación aproximada: ${stall.market.name}`
+                  : `Puesto ${stall.number}${stall.location?.name ? ` · ${stall.location.name}` : ""} en ${stall.market.name}`}
+              </span>
+              <Link
+                href={`/mercados/${stall.market.id}/mapa`}
+                className="font-semibold text-[#B75D29] hover:underline"
+              >
+                Ver croquis del mercado →
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
 
       {stall.promotion && (
@@ -168,41 +207,6 @@ export default async function StallPage({
         />
       </div>
 
-      {/* Mapa del puesto (Leaflet + OpenStreetMap) */}
-      {mapLat != null && mapLng != null && (
-        <div className="mt-10">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-[#302D24]">
-              ¿Dónde queda el puesto {stall.number}?
-              {stall.location?.name ? ` — ${stall.location.name}` : ""}
-            </h2>
-            <Link
-              href={`/mercados/${stall.market.id}/mapa`}
-              className="text-xs font-semibold text-[#B75D29] hover:underline"
-            >
-              Ver croquis del mercado →
-            </Link>
-          </div>
-          {(() => {
-            const lat = mapLat;
-            const lng = mapLng;
-            return (
-              <div className="rounded-3xl overflow-hidden border border-[#E4D8C3] bg-white shadow-sm">
-                <div className="h-[320px] sm:h-[400px]">
-                  <MarketMap
-                    lat={lat}
-                    lng={lng}
-                    title={`Puesto ${stall.number} — ${stall.name}`}
-                    subtitle={stall.market.address ?? undefined}
-                    zoom={18}
-                    directionsUrl={inAppDirectionsHref({ lat, lng, name: `Puesto ${stall.number} — ${stall.name}` })}
-                  />
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-      )}
     </div>
   );
 }

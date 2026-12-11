@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { APIProvider, InfoWindow, Map, Marker } from "@vis.gl/react-google-maps";
 import type { MarketMapProps } from "./MarketMap";
+import MapTypeToggle, { type MapView } from "./MapTypeToggle";
 
 export default function GoogleMarketMapInner({
   lat,
@@ -11,14 +12,20 @@ export default function GoogleMarketMapInner({
   subtitle,
   zoom = 17,
   directionsUrl,
+  initialView = "map",
 }: MarketMapProps) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [view, setView] = useState<MapView>(initialView);
   const center = { lat, lng };
 
   return (
     <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""}>
+      <div className="relative h-full w-full">
+      <MapTypeToggle value={view} onChange={setView} />
       <Map
         className="h-full w-full"
+        mapTypeId={view === "satellite" ? "hybrid" : "roadmap"}
+        tilt={0}
         defaultCenter={center}
         defaultZoom={zoom}
         gestureHandling="greedy"
@@ -49,6 +56,7 @@ export default function GoogleMarketMapInner({
           </InfoWindow>
         )}
       </Map>
+      </div>
     </APIProvider>
   );
 }

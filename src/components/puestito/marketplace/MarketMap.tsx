@@ -21,6 +21,8 @@ export interface MarketMapProps {
   zoom?: number;
   /** Ruta interna para "Cómo llegar" (ver inAppDirectionsHref). */
   directionsUrl?: string | null;
+  /** Vista inicial: mapa de calles o satélite. */
+  initialView?: "map" | "satellite";
 }
 
 export default function MarketMap(props: MarketMapProps) {
