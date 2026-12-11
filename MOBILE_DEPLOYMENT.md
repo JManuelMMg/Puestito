@@ -21,8 +21,7 @@ Variables en tiempo de build (`--dart-define`):
 | Variable | Descripción |
 |---|---|
 | `PUESITO_API_BASE` | URL pública del backend Puestito, p. ej. `https://puestito.vercel.app` |
-| `API_BASE` | URL GraphQL de Bagisto (storefront) |
-| `STOREFRONT_KEY` | Storefront key de Bagisto |
+| `PUESITO_WEB_BASE` | URL pública del storefront web (enlaces compartibles), opcional |
 
 > Nunca pongas secretos de servidor (PEY, Stripe secret, NEXTAUTH_SECRET)
 > en la app ni en dart-defines públicos.
@@ -36,8 +35,7 @@ Variables en tiempo de build (`--dart-define`):
 # + key.properties antes de subir el AAB.
 flutter build appbundle --release \
   --dart-define=PUESITO_API_BASE=https://... \
-  --dart-define=API_BASE=https://... \
-  --dart-define=STOREFRONT_KEY=...
+  --dart-define=PUESITO_WEB_BASE=https://...
 # APK de prueba: flutter build apk --release (misma firma debug por ahora)
 ```
 
@@ -70,7 +68,7 @@ usa ningún servicio externo de mensajería.
 - [ ] `flutter test` — 391/391 en verde (commit `5dfa4ca`).
 - [ ] `flutter build apk --debug`, `--release` y `appbundle --release`
       verificados en Windows (JDK 17 vía `flutter config --jdk-dir`).
-- [ ] Iconos/splash de Puestito (la base trae assets Bagisto).
+- [ ] Iconos/splash de Puestito (pendiente reemplazar assets heredados).
 - [ ] Privacy policy / data safety (Play) y App Privacy (Apple).
 
 ## Rollback / compatibilidad

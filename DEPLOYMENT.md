@@ -2,8 +2,7 @@
 
 ## Prerrequisitos
 
-- Repo en GitHub (propio; el remote `origin` apunta al upstream de Bagisto —
-  cambiarlo o hacer fork antes de conectar Vercel).
+- Repo en GitHub propio; conectar el repo a Vercel.
 - Proyecto Neon PostgreSQL (región sugerida `aws-us-east-1` o la más cercana a
   los mercados objetivo).
 - Credenciales PEY cuando se active CoDi real (ver PAYMENTS.md).
@@ -36,7 +35,6 @@ DIRECT_URL=<neon directa>
 NEXTAUTH_URL=https://<tu-dominio>.vercel.app
 NEXTAUTH_SECRET=<openssl rand -base64 32>
 NEXT_PUBLIC_APP_URL=https://<tu-dominio>.vercel.app
-NEXT_PUBLIC_BAGISTO_ENDPOINT=<url bagisto o vacío>
 PEY_API_BASE_URL=https://api.pey.mx
 PEY_API_KEY=            # vacío = modo demo
 PEY_WEBHOOK_SECRET=     # whsec_... del portal PEY
@@ -62,9 +60,8 @@ Vercel → Deployments → promover un deployment anterior. Migraciones de Prism
 son hacia adelante; para revertir esquema usar `migrate deploy` del commit
 anterior solo si es seguro (nunca `migrate reset` en producción).
 
-## Bagisto backend (opcional)
+## Storefront
 
-Si se agrega un backend Bagisto/Laravel: desplegarlo fuera de Vercel (Railway,
-Fly.io, VPS) con MySQL/MariaDB, apuntar `NEXT_PUBLIC_BAGISTO_ENDPOINT` y
-`NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY`. Sin él, el marketplace Puestito funciona
-con Neon (`/mercados`) y el storefront Bagisto queda en modo degradado.
+El storefront del comprador (`/`, `/productos`, `/cart`, `/checkout`, `/cuenta`)
+y la app Flutter consumen la API REST propia `/api/v1/store/*` sobre Neon.
+No requiere ningún backend externo.

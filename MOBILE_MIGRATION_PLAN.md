@@ -1,5 +1,9 @@
 # MOBILE_MIGRATION_PLAN — Puestito → Flutter
 
+> **Estado**: documento histórico de la etapa de migración. La migración a
+> REST ya se completó: no existe GraphQL ni dependencia de Bagisto en web ni
+> en móvil. Ver `BAGISTO_REMOVAL_REPORT.md` para el estado final.
+
 ## 1. Arquitectura actual
 
 - **Web**: Next.js (App Router) en Vercel.

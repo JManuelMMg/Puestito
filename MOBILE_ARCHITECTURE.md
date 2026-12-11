@@ -2,11 +2,12 @@
 
 ## Base
 
-La app vive en `mobile/` y parte del código abierto
-`bagisto/opensource-ecommerce-mobile-app` (storefront e-commerce con
-**flutter_bloc** + **graphql_flutter**). Se conservó su stack y
-convenciones; el módulo nuevo sigue el mismo estilo (repository + bloc/cubit,
-`MaterialPageRoute`, `AppColors`).
+La app vive en `mobile/` (paquete Flutter `puestito`). La base provenía del
+código abierto `bagisto/opensource-ecommerce-mobile-app`, pero ya no tiene
+dependencia de Bagisto: todo el comprador usa la API REST propia
+`/api/v1/*` vía `StoreApi` (Dio) y `graphql_flutter` fue eliminado.
+Se conserva el stack **flutter_bloc** y las convenciones del repo
+(repository + bloc/cubit, `MaterialPageRoute`, `AppColors`).
 
 ## Estructura
 
@@ -16,7 +17,8 @@ mobile/lib/
     api/
       puestito_api.dart        # Cliente REST Puestito (Dio): Bearer, refresh
                                # automático en 401, CSRF, envelope {ok,data}
-    ... (graphql, theme, widgets heredados de Bagisto)
+    api/store_api.dart       # Cliente REST tienda (/api/v1/store/*)
+    ... (theme, widgets propios)
   features/
     merchant/                  # ← NUEVO: lado vendedor Puestito
       data/
@@ -34,7 +36,7 @@ mobile/lib/
         orders_page.dart         # Pedidos marketplace + transiciones
         sales_page.dart          # Ventas: historial, detalle, reembolso, reintento CoDi
         marketplace_page.dart    # Storefront comprador (endpoints públicos)
-    ... (features Bagisto: auth, cart, checkout, home, account...)
+    ... (features comprador: auth, cart, checkout, home, account, search...)
 ```
 
 ## Capas
@@ -65,8 +67,8 @@ mobile/lib/
 
 ## Decisiones
 
-- **Bloc/Cubit** (no Riverpod/GoRouter): se respetó el stack de la base Bagisto.
-- **Dio** (ya era dependencia) para REST; GraphQL intacto para storefront.
+- **Bloc/Cubit** (no Riverpod/GoRouter): stack conservado del repo base.
+- **Dio** para toda la API REST propia (`/api/v1/*` y `/api/v1/store/*`); no hay GraphQL.
 - **Sin Freezed**: modelos manuales `fromJson` como el resto del repo.
 - **Dinero**: `toCents()` a `int` para totales de carrito; el backend recibe
   `double` con 2 decimales y calcula con `Decimal`.
@@ -77,15 +79,13 @@ mobile/lib/
 
 | Variable | Uso | Default |
 |---|---|---|
-| `PUESITO_API_BASE` | Backend Puestito (REST) | `http://localhost:3000` |
-| `API_BASE` | Backend Bagisto GraphQL | `https://your-bagisto-domain.com/graphql` |
-| `STOREFRONT_KEY` | Storefront key Bagisto | placeholder |
+| `PUESITO_API_BASE` | Backend Puestito (REST `/api/v1/*`) | `http://localhost:3000` |
+| `PUESITO_WEB_BASE` | URL pública del storefront web (enlaces compartibles) | `http://localhost:3000` |
 
 ## Build
 
 ```bash
 flutter pub get
 flutter run --dart-define=PUESITO_API_BASE=https://api.puestito.mx \
-            --dart-define=API_BASE=https://tienda.com/graphql \
-            --dart-define=STOREFRONT_KEY=pk_xxx
+            --dart-define=PUESITO_WEB_BASE=https://puestito.mx
 ```

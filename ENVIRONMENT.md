@@ -5,8 +5,6 @@
 | Variable | Descripción | Ejemplo |
 |---|---|---|
 | `NEXT_PUBLIC_APP_URL` | URL pública de la app | `https://puestito.vercel.app` |
-| `NEXT_PUBLIC_BAGISTO_ENDPOINT` | URL del backend Bagisto (GraphQL). Opcional: sin él el marketplace usa Neon | `https://bagisto.tudominio.com` |
-| `NEXT_PUBLIC_BAGISTO_STOREFRONT_KEY` | Storefront API key de Bagisto | — |
 | `NEXT_PUBLIC_CARTO_API_KEY` | Key pública de CARTO Basemaps para los tiles del mapa (gratis en carto.com/basemaps/apikey). Sin ella los tiles muestran la marca "API key required" | `cb1_...` |
 
 ## Solo servidor (NUNCA exponer al navegador)

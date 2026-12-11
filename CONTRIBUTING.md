@@ -12,7 +12,7 @@ npm run dev
 ```
 
 Paneles: `/admin` (administración de mercados), `/puesto` (POS vendedor),
-`/mercados` (marketplace), `/customer/login` (storefront Bagisto).
+`/mercados` (marketplace), `/ingresar` (storefront comprador).
 
 ## Verificación antes de PR
 

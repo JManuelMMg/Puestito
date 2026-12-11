@@ -3,7 +3,7 @@
 ## Autenticación y autorización
 
 - NextAuth v4 (credentials) extendido: usuarios Puestito (staff/mercado) en
-  Neon/Prisma con bcrypt; se conserva el login de clientes Bagisto.
+  Neon/Prisma con bcrypt (compradores y staff comparten el provider `puestito`).
 - RBAC en `src/lib/authz.ts`: roles `SUPER_ADMIN`, `ORGANIZATION_ADMIN`,
   `MARKET_ADMIN`, `MARKET_SUPERVISOR`, `MERCHANT`, `CASHIER`, `ANALYST`,
   `CUSTOMER` con permisos por recurso/acción.
