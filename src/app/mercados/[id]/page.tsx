@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { MapPin, Clock, Store, ArrowRight, ShieldCheck, Megaphone, Navigation, Search, Map as MapIcon } from "lucide-react";
 import { fmtMXN } from "@/lib/format";
-import MarketMap from "@/components/puestito/marketplace/MarketMap";
+import StallsMap from "@/components/puestito/marketplace/StallsMap";
+import { toStallMapItems } from "@/lib/storefront/stall-map";
 import RatingStars from "@/components/puestito/marketplace/RatingStars";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +80,7 @@ export default async function MercadoDetailPage({
         include: {
           merchant: { include: { user: { select: { name: true } } } },
           category: { select: { name: true } },
+          location: { select: { name: true, latitude: true, longitude: true } },
           products: {
             where: { status: "ACTIVE" },
             take: 3,
@@ -128,21 +130,44 @@ export default async function MercadoDetailPage({
   }
   const marketRating = ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : null;
 
+  // Pines de cada puesto en su lugar dentro del mercado
+  const stallPins = toStallMapItems(market.id, market.stalls, ratingOf);
+  const locatedCount = stallPins.filter((s) => s.lat != null && s.lng != null).length;
+  const showMap = !!coords || locatedCount > 0;
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Header del mercado — estilo tienda */}
       <div className="rounded-3xl overflow-hidden border border-[#E4D8C3] bg-white shadow-sm mb-8">
-        <div className="h-40 sm:h-48 bg-[#F3E9D7] relative">
-          {market.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={market.imageUrl} alt={market.name} className="h-full w-full object-cover" />
-          )}
-          {!market.imageUrl && (
-            <div className="absolute inset-0 grid place-items-center">
-              <Store size={64} className="text-[#B75D29]/20" />
-            </div>
-          )}
-        </div>
+        {showMap ? (
+          <div className="relative h-[300px] sm:h-[400px] bg-[#F3E9D7]">
+            <StallsMap
+              marketName={market.name}
+              marketAddress={market.address}
+              marketLat={coords?.lat ?? null}
+              marketLng={coords?.lng ?? null}
+              stalls={stallPins}
+              initialView="satellite"
+            />
+            <p className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-full border border-[#E4D8C3] bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#302D24] shadow-md backdrop-blur">
+              <MapPin size={11} className="-mt-0.5 mr-1 inline text-[#B75D29]" />
+              {locatedCount > 0
+                ? `${locatedCount} ${locatedCount === 1 ? "puesto" : "puestos"} en el mapa · toca un número`
+                : market.name}
+            </p>
+          </div>
+        ) : (
+          <div className="h-40 sm:h-48 bg-[#F3E9D7] relative">
+            {market.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={market.imageUrl} alt={market.name} className="h-full w-full object-cover" />
+            ) : (
+              <div className="absolute inset-0 grid place-items-center">
+                <Store size={64} className="text-[#B75D29]/20" />
+              </div>
+            )}
+          </div>
+        )}
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
             <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-2xl bg-[#B75D29] grid place-items-center text-white font-extrabold text-2xl shadow-sm">
@@ -322,44 +347,6 @@ export default async function MercadoDetailPage({
             </Link>
             );
           })}
-        </div>
-      )}
-
-      {/* Mapa interactivo (Leaflet + OpenStreetMap) */}
-      {coords && (
-        <div className="mt-10">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-bold text-[#302D24]">Ubicación en el mapa</h2>
-            <div className="flex items-center gap-3">
-              <Link
-                href={`/mercados/${market.id}/mapa`}
-                className="text-xs font-semibold text-[#B75D29] hover:underline"
-              >
-                Ver mapa de puestos →
-              </Link>
-              <a
-                href={directionsUrl ?? "#"}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#B75D29] hover:underline"
-              >
-                <Navigation size={12} /> Cómo llegar
-              </a>
-            </div>
-          </div>
-          <div className="rounded-3xl overflow-hidden border border-[#E4D8C3] bg-white shadow-sm">
-            <div className="h-[380px] sm:h-[440px] relative">
-              <MarketMap
-                lat={coords.lat}
-                lng={coords.lng}
-                title={market.name}
-                subtitle={market.address ?? undefined}
-                directionsUrl={directionsUrl}
-              />
-              <div className="absolute bottom-3 left-3 z-[500] rounded-full bg-white/95 backdrop-blur px-3.5 py-1.5 text-[11px] font-semibold text-[#302D24] shadow-md border border-[#E4D8C3] pointer-events-none">
-                <MapPin size={11} className="inline -mt-0.5 mr-1 text-[#B75D29]" />
-                {market.name}
-              </div>
-            </div>
-          </div>
         </div>
       )}
 
