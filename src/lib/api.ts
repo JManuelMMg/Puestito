@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { ZodSchema } from "zod";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/utils/auth";
-import { principalFromUser, PuestitoPrincipal, hasPermission } from "@/lib/authz";
+import { principalFromUser, PuestitoPrincipal, principalCan } from "@/lib/authz";
 import { Role } from "@prisma/client";
 import { verifyMobileAccessToken, getMobilePrincipal } from "@/lib/jwt";
 
@@ -118,7 +118,7 @@ export async function requirePermissionFromRequest(
 ): Promise<{ principal: PuestitoPrincipal } | { response: NextResponse }> {
   const result = await requirePrincipalFromRequest(req);
   if ("response" in result) return result;
-  if (!hasPermission(result.principal.roles, permission)) {
+  if (!principalCan(result.principal, permission)) {
     return { response: fail("Permiso insuficiente", 403) };
   }
   return result;
@@ -137,7 +137,7 @@ export async function requirePermission(
 ): Promise<{ principal: PuestitoPrincipal } | { response: NextResponse }> {
   const result = await requirePrincipal();
   if ("response" in result) return result;
-  if (!hasPermission(result.principal.roles, permission)) {
+  if (!principalCan(result.principal, permission)) {
     return { response: fail("Permiso insuficiente", 403) };
   }
   return result;

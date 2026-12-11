@@ -145,6 +145,8 @@ model User {
   telegramChatId       String?   // chat de Telegram vinculado (bot)
   telegramLinkCode     String?   // código one-time para vincular
   telegramLinkExpires  DateTime?
+  /// Permisos extra del usuario además de los de su rol (p. ej. un empleado con "sale:write").
+  permissions   String[] @default([])
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

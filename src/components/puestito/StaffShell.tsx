@@ -13,6 +13,7 @@ import {
 import { signOut } from "next-auth/react";
 import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
 import PaymentConfirmation from "@/components/puestito/payment-confirmation";
+import { RoleBadge } from "@/components/ui/role-badge";
 
 /** Vista de cobro sin distracciones: sin menús ni asistente. */
 export const QUICK_CHARGE_PATH = "/puesto/cobrar-rapido";
@@ -168,7 +169,11 @@ export function StaffShell({
         </div>
         <div className="border-t border-[#EFE3C9] px-5 py-4">
           <p className="text-sm font-semibold text-[#302D24] truncate">{userName}</p>
-          <p className="text-xs text-[#6E675A] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
+          {session?.puestito?.role ? (
+            <RoleBadge role={session.puestito.role} className="mt-0.5" />
+          ) : (
+            <p className="text-xs text-[#6E675A] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
+          )}
         </div>
       </aside>
 

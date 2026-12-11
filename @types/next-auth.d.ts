@@ -14,6 +14,13 @@ declare module 'next-auth' {
     puestito?: {
       userId: string;
       roles: string[];
+      /** Rol principal (el de mayor jerarquía): SUPER_ADMIN, MARKET_ADMIN, MERCHANT, CASHIER… */
+      role: string | null;
+      stallIds: string[];
+      marketIds: string[];
+      /** Puesto y mercado principales (el primero de cada lista). */
+      stallId: string | null;
+      marketId: string | null;
     };
   }
 
@@ -25,6 +32,9 @@ declare module 'next-auth' {
     tokenType?: string;
     expiresIn?: number;
     puestitoRoles?: string;
+    puestitoRole?: string;
+    puestitoStallIds?: string[];
+    puestitoMarketIds?: string[];
   }
 }
 
@@ -37,5 +47,8 @@ declare module 'next-auth/jwt' {
     provider?: string;
     puestitoUserId?: string;
     puestitoRoles?: string;
+    puestitoRole?: string;
+    puestitoStallIds?: string[];
+    puestitoMarketIds?: string[];
   }
 }

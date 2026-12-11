@@ -83,6 +83,8 @@ export default function StoreCheckout() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial al montar: load() actualiza el estado cuando responde la API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
