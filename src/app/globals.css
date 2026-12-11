@@ -542,3 +542,52 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sacude { animation: none; }
 }
+
+/* Aparece al entrar en pantalla (sin JavaScript; navegadores sin soporte lo muestran directo) */
+@supports (animation-timeline: view()) {
+  .revela {
+    animation: entra linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .revela { animation: none; }
+}
+
+/* Toldito de cada puesto */
+.toldito {
+  position: relative;
+  z-index: 2;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, var(--toldo, #b75d29) 0 22px, #f7f0e4 22px 44px);
+}
+.toldito::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 12px;
+  background: inherit;
+  -webkit-mask: radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) 0 0 / 22px 12px repeat-x;
+  mask: radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) 0 0 / 22px 12px repeat-x;
+  transform-origin: top;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .toldito::after {
+  transform: scaleY(1.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toldito::after { transition: none; }
+}
+
+/* Punto de "abierto ahora" */
+.pulso {
+  animation: pulso 2s ease-out infinite;
+}
+@keyframes pulso {
+  0% { box-shadow: 0 0 0 0 rgb(47 125 79 / 0.55); }
+  100% { box-shadow: 0 0 0 10px rgb(47 125 79 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulso { animation: none; }
+}
