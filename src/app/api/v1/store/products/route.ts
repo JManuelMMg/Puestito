@@ -29,8 +29,10 @@ export async function GET(req: NextRequest) {
   const stallId = sp.get("stallId");
   const marketId = sp.get("marketId");
   const onPromo = sp.get("promo") === "1";
-  const minPrice = Number(sp.get("minPrice"));
-  const maxPrice = Number(sp.get("maxPrice"));
+  const minPriceRaw = sp.get("minPrice");
+  const maxPriceRaw = sp.get("maxPrice");
+  const minPrice = minPriceRaw != null ? Number(minPriceRaw) : NaN;
+  const maxPrice = maxPriceRaw != null ? Number(maxPriceRaw) : NaN;
   const sort = sp.get("sort") ?? "newest";
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const take = Math.min(60, Math.max(1, Number(sp.get("take") ?? 24) || 24));
