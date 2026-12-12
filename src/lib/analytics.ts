@@ -21,7 +21,8 @@ export type AnalyticsEvent =
   | "offline_sale_synced"
   | "onboarding_started"
   | "onboarding_step_completed"
-  | "onboarding_completed";
+  | "onboarding_completed"
+  | "onboarding_failed";
 
 export type AnalyticsProps = Record<string, number | boolean | string>;
 

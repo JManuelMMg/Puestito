@@ -37,11 +37,33 @@ export async function POST(req: NextRequest) {
   const { data, error } = await parseBody(req, schema);
   if (error) return error;
 
+  try {
+    return await register(data, ip);
+  } catch (e) {
+    // Cualquier falla inesperada (base de datos dormida, red interna) responde JSON claro:
+    // la transacción ya se revirtió, así que no quedó nada a medias y se puede reintentar.
+    console.error("[onboarding] error inesperado", e instanceof Error ? e.message : e);
+    return fail("No pudimos crear tu cuenta por un problema de nuestro lado. No se guardó nada; intenta de nuevo en un momento.", 503);
+  }
+}
+
+async function register(data: z.infer<typeof schema>, ip: string) {
   const market = await prisma.market.findFirst({ where: { id: data.marketId, status: "ACTIVE" }, select: { id: true, organizationId: true } });
   if (!market) return fail("Ese mercado no está disponible", 404);
 
   const email = data.email.toLowerCase();
-  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, createdAt: true } });
+  if (existing) {
+    // Reintento del mismo registro (la respuesta se perdió por la red pero la cuenta sí se creó):
+    // misma contraseña, cuenta recién hecha y su puesto en este mercado → se toma como éxito.
+    const recent = Date.now() - existing.createdAt.getTime() < 30 * 60 * 1000;
+    if (recent && existing.passwordHash && (await bcrypt.compare(data.password, existing.passwordHash))) {
+      const own = await prisma.stallMember.findFirst({
+        where: { userId: existing.id, role: "MERCHANT", stall: { marketId: market.id, number: data.stallNumber.toUpperCase() } },
+        select: { stallId: true },
+      });
+      if (own) return ok({ stallId: own.stallId, resumed: true });
+    }
     recordFailedAttempt(`register:${ip}`);
     return fail("Ya existe una cuenta con ese correo. Inicia sesión.", 409);
   }
@@ -61,7 +83,7 @@ export async function POST(req: NextRequest) {
       await tx.stallMember.create({ data: { stallId: stall.id, userId: user.id, role: "MERCHANT" } });
       await tx.merchant.create({ data: { stallId: stall.id, userId: user.id, phone: data.phone?.replace(/\s/g, "") } });
       return { userId: user.id, stallId: stall.id };
-    });
+    }, { maxWait: 10_000, timeout: 20_000 }); // Neon puede tardar en despertar: sin esto la transacción vence a los 5 s.
     await audit({ actorId: created.userId, marketId: market.id, organizationId: market.organizationId, action: "onboarding.stall_created", entityType: "Stall", entityId: created.stallId });
     return ok({ stallId: created.stallId }, { status: 201 });
   } catch (e) {

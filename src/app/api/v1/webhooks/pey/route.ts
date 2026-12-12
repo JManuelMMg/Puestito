@@ -31,10 +31,12 @@ export async function POST(req: NextRequest) {
   }
   const event = parsed.data;
 
-  // Modo DEMO: solo si no hay secreto configurado Y header explícito.
-  // Nunca aceptar webhooks sin firma cuando PEY_WEBHOOK_SECRET existe.
+  // Modo DEMO: solo en desarrollo, sin secreto configurado Y con header explícito.
+  // En producción nunca: si alguien olvida PEY_WEBHOOK_SECRET, un webhook sin firma
+  // podría marcar ventas como pagadas. Ahí se rechaza todo hasta configurar el secreto.
   const isDemo =
     !sig.ok &&
+    process.env.NODE_ENV !== "production" &&
     !process.env.PEY_WEBHOOK_SECRET &&
     req.headers.get("x-puestito-demo") === "true";
 
@@ -46,7 +48,10 @@ export async function POST(req: NextRequest) {
   }
 
   // Persistir antes de procesar. Idempotente por (provider, externalId=transactionId).
-  const externalId = event.transactionId ?? `no-tx-${Date.now()}`;
+  // Pagos: por transactionId (un mismo pago puede llegar varias veces). Otros eventos
+  // (p. ej. bank.account.updated no trae transactionId): por el webhook-id de Standard Webhooks,
+  // que PEY repite en cada reintento de la misma entrega.
+  const externalId = event.transactionId ?? req.headers.get("webhook-id") ?? `no-tx-${Date.now()}`;
   try {
     await prisma.webhookDelivery.create({
       data: {

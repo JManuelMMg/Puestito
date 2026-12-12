@@ -82,19 +82,45 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       email: values.email.trim(),
       password: values.password,
     };
-    const res = await fetch("/api/v1/onboarding", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setBusy(false);
+      setError("No tienes internet en este momento. Tus datos siguen aquí: conéctate y toca «Abrir mi puesto» otra vez.");
+      return;
+    }
+    // Si la red se queda colgada, no dejamos a la persona esperando para siempre.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30_000);
+    let res: Response | null = null;
+    let failure: "network" | "timeout" | null = null;
+    try {
+      res = await fetch("/api/v1/onboarding", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
+    } catch (e) {
+      failure = e instanceof DOMException && e.name === "AbortError" ? "timeout" : "network";
+    } finally {
+      clearTimeout(timer);
+    }
     const json: { ok?: boolean; error?: string } | null = res ? await res.json().catch(() => null) : null;
     if (!res || !json?.ok) {
       setBusy(false);
-      const msg = json?.error ?? "No hay señal. Intenta de nuevo en un momento.";
+      const msg =
+        json?.error ??
+        (failure === "timeout"
+          ? "Puestito está tardando en responder. Tus datos siguen aquí: toca «Abrir mi puesto» otra vez."
+          : failure === "network"
+            ? "No pudimos conectar con Puestito. Revisa tu internet y toca «Abrir mi puesto» otra vez."
+            : "Algo falló de nuestro lado y no se guardó tu cuenta. Intenta de nuevo en un momento.");
       setError(msg);
+      track("onboarding_failed", { status: res?.status ?? 0, reason: failure ?? "server" });
       if (res?.status === 409 && /número/.test(msg)) setI(STEPS.findIndex((s) => s.field === "stallNumber"));
       if (res?.status === 409 && /correo/.test(msg)) setI(STEPS.findIndex((s) => s.field === "email"));
       return;
     }
-    const login = await signIn("puestito", { email: body.email, password: body.password, redirect: false });
+    const login = await signIn("puestito", { email: body.email, password: body.password, redirect: false }).catch(() => null);
     if (!login?.ok) {
-      router.push("/puesto/login");
+      // La cuenta sí quedó creada; solo falló entrar automáticamente.
+      setBusy(false);
+      setError("¡Tu puesto ya quedó creado! No pudimos abrir tu sesión solos; te llevamos a entrar con tu correo y contraseña.");
+      setTimeout(() => router.push("/puesto/login"), 2500);
       return;
     }
     track("onboarding_completed");
