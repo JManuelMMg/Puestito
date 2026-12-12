@@ -17,6 +17,7 @@ interface Order {
   id: string;
   number: string;
   status: string;
+  readyBy?: string | null;
   total: string;
   customerName: string | null;
   customerPhone: string | null;
@@ -38,7 +39,7 @@ const STATUS_META: Record<string, { label: string; tone: "neutral" | "green" | "
 
 const NEXT_ACTION: Record<string, { to: string; label: string; variant: "primary" | "accent" | "ghost" | "danger" }[]> = {
   PENDING: [
-    { to: "CONFIRMED", label: "Confirmar", variant: "primary" },
+    { to: "CONFIRMED", label: "Confirmar sin hora", variant: "ghost" },
     { to: "REJECTED", label: "Rechazar", variant: "danger" },
   ],
   CONFIRMED: [
@@ -71,13 +72,13 @@ export default function PedidosPage() {
     return () => clearInterval(t);
   }, [load]);
 
-  async function changeStatus(id: string, status: string) {
+  async function changeStatus(id: string, status: string, etaMinutes?: number) {
     setBusy(id + status);
     try {
       const res = await apiFetch(`/api/v1/orders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, etaMinutes }),
       });
       const json = await res.json();
       if (json.ok) load();
@@ -144,13 +145,36 @@ export default function PedidosPage() {
                       {o.notes && <>· Nota: {o.notes}</>}
                     </p>
                   )}
+                  {o.status === "PENDING" && (
+                    <div className="mb-3">
+                      <p className="mb-2 text-base font-bold text-[#302D24]">Confirmar: ¿en cuánto lo tienes listo?</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[10, 20, 30].map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            disabled={busy === o.id + "CONFIRMED"}
+                            onClick={() => changeStatus(o.id, "CONFIRMED", m)}
+                            className="puestito-focus min-h-14 rounded-2xl bg-[#302D24] text-lg font-bold text-white disabled:opacity-50"
+                          >
+                            {m} min
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {o.readyBy && o.status === "CONFIRMED" && (
+                    <p className="mb-2 text-base font-semibold text-[#302D24]">
+                      El cliente lo espera cerca de las {new Date(o.readyBy).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}
+                    </p>
+                  )}
                   {(NEXT_ACTION[o.status] ?? []).length > 0 && (
                     <div className="flex gap-2 flex-wrap">
                       {NEXT_ACTION[o.status].map((a) => (
                         <Btn
                           key={a.to}
                           variant={a.variant}
-                          className="!py-2 !px-3 text-base"
+                          className="text-base"
                           disabled={busy === o.id + a.to}
                           onClick={() => changeStatus(o.id, a.to)}
                         >

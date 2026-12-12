@@ -9,6 +9,7 @@ import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
 import PaymentAlertSettings from "@/components/puestito/seller/PaymentAlertSettings";
 import PinSettings from "@/components/puestito/seller/PinSettings";
 import { HelperModeCard } from "@/components/puestito/seller/HelperModeCard";
+import { TextSizeSetting } from "@/components/puestito/text-size-setting";
 
 export default function AjustesPage() {
   const [cfg, setCfg] = useState({
@@ -100,6 +101,7 @@ export default function AjustesPage() {
 
       <PaymentAlertSettings />
       <PinSettings />
+      <TextSizeSetting />
       <HelperModeCard />
 
       <Card className="p-5 space-y-4">

@@ -641,3 +641,13 @@ body {
   .qr-poster-steps { font-size: 18pt; font-weight: 600; list-style: decimal; text-align: left; }
   .qr-poster-foot { font-size: 14pt; margin-top: auto; }
 }
+
+/* Accesibilidad: tamaño de letra elegido en Ajustes (todo escala porque Tailwind usa rem). */
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="xl"] { font-size: 125%; }
+
+/* Foco visible en cualquier control navegado con teclado, aunque no tenga .puestito-focus. */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="radio"], [tabindex]):focus-visible {
+  outline: 3px solid #B75D29;
+  outline-offset: 2px;
+}

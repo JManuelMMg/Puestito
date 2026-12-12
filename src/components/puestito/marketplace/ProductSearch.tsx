@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductPhoto } from "@/components/puestito/product-photo";
 import { useEffect, useRef, useState } from "react";
 import { inAppDirectionsHref } from "@/lib/directions";
 import Link from "next/link";
@@ -120,12 +121,7 @@ export default function ProductSearch({
               className="bg-white rounded-2xl border border-[#E4D8C3] p-4 shadow-sm flex gap-4"
             >
               <div className="h-20 w-20 shrink-0 rounded-2xl bg-[#F3E9D7] overflow-hidden grid place-items-center">
-                {p.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
-                ) : (
-                  <Package size={28} className="text-[#B75D29]/40" />
-                )}
+                <ProductPhoto src={p.imageUrl} name={p.name} textClassName="text-2xl" />
               </div>
 
               <div className="flex-1 min-w-0">

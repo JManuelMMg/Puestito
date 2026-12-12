@@ -149,10 +149,16 @@ export default function StoreCheckout() {
                   </div>
                 )}
                 {o.id === result.orders[result.orders.length - 1]?.id && result.orders.length > 1 && null}
+                <Link
+                  href={`/pedido/${o.id}`}
+                  className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-[#302D24] px-4 text-base font-bold text-white"
+                >
+                  Seguir mi pedido: te avisamos cuando esté listo
+                </Link>
                 {idx === 0 && (
                   <Link
                     href="/account/orders"
-                    className="mt-4 inline-block text-sm text-[#9A4A20] hover:underline"
+                    className="mt-3 inline-block text-sm text-[#9A4A20] hover:underline"
                   >
                     Ver mis pedidos
                   </Link>

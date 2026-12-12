@@ -835,6 +835,8 @@ model MarketplaceOrder {
   paymentMethod String?     // PAY_AT_STALL | CODI | CARD
   paymentStatus String      @default("UNPAID") // UNPAID | PENDING | PAID | REFUNDED
   paymentRef    String?     // p. ej. PeyQr.id cuando hay pago CoDi
+  readyBy       DateTime?   // hora estimada en que estará listo (la pone el puesto al confirmar)
+  readyAt       DateTime?   // cuándo el puesto lo marcó listo
   couponCode    String?
   discount      Decimal     @db.Decimal(12, 2) @default(0)
   notes         String?
