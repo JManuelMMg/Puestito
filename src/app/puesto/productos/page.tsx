@@ -103,7 +103,7 @@ export default function ProductosPage() {
       )}
 
       {loading ? <Spinner /> : products.length === 0 ? (
-        <CanelitoTip title="Agrega tu primer producto">No es obligatorio: puedes cobrar escribiendo el monto. Con productos, tus clientes te encuentran en Puestito y cobras con un toque.</CanelitoTip>
+        <CanelitoTip title="Agrega tu primer producto" sticker="ver-menu">No es obligatorio: puedes cobrar escribiendo el monto. Con productos, tus clientes te encuentran en Puestito y cobras con un toque.</CanelitoTip>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {products.map((p) => (

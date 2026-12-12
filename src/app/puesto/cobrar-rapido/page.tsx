@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QRCode } from "react-qr-code";
-import { ArrowLeft, Banknote, CheckCircle2, Clock3, Delete, QrCode, ReceiptText, Send, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Banknote, Delete, QrCode, ReceiptText, Send, X } from "lucide-react";
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { apiFetch } from "@/lib/fetch";
 import { fmtMXN } from "@/components/puestito/ui";
 import { notifyPaymentConfirmed } from "@/lib/payment-alert";
@@ -281,7 +282,9 @@ export default function CobrarRapidoPage() {
       <div className="flex min-h-[100dvh] flex-col bg-white text-black" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
         {phase === "paid" ? (
           <main className="flex flex-1 flex-col items-center justify-center gap-5 bg-[#1E7A4C] px-5 text-center text-white">
-            <CheckCircle2 size={96} strokeWidth={2.2} aria-hidden />
+            <span className="grid h-40 w-40 place-items-center rounded-full bg-[#F7F0E4] shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
+              <CanelitoSticker name="pago-recibido" size={128} motion="pop" priority />
+            </span>
             <p className="text-3xl font-extrabold">¡Pagado!</p>
             <p className="font-display text-[clamp(3.5rem,18vw,7rem)] font-extrabold leading-none tabular-nums">{fmtMXN(step.amount)}</p>
             <p className="text-lg">Venta {step.saleNumber}</p>
@@ -322,7 +325,7 @@ export default function CobrarRapidoPage() {
               {phase === "expired" && (
                 <>
                   <p role="alert" className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF1D6] p-3 text-lg font-semibold text-[#5C3B00]">
-                    <Clock3 size={22} aria-hidden /> Nadie pagó a tiempo. Genera otro QR.
+                    <CanelitoSticker name="espera" size={64} motion="float" /> Nadie pagó a tiempo. Genera otro QR.
                   </p>
                   <button
                     type="button"
@@ -339,7 +342,7 @@ export default function CobrarRapidoPage() {
               )}
               {phase === "error" && (
                 <p role="alert" className="flex items-center justify-center gap-2 rounded-2xl bg-[#FBEAEA] p-3 text-lg font-semibold text-[#7A1F1F]">
-                  <TriangleAlert size={22} aria-hidden /> Sin señal. Seguimos revisando; si el cliente ya pagó, te avisamos al volver la red.
+                  <CanelitoSticker name="sin-internet" size={64} motion="wiggle" /> Sin señal. Seguimos revisando; si el cliente ya pagó, te avisamos al volver la red.
                 </p>
               )}
               <button
@@ -361,7 +364,9 @@ export default function CobrarRapidoPage() {
   if (step.kind === "cash") {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-[#1E7A4C] px-5 text-center text-white">
-        <Banknote size={88} strokeWidth={2} aria-hidden />
+        <span className="grid h-40 w-40 place-items-center rounded-full bg-[#F7F0E4] shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
+          <CanelitoSticker name="pagar-en-efectivo" size={128} motion="pop" priority />
+        </span>
         <p className="text-3xl font-extrabold">Cobro en efectivo listo</p>
         <p className="font-display text-[clamp(3.5rem,18vw,7rem)] font-extrabold leading-none tabular-nums">{fmtMXN(step.amount)}</p>
         <p className="max-w-sm text-lg">

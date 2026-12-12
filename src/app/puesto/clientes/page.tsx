@@ -101,7 +101,7 @@ export default function ClientesPage() {
       </div>
 
       {loading ? <Spinner /> : customers.length === 0 ? (
-        <CanelitoTip title="Aún no guardas clientes">Es opcional. Si un cliente te compra seguido, guárdalo al cobrar para mandarle su ticket por WhatsApp.</CanelitoTip>
+        <CanelitoTip title="Aún no guardas clientes" sticker="gracias-2">Es opcional. Si un cliente te compra seguido, guárdalo al cobrar para mandarle su ticket por WhatsApp.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {customers.map((c) => (

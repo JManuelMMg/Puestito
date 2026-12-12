@@ -60,7 +60,7 @@ export default function InventarioPage() {
       )}
 
       {loading ? <Spinner /> : items.length === 0 ? (
-        <CanelitoTip title="Todavía no llevas inventario" action={<Link href="/puesto/productos" className="puestito-focus inline-flex min-h-12 items-center rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">Ir a productos</Link>}>Si le pones existencias a tus productos, aquí te aviso cuando se te estén acabando.</CanelitoTip>
+        <CanelitoTip title="Todavía no llevas inventario" sticker="revisando" action={<Link href="/puesto/productos" className="puestito-focus inline-flex min-h-12 items-center rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">Ir a productos</Link>}>Si le pones existencias a tus productos, aquí te aviso cuando se te estén acabando.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {items.map((i) => {

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { QRCode } from "react-qr-code";
-import { CheckCircle2, Landmark, ShieldCheck } from "lucide-react";
+import { Landmark, ShieldCheck } from "lucide-react";
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { notifyPaymentConfirmed } from "@/lib/payment-alert";
 import { apiFetch } from "@/lib/fetch";
@@ -81,7 +82,7 @@ export default function PrimerCobroPage() {
           <QRCode value="Puestito · cobro de práctica · no es un pago real" size={512} viewBox="0 0 512 512" style={{ width: "100%", height: "auto" }} aria-label="QR de práctica" />
         </div>
         <p role="status" className="flex items-center gap-2 text-xl font-semibold">
-          <span className="pulso h-3 w-3 rounded-full bg-[#1E7A4C]" aria-hidden /> Así se ve cuando esperas el pago… escucha el aviso
+          <CanelitoSticker name="escanear-qr-codi" size={72} motion="float" /> Así se ve cuando esperas el pago… escucha el aviso
         </p>
       </div>
     );
@@ -91,7 +92,7 @@ export default function PrimerCobroPage() {
     <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col gap-5 bg-[#F7F0E4] px-5 py-8 text-[#302D24]">
       {step === "intro" && (
         <>
-          <CanelitoTip title="¡Tu puesto ya está abierto!">
+          <CanelitoTip title="¡Tu puesto ya está abierto!" sticker="todo-listo" motion="pop">
             Hagamos un cobro de práctica de {fmtMXN(DEMO_AMOUNT)} para que veas cómo te avisa Puestito cuando un cliente te paga con CoDi. No se mueve dinero.
           </CanelitoTip>
           <p className="text-lg">Sube el volumen: vas a oír un sonido y una voz con el monto.</p>
@@ -107,11 +108,13 @@ export default function PrimerCobroPage() {
       {step === "paid" && (
         <>
           <div className="flex flex-col items-center gap-3 rounded-3xl bg-[#1E7A4C] p-6 text-center text-white">
-            <CheckCircle2 size={72} aria-hidden />
+            <span className="grid h-36 w-36 place-items-center rounded-full bg-[#F7F0E4]">
+              <CanelitoSticker name="pago-recibido" size={120} motion="pop" />
+            </span>
             <p className="text-2xl font-extrabold">¡Así se cobra!</p>
             <p className="text-lg">Cuando el pago sea real, te avisamos igual: sonido, vibración y voz, aunque no estés viendo el teléfono.</p>
           </div>
-          <CanelitoTip title="Último paso para cobrar de verdad: tu CLABE">
+          <CanelitoTip title="Último paso para cobrar de verdad: tu CLABE" sticker="mi-cartera">
             <p>
               La CLABE son los 18 números de tu cuenta de banco. La necesitamos para que el dinero que te pagan con CoDi llegue directo a tu cuenta.
             </p>
@@ -183,7 +186,7 @@ export default function PrimerCobroPage() {
 
       {step === "clabe-sent" && (
         <>
-          <CanelitoTip title="¡Listo! Estamos revisando tu cuenta.">
+          <CanelitoTip title="¡Listo! Estamos revisando tu cuenta." sticker="revisando">
             Te avisamos cuando PEY la confirme y el mercado apruebe tu puesto. Desde ese momento tus cobros CoDi llegan a tu banco.
           </CanelitoTip>
           <Link href="/puesto" className="grid min-h-16 place-items-center rounded-2xl bg-[#B75D29] text-xl font-extrabold text-white">

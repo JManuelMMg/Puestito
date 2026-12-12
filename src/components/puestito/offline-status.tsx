@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useState } from "react";
 import { CloudUpload, RefreshCw, TriangleAlert, WifiOff, X } from "lucide-react";
 import { useOfflineSales } from "@/lib/offline-sales-client";
@@ -50,6 +51,7 @@ export default function OfflineStatus({ compact = false }: { compact?: boolean }
 
       {open && (
         <div className="mt-2 space-y-2 rounded-2xl border-2 border-[#E4D8C3] bg-white p-4 text-base text-[#302D24]">
+          {!online && <CanelitoSticker name="sin-internet" size={88} motion="wiggle" className="mx-auto" />}
           {pending.length > 0 && (
             <p>
               Tienes {pending.length} {pending.length === 1 ? "venta guardada" : "ventas guardadas"} en este teléfono. Se suben solas cuando

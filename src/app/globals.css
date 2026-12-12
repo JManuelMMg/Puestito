@@ -651,3 +651,32 @@ html[data-text-size="xl"] { font-size: 125%; }
   outline: 3px solid #B75D29;
   outline-offset: 2px;
 }
+
+/* ─── Stickers de Canelito ─────────────────────────────────────────────
+   Solo transform/opacity (baratos en teléfonos sencillos). Sin movimiento
+   si la persona pidió reducirlo: el sticker se queda quieto y visible. */
+.canelito-sticker { transform-origin: 50% 85%; }
+@media (prefers-reduced-motion: no-preference) {
+  .canelito-sticker--pop { animation: canelito-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .canelito-sticker--float { animation: canelito-sticker-float 3.6s ease-in-out infinite; }
+  .canelito-sticker--wiggle { animation: canelito-wiggle 2.8s ease-in-out infinite; }
+  .canelito-sticker--nap { animation: canelito-nap 4.2s ease-in-out infinite; }
+}
+@keyframes canelito-pop {
+  0% { opacity: 0; transform: scale(0.6) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes canelito-sticker-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes canelito-wiggle {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-5deg); }
+  84% { transform: rotate(4deg); }
+  92% { transform: rotate(-2deg); }
+}
+@keyframes canelito-nap {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 0.97); }
+}

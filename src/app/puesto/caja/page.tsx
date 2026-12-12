@@ -1,7 +1,8 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Banknote, CheckCircle2, Landmark, MinusCircle, PlusCircle, Scale } from "lucide-react";
+import { ArrowLeft, Banknote, Landmark, MinusCircle, PlusCircle } from "lucide-react";
 import { Card, PageHeader, fmtMXN, inputCls, Spinner } from "@/components/puestito/ui";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { apiFetch } from "@/lib/fetch";
@@ -153,7 +154,7 @@ export default function CajaPage() {
     return (
       <div className="mx-auto max-w-lg space-y-4">
         <PageHeader title="Caja" />
-        <CanelitoTip title="La caja la maneja el dueño del puesto">Tú puedes cobrar sin problema. Para abrir o cerrar la caja pídele al dueño que entre con su cuenta.</CanelitoTip>
+        <CanelitoTip title="La caja la maneja el dueño del puesto" sticker="hola-1">Tú puedes cobrar sin problema. Para abrir o cerrar la caja pídele al dueño que entre con su cuenta.</CanelitoTip>
       </div>
     );
   }
@@ -220,8 +221,9 @@ export default function CajaPage() {
               role="status"
               className={`rounded-3xl p-5 ${explain.tone === "ok" ? "bg-[#E6F3EC] text-[#14532D]" : "border-2 border-[#D99D48] bg-[#FFF1D6] text-[#5C3B00]"}`}
             >
-              <p className="flex items-center gap-2 text-xl font-extrabold">
-                <Scale size={24} aria-hidden /> {explain.title}
+              <p className="flex items-center gap-3 text-xl font-extrabold">
+                <CanelitoSticker key={explain.tone} name={explain.tone === "ok" ? "todo-listo" : "revisando"} size={80} motion={explain.tone === "ok" ? "pop" : "float"} className="shrink-0" />
+                {explain.title}
               </p>
               {explain.tips.length > 0 && (
                 <ul className="mt-2 list-disc space-y-1 pl-6 text-lg">
@@ -256,7 +258,9 @@ export default function CajaPage() {
         {cut === "done" && closed && (
           <div className="space-y-4">
             <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#1E7A4C] p-6 text-center text-white">
-              <CheckCircle2 size={64} aria-hidden />
+              <span className="grid h-36 w-36 place-items-center rounded-full bg-[#F7F0E4]">
+                <CanelitoSticker name={Math.abs(Number(closed.difference)) < 0.005 ? "listo" : "gracias"} size={120} motion="pop" />
+              </span>
               <p className="text-2xl font-extrabold">Caja cerrada</p>
               <p className="text-lg">
                 Contaste {fmtMXN(closed.counted)}
@@ -290,7 +294,7 @@ export default function CajaPage() {
       {!openSession ? (
         <>
           {history.length === 0 && (
-            <CanelitoTip title="Abre tu caja para llevar las cuentas claras">
+            <CanelitoTip title="Abre tu caja para llevar las cuentas claras" sticker="efectivo">
               Dime con cuánto efectivo empiezas (el cambio que traes). Al final del día te ayudo a ver si cuadra.
             </CanelitoTip>
           )}

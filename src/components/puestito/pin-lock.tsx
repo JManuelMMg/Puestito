@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { Delete, Lock } from "lucide-react";
@@ -116,6 +117,8 @@ export default function PinLock() {
   return (
     <div role="dialog" aria-modal="true" aria-label="Desbloquear Puestito" className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-6 bg-[#302D24] px-6 text-white">
       <BrandLogo className="h-10 w-auto" />
+      {/* En pantallas bajas se oculta para que el teclado del PIN quepa completo. */}
+      <CanelitoSticker name="hola" size={96} motion="pop" className="[@media(max-height:680px)]:hidden" />
       <p className="flex items-center gap-2 text-2xl font-bold">
         <Lock size={24} aria-hidden /> Escribe tu PIN
       </p>

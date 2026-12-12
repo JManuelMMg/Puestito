@@ -2,7 +2,8 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, MapPin, PackageCheck, XCircle } from "lucide-react";
+import { Clock, MapPin } from "lucide-react";
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { getGuestToken } from "@/lib/storefront/cart-client";
 
 interface TrackedOrder {
@@ -84,22 +85,23 @@ export default function PedidoPage({ params }: { params: Promise<{ id: string }>
       <div aria-live="polite">
         {ready ? (
           <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#1E7A4C] p-6 text-center text-white">
-            <PackageCheck size={56} aria-hidden />
+            <span className="grid h-36 w-36 place-items-center rounded-full bg-[#F7F0E4]"><CanelitoSticker name="celebracion" size={120} motion="pop" /></span>
             <p className="text-3xl font-extrabold">¡Tu pedido está listo!</p>
             <p className="text-lg">Pasa por él al puesto {order.stall.number}</p>
           </div>
         ) : done ? (
           <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#302D24] p-6 text-center text-white">
-            <CheckCircle2 size={56} aria-hidden />
+            <span className="grid h-36 w-36 place-items-center rounded-full bg-[#F7F0E4]"><CanelitoSticker name="hasta-pronto" size={120} motion="pop" /></span>
             <p className="text-2xl font-extrabold">Pedido entregado. ¡Gracias!</p>
           </div>
         ) : stopped ? (
           <div className="flex flex-col items-center gap-2 rounded-3xl bg-[#FBEAEA] p-6 text-center text-[#7A1F1F]">
-            <XCircle size={56} aria-hidden />
+            <CanelitoSticker name="error" size={112} motion="wiggle" />
             <p className="text-2xl font-extrabold">{order.status === "REJECTED" ? "El puesto no pudo tomar tu pedido" : "Pedido cancelado"}</p>
           </div>
         ) : (
           <div className="rounded-3xl bg-[#F3E9D7] p-6 text-center">
+            <CanelitoSticker key={order.status} name={order.status === "CONFIRMED" ? "en-camino" : "espera"} size={112} motion="float" className="mx-auto" />
             <p className="text-lg font-semibold text-[#3D392F]">Pedido {order.number}</p>
             {order.readyBy ? (
               <p className="mt-1 flex items-center justify-center gap-2 text-3xl font-extrabold text-[#302D24]">

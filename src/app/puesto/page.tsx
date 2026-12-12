@@ -125,11 +125,11 @@ export default function HoyPage() {
       {!data && !error && <Spinner label="Cargando tu día…" />}
 
       {data && data.stalls.length === 0 && (
-        <CanelitoTip title="Todavía no tienes puesto">Pide a tu administrador de mercado que te vincule, o registra tu puesto desde el inicio.</CanelitoTip>
+        <CanelitoTip title="Todavía no tienes puesto" sticker="buscando">Pide a tu administrador de mercado que te vincule, o registra tu puesto desde el inicio.</CanelitoTip>
       )}
 
       {data?.restricted && (
-        <CanelitoTip title="Listo para cobrar">Los totales del día solo los ve el dueño del puesto. Tú cobra tranquilo: cada venta queda registrada.</CanelitoTip>
+        <CanelitoTip title="Listo para cobrar" sticker="listo" motion="pop">Los totales del día solo los ve el dueño del puesto. Tú cobra tranquilo: cada venta queda registrada.</CanelitoTip>
       )}
 
       {today && (
@@ -147,7 +147,7 @@ export default function HoyPage() {
           </Card>
 
           {today.count === 0 && (
-            <CanelitoTip title="Tu primera venta del día te espera">Toca Cobrar, escribe el monto y listo. Aquí verás cuánto llevas.</CanelitoTip>
+            <CanelitoTip title="Tu primera venta del día te espera" sticker="pago-facil">Toca Cobrar, escribe el monto y listo. Aquí verás cuánto llevas.</CanelitoTip>
           )}
 
           {hasClabe === false && (

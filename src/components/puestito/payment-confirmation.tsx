@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speak, phrases } from "@/modules/voice/client";
 import { apiFetch } from "@/lib/fetch";
@@ -137,11 +138,14 @@ export default function PaymentConfirmation() {
       onClick={showNext}
       className="pago-overlay fixed inset-0 z-[3000] flex cursor-pointer flex-col items-center justify-center bg-[#1E7A4C] px-6 text-center text-white"
     >
-      <svg viewBox="0 0 120 120" className="pago-check h-40 w-40 sm:h-52 sm:w-52" aria-hidden>
-        <circle cx="60" cy="60" r="54" fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="8" />
-        <circle className="pago-aro" cx="60" cy="60" r="54" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
-        <path className="pago-palomita" d="M36 62 L53 78 L86 44" fill="none" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      {/* Aro que se dibuja + Canelito celebrando dentro (sin movimiento si se pidió reducirlo). */}
+      <div className="relative grid h-44 w-44 place-items-center sm:h-56 sm:w-56">
+        <svg viewBox="0 0 120 120" className="pago-check absolute inset-0 h-full w-full" aria-hidden>
+          <circle cx="60" cy="60" r="54" fill="#F7F0E4" stroke="rgb(255 255 255 / 0.25)" strokeWidth="8" />
+          <circle className="pago-aro" cx="60" cy="60" r="54" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
+        </svg>
+        <CanelitoSticker key={current.saleNumber ?? current.amount} name="pago-aprobado" size={128} motion="pop" priority className="relative" />
+      </div>
       <p className="mt-6 text-xl font-semibold text-white/85 sm:text-2xl">Pago recibido</p>
       <p className="font-display mt-1 text-6xl font-extrabold tracking-[-0.04em] tabular-nums sm:text-8xl">
         {fmtMXN(current.amount)}

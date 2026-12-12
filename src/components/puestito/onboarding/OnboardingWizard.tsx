@@ -128,7 +128,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-6">
         {i === 0 && (
-          <CanelitoTip title="¡Hola! Soy Canelito.">
+          <CanelitoTip title="¡Hola! Soy Canelito." sticker="bienvenido" motion="pop">
             En menos de 5 minutos abres tu puesto en Puestito y haces tu primer cobro de práctica.
           </CanelitoTip>
         )}

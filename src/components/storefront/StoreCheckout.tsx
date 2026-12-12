@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getGuestToken } from "@/lib/storefront/cart-client";
@@ -115,7 +116,7 @@ export default function StoreCheckout() {
     return (
       <div className="max-w-2xl mx-auto py-10">
         <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8 text-center">
-          <p className="text-5xl mb-3">✅</p>
+          <CanelitoSticker name={paymentMethod === "CODI" ? "pagar-con-codi" : "todo-listo"} size={128} motion="pop" className="mx-auto mb-2" />
           <h1 className="text-2xl font-bold text-[#302D24]">¡Pedido confirmado!</h1>
           <p className="text-[#6E675A] mt-2">
             {paymentMethod === "CODI"
