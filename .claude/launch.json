@@ -4,13 +4,28 @@
     {
       "name": "puestito-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "puestito-dev-envlocal",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "set DATABASE_URL=&& set DIRECT_URL=&& npm run dev"],
+      "runtimeArgs": [
+        "/c",
+        "set DATABASE_URL=&& set DIRECT_URL=&& npm run dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "puestito-e2e",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set DATABASE_URL=&& set DIRECT_URL=&& set PEY_API_KEY=fake-test-key&& set PEY_API_BASE_URL=http://127.0.0.1:4599&& npm run dev"
+      ],
       "port": 3000
     }
   ]

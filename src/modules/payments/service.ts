@@ -69,22 +69,29 @@ export async function confirmPayment(input: {
       }
     }
 
-    // 4. Crear el pago confirmado
-    const payment = await tx.payment.create({
-      data: {
-        saleId: saleId ?? null,
-        stallId,
-        method: "CODI",
-        provider: "PEY",
-        status: PaymentStatus.CONFIRMED,
-        amount: new Prisma.Decimal(input.amount),
-        externalId: input.externalId,
-        providerRef: input.providerRef,
-        paidAt: input.paidAt ?? new Date(),
-        metadata: input.metadata as Prisma.InputJsonValue,
-        isDemo,
-      },
-    });
+    // 4. Confirmar el pago. Al crear una venta CoDi (o mixta) ya se guardó su pago CoDi
+    //    PENDIENTE: ese mismo se confirma. Si se creara otro, la venta tendría dos pagos
+    //    CoDi y quien lea "el pago CoDi" (la pantalla de espera del cobro, reportes) vería
+    //    el pendiente y nunca el confirmado.
+    const confirmed = {
+      status: PaymentStatus.CONFIRMED,
+      amount: new Prisma.Decimal(input.amount),
+      externalId: input.externalId,
+      providerRef: input.providerRef,
+      paidAt: input.paidAt ?? new Date(),
+      metadata: input.metadata as Prisma.InputJsonValue,
+    };
+    const pending = saleId
+      ? await tx.payment.findFirst({
+          where: { saleId, method: "CODI", status: PaymentStatus.PENDING },
+          orderBy: { createdAt: "asc" },
+        })
+      : null;
+    const payment = pending
+      ? await tx.payment.update({ where: { id: pending.id }, data: { ...confirmed, provider: "PEY" } })
+      : await tx.payment.create({
+          data: { ...confirmed, saleId: saleId ?? null, stallId, method: "CODI", provider: "PEY", isDemo },
+        });
 
     await tx.paymentEvent.create({
       data: {

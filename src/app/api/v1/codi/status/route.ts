@@ -45,7 +45,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const codiPayment = sale.payments.find((p) => p.method === "CODI");
+  // Si hubiera más de un pago CoDi (datos de antes de la corrección), manda el confirmado.
+  const codiPayment =
+    sale.payments.find((p) => p.method === "CODI" && p.status === PaymentStatus.CONFIRMED) ??
+    sale.payments.find((p) => p.method === "CODI");
   return ok({
     saleId: sale.id,
     status: sale.status,
