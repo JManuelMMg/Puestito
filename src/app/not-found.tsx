@@ -10,7 +10,7 @@ export default function NotFound() {
         <p className="text-5xl font-extrabold tracking-tight text-[#B75D29] tnum">404</p>
         <h1 className="mt-2 text-xl font-bold text-[#302D24]">Esta página no existe</h1>
         <p className="mt-2 text-sm text-[#6E675A] leading-relaxed">
-          La dirección que buscas no está en ningún puesto. Puede que el enlace
+          La dirección que buscas no está en ningún puesto. Por favor verifique que este conectado a internet o puede que el enlace
           esté roto o que la página se haya movido.
         </p>
         <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
