@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/api/puestito_api.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_form_field.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 
-/// Administración de caja: apertura con fondo inicial, movimientos
-/// manuales (ingreso/retiro/ajuste) y cierre con arqueo.
-/// El efectivo físico y CoDi nunca se mezclan (regla del backend).
+/// Administración de caja — Figma `Puestito · Caja` (node 68:115).
 class CashPage extends StatefulWidget {
   const CashPage({super.key});
 
@@ -66,307 +67,510 @@ class _CashPageState extends State<CashPage> {
     return null;
   }
 
-  Future<void> _openCash() async {
-    final controller = TextEditingController();
-    final amount = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Abrir caja'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Fondo inicial en efectivo (\$)'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, double.tryParse(controller.text) ?? -1),
-            child: const Text('Abrir'),
-          ),
-        ],
-      ),
-    );
-    if (amount == null || amount < 0 || _stallId == null) return;
-    try {
-      await _repo.openCash(stallId: _stallId!, openingFloat: amount);
-      _load();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+  double _expectedFor(CashSession s) {
+    final closingExpected = toDouble(s.closing?['expectedCash']);
+    if (closingExpected > 0) return closingExpected;
+    double delta = 0;
+    for (final m in s.movements) {
+      if (m.type == 'INCOME' || m.type == 'SALE') {
+        delta += m.amount;
+      } else if (m.type == 'EXPENSE' || m.type == 'WITHDRAWAL') {
+        delta -= m.amount;
+      }
     }
+    return s.openingFloat + delta;
   }
 
-  Future<void> _addMovement(CashSession session) async {
-    String type = 'CASH_IN';
-    final amountController = TextEditingController();
-    final descController = TextEditingController();
-    final ok = await showDialog<bool>(
+  double _incomeFor(CashSession s) {
+    double total = 0;
+    for (final m in s.movements) {
+      if (m.type == 'INCOME' || m.type == 'SALE') total += m.amount;
+    }
+    return total;
+  }
+
+  double _expenseFor(CashSession s) {
+    double total = 0;
+    for (final m in s.movements) {
+      if (m.type == 'EXPENSE' || m.type == 'WITHDRAWAL') total += m.amount;
+    }
+    return total;
+  }
+
+  String _formatOpenedAt(String raw, String pattern) {
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return raw;
+    return DateFormat(pattern).format(dt);
+  }
+
+  Future<void> _openCash() async {
+    if (_stallId == null) return;
+    final p = PuestitoPalette.of(context);
+    final ctrl = TextEditingController(text: '500');
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSt) => AlertDialog(
-          title: const Text('Movimiento de caja'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'CASH_IN', label: Text('Ingreso')),
-                  ButtonSegment(value: 'CASH_OUT', label: Text('Retiro')),
-                  ButtonSegment(value: 'ADJUSTMENT', label: Text('Ajuste')),
-                ],
-                selected: {type},
-                onSelectionChanged: (s) => setSt(() => type = s.first),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Monto (\$)'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: descController,
-                decoration: const InputDecoration(labelText: 'Descripción'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Guardar')),
+      isScrollControlled: true,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Apertura de caja', style: PuestitoText.title2(ctx)),
+            const SizedBox(height: 6),
+            Text('Ingresa el fondo inicial en efectivo.',
+                style: PuestitoText.subhead(ctx)),
+            const SizedBox(height: 16),
+            PuestitoFormField(
+              label: 'Fondo inicial (\$)',
+              hintText: '500.00',
+              controller: ctrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+            ),
+            const SizedBox(height: 20),
+            PuestitoPrimaryButton(
+              label: 'Abrir caja',
+              onPressed: () => Navigator.pop(ctx, true),
+            ),
           ],
         ),
       ),
     );
     if (ok != true) return;
-    final amount = double.tryParse(amountController.text);
-    if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Monto inválido')));
-      return;
+    final amount = double.tryParse(ctrl.text.trim()) ?? 0;
+    try {
+      await _repo.openCash(stallId: _stallId!, openingFloat: amount);
+      _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
+  }
+
+  Future<void> _addMovement(CashSession session) async {
+    final p = PuestitoPalette.of(context);
+    String type = 'EXPENSE';
+    final amountCtrl = TextEditingController();
+    final reasonCtrl = TextEditingController();
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Registrar movimiento de caja',
+                  style: PuestitoText.title3(ctx)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  PuestitoChip(
+                    label: 'Gasto / retiro',
+                    selected: type == 'EXPENSE',
+                    onTap: () => setSheet(() => type = 'EXPENSE'),
+                  ),
+                  const SizedBox(width: 8),
+                  PuestitoChip(
+                    label: 'Ingreso',
+                    selected: type == 'INCOME',
+                    onTap: () => setSheet(() => type = 'INCOME'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              PuestitoFormField(
+                label: 'Monto (\$)',
+                hintText: '0.00',
+                controller: amountCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+              ),
+              const SizedBox(height: 12),
+              PuestitoFormField(
+                label: 'Concepto',
+                hintText: 'Ej. Bolsas, cambio, hielos',
+                controller: reasonCtrl,
+              ),
+              const SizedBox(height: 20),
+              PuestitoPrimaryButton(
+                label: 'Guardar movimiento',
+                onPressed: () => Navigator.pop(ctx, true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
+    if (amount <= 0) return;
     try {
       await _repo.cashMovement(
         cashSessionId: session.id,
-        type: type,
+        type: type == 'EXPENSE' ? 'CASH_OUT' : 'CASH_IN',
         amount: amount,
-        description: descController.text.trim().isEmpty ? null : descController.text.trim(),
+        description: reasonCtrl.text.trim().isEmpty
+            ? 'Movimiento manual'
+            : reasonCtrl.text.trim(),
       );
       _load();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
   Future<void> _closeCash(CashSession session) async {
-    final controller = TextEditingController();
-    final counted = await showDialog<double>(
+    final p = PuestitoPalette.of(context);
+    final countedCtrl = TextEditingController(
+      text: _expectedFor(session).toStringAsFixed(2),
+    );
+    final notesCtrl = TextEditingController();
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cierre de caja'),
-        content: Column(
+      isScrollControlled: true,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Cuenta el efectivo físico y captura el total.'),
+            Text('Corte de caja', style: PuestitoText.title2(ctx)),
+            const SizedBox(height: 6),
+            Text(
+              'Cuenta el efectivo físico y confirma el cierre.',
+              style: PuestitoText.subhead(ctx),
+            ),
+            const SizedBox(height: 16),
+            PuestitoFormField(
+              label: 'Efectivo contado (\$)',
+              hintText: '0.00',
+              controller: countedCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+            ),
             const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Efectivo contado (\$)'),
+            PuestitoFormField(
+              label: 'Notas de cierre (opcional)',
+              hintText: 'Observaciones del turno',
+              controller: notesCtrl,
+            ),
+            const SizedBox(height: 20),
+            PuestitoPrimaryButton(
+              label: 'Confirmar cierre de caja',
+              onPressed: () => Navigator.pop(ctx, true),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(ctx, double.tryParse(controller.text) ?? -1),
-            child: const Text('Cerrar caja'),
-          ),
-        ],
       ),
     );
-    if (counted == null || counted < 0) return;
+    if (ok != true) return;
+    final counted = double.tryParse(countedCtrl.text.trim()) ?? 0;
     try {
-      await _repo.closeCash(session.id, countedCash: counted);
+      await _repo.closeCash(
+        session.id,
+        countedCash: counted,
+        notes: notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Caja cerrada con éxito')),
+        );
+      }
       _load();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
     final open = _openSession;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Caja'),
-        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
-      ),
-      floatingActionButton: open == null
-          ? FloatingActionButton.extended(
-              onPressed: _openCash,
-              icon: const Icon(Icons.point_of_sale),
-              label: const Text('Abrir caja'),
-            )
-          : null,
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (open != null) ...[
-                      _OpenSessionCard(session: open),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.tonalIcon(
-                              onPressed: () => _addMovement(open),
-                              icon: const Icon(Icons.swap_vert),
-                              label: const Text('Movimiento'),
+      backgroundColor: p.bgCanvas,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              PuestitoTopBar(
+                trailing: [
+                  if (open != null)
+                    PuestitoIconWell(
+                      icon: Icons.add_rounded,
+                      backgroundColor: p.fillTerracotaTint,
+                      iconColor: p.brandTerracota,
+                      tooltip: 'Registrar movimiento',
+                      onTap: () => _addMovement(open),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Caja', style: PuestitoText.largeTitle(context)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  open != null
+                      ? PuestitoBadge.oliva(context, 'Abierta')
+                      : PuestitoBadge.mostaza(context, 'Cerrada'),
+                  const SizedBox(width: 8),
+                  if (open != null)
+                    Text(
+                      'desde ${_formatOpenedAt(open.openedAt, 'h:mm a')}',
+                      style: PuestitoText.subhead(context),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _error != null
+                        ? PuestitoStateView(
+                            title: 'Error en caja',
+                            subtitle: _error!,
+                            primaryActionLabel: 'Reintentar',
+                            onPrimaryAction: _load,
+                          )
+                        : RefreshIndicator(
+                            onRefresh: _load,
+                            child: ListView(
+                              children: [
+                                if (open != null) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF302D24),
+                                      borderRadius: BorderRadius.circular(28),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Efectivo esperado en caja',
+                                          style: PuestitoText.callout(
+                                            context,
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '\$${_expectedFor(open).toStringAsFixed(2)}',
+                                          style: PuestitoText.heroMetric(
+                                            context,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Divider(
+                                          height: 1,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.2),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _CashMetricCol(
+                                                label: 'Ingresos',
+                                                value:
+                                                    '+\$${_incomeFor(open).toStringAsFixed(0)}',
+                                                color: const Color(0xFFB5C779),
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: _CashMetricCol(
+                                                label: 'Egresos',
+                                                value:
+                                                    '-\$${_expenseFor(open).toStringAsFixed(0)}',
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: _CashMetricCol(
+                                                label: 'Fondo inicial',
+                                                value:
+                                                    '\$${open.openingFloat.toStringAsFixed(0)}',
+                                                color: const Color(0xFFE5AD5B),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                ],
+                                const PuestitoSectionHeader(
+                                  title: 'Historial de cortes',
+                                ),
+                                const SizedBox(height: 10),
+                                if (_sessions.isEmpty)
+                                  PuestitoCard(
+                                    child: Text(
+                                      'Aún no hay cortes de caja registrados.',
+                                      style: PuestitoText.subhead(context),
+                                    ),
+                                  )
+                                else
+                                  PuestitoCard(
+                                    padding: EdgeInsets.zero,
+                                    child: Column(
+                                      children: [
+                                        for (int i = 0;
+                                            i < _sessions.length;
+                                            i++) ...[
+                                          if (i > 0)
+                                            Divider(
+                                                height: 1, color: p.separator),
+                                          _SessionRow(session: _sessions[i]),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                const SizedBox(height: 20),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: FilledButton.tonalIcon(
-                              style: FilledButton.styleFrom(foregroundColor: Colors.red),
-                              onPressed: () => _closeCash(open),
-                              icon: const Icon(Icons.lock_outline),
-                              label: const Text('Cerrar caja'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('Movimientos', style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
-                      if (open.movements.isEmpty)
-                        const Text('Sin movimientos todavía')
-                      else
-                        ...open.movements.reversed.take(30).map((m) => _MovementTile(movement: m)),
-                    ] else
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Text('No hay caja abierta.\nUsa "Abrir caja" para iniciar el turno.'),
-                        ),
-                      ),
-                    if (_sessions.length > 1) ...[
-                      const SizedBox(height: 24),
-                      const Text('Sesiones anteriores', style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
-                      ..._sessions.where((s) => s.status != 'OPEN').take(10).map(
-                            (s) => Card(
-                              color: isDark ? AppColors.neutral800 : AppColors.white,
-                              child: ListTile(
-                                title: Text('Cerrada el ${s.openedAt.length > 10 ? s.openedAt.substring(0, 10) : s.openedAt}'),
-                                subtitle: Text('Apertura: \$${s.openingFloat.toStringAsFixed(2)}'),
-                                trailing: const Icon(Icons.chevron_right),
-                              ),
-                            ),
-                          ),
-                    ],
-                  ],
+              ),
+              if (!_loading && _error == null) ...[
+                PuestitoPrimaryButton(
+                  label: open != null ? 'Cerrar caja' : 'Abrir caja',
+                  onPressed: open != null ? () => _closeCash(open) : _openCash,
                 ),
+                const SizedBox(height: 16),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _OpenSessionCard extends StatelessWidget {
-  final CashSession session;
-  const _OpenSessionCard({required this.session});
+class _CashMetricCol extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _CashMetricCol({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    double cashIn = 0, cashOut = 0;
-    for (final m in session.movements) {
-      if (m.method == 'CASH' || m.method == 'MIXED') {
-        if (m.type == 'SALE' || m.type == 'CASH_IN') cashIn += m.amount;
-        if (m.type == 'CASH_OUT' || m.type == 'REFUND') cashOut += m.amount;
-      }
-    }
-    final expected = session.openingFloat + cashIn - cashOut;
-    return Card(
-      color: isDark ? AppColors.neutral800 : AppColors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: PuestitoText.caption(context, color: Colors.white70),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: PuestitoText.headline(context, color: color),
+        ),
+      ],
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  final CashSession session;
+
+  const _SessionRow({required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PuestitoPalette.of(context);
+    final isOpen = session.status == 'OPEN';
+    final dt = DateTime.tryParse(session.openedAt);
+    final dateText =
+        dt != null ? DateFormat('dd MMM · h:mm a').format(dt) : session.openedAt;
+    final closingCounted = session.closing?['countedCash'];
+    final amountText = closingCounted != null
+        ? toDouble(closingCounted).toStringAsFixed(2)
+        : session.openingFloat.toStringAsFixed(2);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: isOpen ? p.fillOlivaTint : p.fillCrema,
+            child: Icon(
+              isOpen ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+              size: 18,
+              color: isOpen ? p.textOliva : p.labelSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.point_of_sale, color: AppColors.primary500),
-                const SizedBox(width: 8),
-                const Text('Caja abierta', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text('ACTIVA', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w700)),
+                Text(
+                  isOpen ? 'Caja abierta' : 'Corte cerrado',
+                  style: PuestitoText.headline(context),
+                ),
+                Text(
+                  dateText,
+                  style: PuestitoText.footnote(context),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            _row('Fondo inicial', session.openingFloat),
-            _row('Entradas de efectivo', cashIn),
-            _row('Salidas de efectivo', -cashOut),
-            const Divider(),
-            _row('Efectivo esperado', expected, bold: true),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _row(String label, double value, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+          ),
           Text(
-            '\$${value.abs().toStringAsFixed(2)}${value < 0 ? ' (−)' : ''}',
-            style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+            '\$$amountText',
+            style: PuestitoText.headline(context),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MovementTile extends StatelessWidget {
-  final CashMovement movement;
-  const _MovementTile({required this.movement});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isIn = movement.type == 'SALE' || movement.type == 'CASH_IN';
-    final color = isIn ? Colors.green : Colors.red;
-    return Card(
-      color: isDark ? AppColors.neutral800 : AppColors.white,
-      margin: const EdgeInsets.only(bottom: 6),
-      child: ListTile(
-        dense: true,
-        leading: Icon(isIn ? Icons.south_east : Icons.north_east, color: color, size: 20),
-        title: Text(movement.description ?? movement.type, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          '${movement.createdAt.length > 16 ? movement.createdAt.substring(0, 16) : movement.createdAt} · ${movement.method}',
-          style: TextStyle(fontSize: 11, color: isDark ? AppColors.neutral400 : AppColors.neutral500),
-        ),
-        trailing: Text(
-          '${isIn ? '+' : '-'}\$${movement.amount.toStringAsFixed(2)}',
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
-        ),
       ),
     );
   }

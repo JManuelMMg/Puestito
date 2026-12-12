@@ -6,7 +6,14 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/constants/asset_constants.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
+import '../../../chat/presentation/canelito_chat_screen.dart';
+import '../../../merchant/presentation/marketplace_page.dart';
+import '../../../merchant/presentation/merchant_home_page.dart';
+import '../../../merchant/presentation/notifications_page.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/wishlist/wishlist_cubit.dart';
 import '../../../../core/store_config/store_config.dart';
@@ -450,9 +457,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
     return Scaffold(
-      backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
+      backgroundColor: p.bgCanvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // ── Announcement offer bar (above search bar) ──
@@ -522,75 +531,99 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   // ──────────────────────────────────────────────────────────────────────
 
   Widget _buildTopBar(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      color: isDark ? AppColors.neutral900 : AppColors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      height: 48,
-      child: Row(
+    final p = PuestitoPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Logo + "bagisto" text inside search-style container
-          Expanded(
-            child: GestureDetector(
-              onTap: () => _openSearchPage(context),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.neutral800 : AppColors.white,
-                  border: Border.all(
-                    color: isDark ? AppColors.neutral700 : AppColors.neutral200,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
+          PuestitoTopBar(
+            showWordmark: true,
+            trailing: [
+              PuestitoIconWell(
+                icon: Icons.storefront_outlined,
+                tooltip: 'Mi puesto (Vendedor)',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MerchantHomePage()),
                 ),
+              ),
+              PuestitoIconWell(
+                icon: Icons.notifications_outlined,
+                tooltip: 'Notificaciones',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NotificationsPage()),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MarketplacePage()),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.location_on_outlined,
+                    size: 18, color: p.brandTerracota),
+                const SizedBox(width: 6),
+                Text(
+                  'Explorar mercados',
+                  style: PuestitoText.headline(context),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.keyboard_arrow_down_rounded,
+                    size: 18, color: p.labelSecondary),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          PuestitoSearchField(
+            readOnly: true,
+            hintText: 'Buscar frutas, puestos o mercados',
+            onTap: () => _openSearchPage(context),
+          ),
+          const SizedBox(height: 12),
+          Material(
+            color: p.fillTerracotaTint,
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CanelitoChatScreen()),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Channel logo from admin, else Velocity logo
-                    const Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: ChannelLogo(
-                          height: 24,
-                          width: 140,
-                          alignment: Alignment.centerLeft,
-                        ),
-                      ),
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: p.bgRaised,
+                      backgroundImage: const AssetImage(AppAssets.canelitoAvatar),
                     ),
                     const SizedBox(width: 12),
-                    Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => _openSearchPage(context),
-                          child: Icon(
-                            Icons.search,
-                            size: 24,
-                            color: isDark
-                                ? AppColors.neutral400
-                                : AppColors.neutral800,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pregúntale a Canelito',
+                            style: PuestitoText.headline(context),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            '¿Qué se te antoja hoy?',
+                            style: PuestitoText.subhead(context),
+                          ),
+                        ],
+                      ),
                     ),
+                    Icon(Icons.chevron_right_rounded, color: p.brandTerracota),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 6),
-          // Notification bell
-          // Container(
-          //   width: 44,
-          //   height: 46,
-          //   decoration: BoxDecoration(
-          //     border: Border.all(color: AppColors.neutral200),
-          //     borderRadius: BorderRadius.circular(10),
-          //   ),
-          //   child: const Icon(
-          //     Icons.notifications_outlined,
-          //     size: 24,
-          //     color: AppColors.neutral800,
-          //   ),
-          // ),
         ],
       ),
     );

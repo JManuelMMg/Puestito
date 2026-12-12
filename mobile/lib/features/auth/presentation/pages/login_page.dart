@@ -1,28 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/widgets/channel_logo.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../../core/constants/asset_constants.dart';
+import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/store_config/store_config.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_form_field.dart';
+import '../../../../core/widgets/puestito_ui.dart';
+import '../../../merchant/presentation/merchant_home_page.dart';
+import '../auth_redirect.dart';
 import '../bloc/auth_bloc.dart';
 import 'forgot_password_page.dart';
 import 'sign_up_page.dart';
-import '../../../merchant/presentation/merchant_home_page.dart';
-import '../auth_redirect.dart';
-import '../../../../core/widgets/app_back_button.dart';
 
-/// Login page for existing customers
-/// Figma: authentication flow — login screen
-///
-/// Layout:
-///   ─ AppBar with back arrow
-///   ─ Bagisto logo + wordmark
-///   ─ "Welcome back!" heading (Text-2)
-///   ─ Email text field
-///   ─ Password text field (with visibility toggle)
-///   ─ "Forgot Password?" link
-///   ─ [Login] primary button (full width)
-///   ─ "Sign in with" + social icons
-///   ─ "Don't have an account? Sign Up" link
+/// Login page for existing customers — Figma `Puestito · Inicio de sesión` (node 76:33).
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -46,434 +36,190 @@ class _LoginPageState extends State<LoginPage> {
   void _handleLogin() {
     if (_formKey.currentState?.validate() ?? false) {
       context.read<AuthBloc>().add(
-        AuthLoginRequested(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        ),
-      );
+            AuthLoginRequested(
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+            ),
+          );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final l10n = AppLocalizations.of(context)!;
+    final p = PuestitoPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
-      appBar: AppBar(
-        backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
-        elevation: 0,
-        leading: const AppBackButton(),
-        actions: [
-          // Preferences button
-          // IconButton(
-          //   icon: Icon(
-          //     Icons.settings,
-          //     color: isDark ? AppColors.neutral200 : AppColors.neutral900,
-          //     size: 24,
-          //   ),
-          //   tooltip: 'Preferences',
-          //   onPressed: () => PreferencesBottomSheet.show(context),
-          // ),
-        ],
-      ),
+      backgroundColor: p.bgCanvas,
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthAuthenticated) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(l10n.authLoginSuccess),
-                backgroundColor: Color(0xFF96A24C),
-              ),
-            );
-            // Back to the shell, on the tab the admin configured.
-            navigateAfterAuth(context);
+            final targetTab =
+                loginRedirectTab(StoreConfig.of(context, listen: false));
+            final nav = AppNavigator.of(context);
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            if (targetTab != null && nav != null) {
+              nav.switchToTab(targetTab);
+            }
           } else if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: Colors.red,
+                backgroundColor: p.statusError,
               ),
             );
           }
         },
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 24),
-
-                  // ── Logo ──
-                  _buildLogo(isDark),
-
-                  const SizedBox(height: 32),
-
-                  // ── Heading ──
-                  Text(
-                    l10n.authWelcomeBack,
-                    style: AppTextStyles.text2(context),
-                    textAlign: TextAlign.center,
+                  PuestitoTopBar(
+                    showWordmark: false,
+                    onBack: () => Navigator.of(context).maybePop(),
+                    trailing: [
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const MerchantHomePage(),
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.storefront_rounded,
+                          size: 18,
+                          color: p.brandTerracota,
+                        ),
+                        label: Text(
+                          'Soy vendedor',
+                          style: PuestitoText.footnoteSemibold(
+                            context,
+                            color: p.brandTerracota,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-
-                  const SizedBox(height: 8),
-
+                  const SizedBox(height: 16),
                   Text(
-                    l10n.authLoginToAccount,
-                    style: TextStyle(
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 16,
-                      height: 1.17,
-                      color: isDark
-                          ? AppColors.neutral400
-                          : AppColors.neutral600,
-                    ),
-                    textAlign: TextAlign.center,
+                    'Qué gusto verte',
+                    style: PuestitoText.largeTitle(context),
                   ),
-
-                  const SizedBox(height: 32),
-
-                  // ── Email Field ──
-                  _buildTextField(
+                  const SizedBox(height: 6),
+                  Text(
+                    'Inicia sesión para hacer tus pedidos y administrar tu cuenta.',
+                    style: PuestitoText.subhead(context),
+                  ),
+                  const SizedBox(height: 20),
+                  PuestitoFormField(
+                    label: 'Correo electrónico',
+                    hintText: 'nombre@ejemplo.com',
                     controller: _emailController,
-                    fieldKey: const Key('login_email_field'),
-                    semanticsIdentifier: 'login_email_field',
-                    label: l10n.authEmailAddress,
-                    hintText: l10n.authEnterYourEmail,
                     keyboardType: TextInputType.emailAddress,
-                    isDark: isDark,
+                    textInputAction: TextInputAction.next,
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return l10n.authPleaseEnterEmail;
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Ingresa tu correo electrónico';
                       }
-                      if (!RegExp(
-                        r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$',
-                      ).hasMatch(value)) {
-                        return l10n.authPleaseEnterValidEmail;
+                      if (!value.contains('@')) {
+                        return 'Ingresa un correo válido';
                       }
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 16),
-
-                  // ── Password Field ──
-                  _buildTextField(
+                  PuestitoFormField(
+                    label: 'Contraseña',
+                    hintText: 'Ingresa tu contraseña',
                     controller: _passwordController,
-                    fieldKey: const Key('login_password_field'),
-                    semanticsIdentifier: 'login_password_field',
-                    label: l10n.authPassword,
-                    hintText: l10n.authEnterYourPassword,
-                    isDark: isDark,
                     obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _handleLogin(),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: isDark
-                            ? AppColors.neutral400
-                            : AppColors.neutral500,
-                        size: 20,
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: p.labelSecondary,
                       ),
-                      onPressed: () {
-                        setState(() => _obscurePassword = !_obscurePassword);
-                      },
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return l10n.authPleaseEnterPassword;
+                        return 'Ingresa tu contraseña';
                       }
                       if (value.length < 6) {
-                        return l10n.authPasswordMinLength;
+                        return 'Mínimo 6 caracteres';
                       }
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 12),
-
-                  // ── Forgot Password ──
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () {
+                  Center(
+                    child: GestureDetector(
+                      onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const ForgotPasswordPage(),
                           ),
                         );
                       },
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primary500,
-                        padding: EdgeInsets.zero,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
                       child: Text(
-                        l10n.authForgotPasswordTitle,
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          height: 1.17,
+                        '¿Olvidaste tu contraseña?',
+                        style: PuestitoText.footnoteSemibold(
+                          context,
+                          color: p.brandTerracotaPressed,
                         ),
                       ),
                     ),
                   ),
-
-                  const SizedBox(height: 24),
-
-                  // ── Login Button ──
+                  const SizedBox(height: 12),
+                  Text(
+                    'Al continuar aceptas nuestros términos y aviso de privacidad.',
+                    textAlign: TextAlign.center,
+                    style: PuestitoText.footnote(context),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Image.asset(
+                      AppAssets.canelitoHola,
+                      width: 148,
+                      height: 148,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const SizedBox(height: 40),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   BlocBuilder<AuthBloc, AuthState>(
                     builder: (context, state) {
-                      final isLoading = state is AuthLoading;
-                      return SizedBox(
-                        height: 50,
-                        child: Semantics(
-                          identifier: 'login_submit_button',
-                          button: true,
-                          child: ElevatedButton(
-                            key: const Key('login_submit_button'),
-                            onPressed: isLoading ? null : _handleLogin,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary500,
-                              foregroundColor: AppColors.white,
-                              disabledBackgroundColor: AppColors.primary500
-                                  .withValues(alpha: 0.6),
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(54),
-                              ),
-                              textStyle: const TextStyle(
-                                fontFamily: 'Roboto',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                                height: 1.17,
-                              ),
-                            ),
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        AppColors.white,
-                                      ),
-                                    ),
-                                  )
-                                : Text(l10n.authLogin),
-                          ),
-                        ),
+                      final loading = state is AuthLoading;
+                      return PuestitoPrimaryButton(
+                        label: 'Iniciar sesión',
+                        loading: loading,
+                        onPressed: _handleLogin,
                       );
                     },
                   ),
-
-                  const SizedBox(height: 36),
-
-                  // ── Divider with "Sign in with" ──
-                  // Row(
-                  //   children: [
-                  //     Expanded(
-                  //       child: Divider(
-                  //         color: isDark
-                  //             ? AppColors.neutral700
-                  //             : AppColors.neutral200,
-                  //       ),
-                  //     ),
-                  //     Padding(
-                  //       padding: const EdgeInsets.symmetric(horizontal: 16),
-                  //       child: Text(
-                  //         'Sign in with',
-                  //         style: TextStyle(
-                  //           fontFamily: 'Roboto',
-                  //           fontWeight: FontWeight.w400,
-                  //           fontSize: 16,
-                  //           height: 1.17,
-                  //           color: isDark
-                  //               ? AppColors.neutral400
-                  //               : AppColors.neutral600,
-                  //         ),
-                  //       ),
-                  //     ),
-                  //     Expanded(
-                  //       child: Divider(
-                  //         color: isDark
-                  //             ? AppColors.neutral700
-                  //             : AppColors.neutral200,
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
-                  //
-                  // const SizedBox(height: 18),
-                  //
-                  // // ── Social Login Icons ──
-                  // const Center(child: SocialLoginIcons()),
-                  //
-                  // const SizedBox(height: 36),
-
-                  // ── Sign Up Link ──
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        l10n.authNoAccountPrompt,
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontWeight: FontWeight.w400,
-                          fontSize: 14,
-                          height: 1.17,
-                          color: isDark
-                              ? AppColors.neutral400
-                              : AppColors.neutral600,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (_) => const SignUpPage(),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          l10n.authSignUp,
-                          style: TextStyle(
-                            fontFamily: 'Roboto',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            height: 1.17,
-                            color: AppColors.primary500,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  PuestitoGhostButton(
+                    label: 'Crear una cuenta',
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (_) => const SignUpPage()),
+                      );
+                    },
                   ),
-
-                  const SizedBox(height: 12),
-
-                  // ── Seller entry point (Puesto / Vender) ──
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const MerchantHomePage(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.storefront, size: 18),
-                      label: const Text('Soy comerciante — Vender'),
-                      style: TextButton.styleFrom(foregroundColor: AppColors.primary500),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
                 ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildLogo(bool isDark) {
-    return const Center(
-      child: ChannelLogo(
-        height: 38,
-      ),
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required Key fieldKey,
-    required String semanticsIdentifier,
-    required String label,
-    required String hintText,
-    required bool isDark,
-    TextInputType? keyboardType,
-    bool obscureText = false,
-    Widget? suffixIcon,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Roboto',
-            fontWeight: FontWeight.w500,
-            fontSize: 14,
-            height: 1.17,
-            color: isDark ? AppColors.neutral300 : AppColors.neutral800,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          identifier: semanticsIdentifier,
-          textField: true,
-          child: TextFormField(
-            key: fieldKey,
-            controller: controller,
-            keyboardType: keyboardType,
-            obscureText: obscureText,
-            validator: validator,
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              fontSize: 14,
-              color: isDark ? AppColors.neutral200 : AppColors.neutral900,
-            ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 14,
-                color: isDark ? AppColors.neutral500 : AppColors.neutral400,
-              ),
-              suffixIcon: suffixIcon,
-              filled: true,
-              fillColor: isDark ? AppColors.neutral800 : AppColors.neutral50,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: isDark ? AppColors.neutral700 : AppColors.neutral200,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: isDark ? AppColors.neutral700 : AppColors.neutral200,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
-                  color: AppColors.primary500,
-                  width: 1.5,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Colors.red),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

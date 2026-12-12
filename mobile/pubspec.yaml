@@ -120,6 +120,8 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/canelito/
+    - assets/icons/figma/
     - assets/ml/
 
   # An image asset can refer to one or more resolution-specific "variants", see

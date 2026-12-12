@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/puestito_api.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_form_field.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 
-/// Inventario del puesto: existencias, alertas de stock bajo y
-/// movimientos (entrada, salida, ajuste, merma).
+/// Inventario del puesto — Figma `Puestito · Inventario` (node 68:3).
 class InventoryPage extends StatefulWidget {
-  const InventoryPage({super.key});
+  final bool embedded;
+
+  const InventoryPage({super.key, this.embedded = false});
 
   @override
   State<InventoryPage> createState() => _InventoryPageState();
@@ -15,16 +18,23 @@ class InventoryPage extends StatefulWidget {
 
 class _InventoryPageState extends State<InventoryPage> {
   final _repo = MerchantRepository();
+  final _searchCtrl = TextEditingController();
   List<InventoryItem> _items = [];
   String? _stallId;
   bool _loading = true;
-  bool _onlyLow = false;
+  String _filter = 'Todos';
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _init();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _init() async {
@@ -60,69 +70,139 @@ class _InventoryPageState extends State<InventoryPage> {
   }
 
   Future<void> _movement(InventoryItem item) async {
+    final p = PuestitoPalette.of(context);
     final type = await showModalBottomSheet<String>(
       context: context,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.add_circle_outline, color: Colors.green),
-              title: const Text('Entrada de mercancía'),
-              onTap: () => Navigator.pop(ctx, 'ENTRY'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.remove_circle_outline, color: Colors.orange),
-              title: const Text('Salida / ajuste negativo'),
-              onTap: () => Navigator.pop(ctx, 'EXIT'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.tune, color: Colors.blue),
-              title: const Text('Ajuste de inventario'),
-              onTap: () => Navigator.pop(ctx, 'ADJUSTMENT'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_sweep_outlined, color: Colors.red),
-              title: const Text('Merma / producto dañado'),
-              onTap: () => Navigator.pop(ctx, 'MERMA'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.separator,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(item.name, style: PuestitoText.title3(ctx)),
+              const SizedBox(height: 4),
+              Text(
+                'Disponible: ${item.available.toStringAsFixed(0)} ${item.unit}',
+                style: PuestitoText.subhead(ctx),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: p.fillOlivaTint,
+                  child: Icon(Icons.add_rounded, color: p.textOliva),
+                ),
+                title: Text('Entrada de inventario',
+                    style: PuestitoText.headline(ctx)),
+                subtitle: Text('Registrar mercancía recibida',
+                    style: PuestitoText.footnote(ctx)),
+                onTap: () => Navigator.pop(ctx, 'ENTRY'),
+              ),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: p.fillMostazaTint,
+                  child:
+                      Icon(Icons.remove_rounded, color: p.textMostaza),
+                ),
+                title: Text('Salida / ajuste negativo',
+                    style: PuestitoText.headline(ctx)),
+                onTap: () => Navigator.pop(ctx, 'EXIT'),
+              ),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: p.fillTalaveraTint,
+                  child: Icon(Icons.tune_rounded, color: p.labelPrimary),
+                ),
+                title: Text('Ajuste de inventario',
+                    style: PuestitoText.headline(ctx)),
+                onTap: () => Navigator.pop(ctx, 'ADJUSTMENT'),
+              ),
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: p.fillErrorTint,
+                  child: Icon(Icons.delete_outline_rounded,
+                      color: p.statusError),
+                ),
+                title: Text('Registrar merma',
+                    style: PuestitoText.headline(ctx)),
+                subtitle: Text('Producto dañado o caducado',
+                    style: PuestitoText.footnote(ctx)),
+                onTap: () => Navigator.pop(ctx, 'MERMA'),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    if (type == null) return;
+    if (type == null || !mounted) return;
 
     final qtyController = TextEditingController();
     final reasonController = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Movimiento: ${item.name}'),
-        content: Column(
+      isScrollControlled: true,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
+            Text('Movimiento · ${item.name}', style: PuestitoText.title3(ctx)),
+            const SizedBox(height: 16),
+            PuestitoFormField(
+              label: 'Cantidad (${item.unit})',
+              hintText: '0',
               controller: qtyController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Cantidad'),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
             ),
-            const SizedBox(height: 8),
-            TextField(
+            const SizedBox(height: 14),
+            PuestitoFormField(
+              label: 'Motivo (opcional)',
+              hintText: 'Ej. Compra en central de abasto',
               controller: reasonController,
-              decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
+            ),
+            const SizedBox(height: 20),
+            PuestitoPrimaryButton(
+              label: 'Guardar movimiento',
+              onPressed: () => Navigator.pop(ctx, true),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Aplicar')),
-        ],
       ),
     );
     if (ok != true) return;
     final qty = double.tryParse(qtyController.text);
     if (qty == null || qty <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cantidad inválida')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cantidad inválida')),
+        );
+      }
       return;
     }
     try {
@@ -130,73 +210,220 @@ class _InventoryPageState extends State<InventoryPage> {
         productId: item.productId,
         type: type,
         quantity: qty,
-        reason: reasonController.text.trim().isEmpty ? null : reasonController.text.trim(),
+        reason: reasonController.text.trim().isEmpty
+            ? null
+            : reasonController.text.trim(),
       );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Inventario actualizado')),
+        );
+      }
       _load();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
+  }
+
+  List<InventoryItem> get _filteredItems {
+    final query = _searchCtrl.text.trim().toLowerCase();
+    return _items.where((i) {
+      if (_filter == 'Poco inventario' && !i.lowStock) return false;
+      if (_filter == 'Agotados' && i.available > 0) return false;
+      if (query.isNotEmpty && !i.name.toLowerCase().contains(query)) {
+        return false;
+      }
+      return true;
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final canWrite = true; // inventory:write — se valida en backend
-    final visible = _onlyLow ? _items.where((i) => i.lowStock).toList() : _items;
+    final p = PuestitoPalette.of(context);
+    final lowCount = _items.where((i) => i.lowStock).length;
+    final visible = _filteredItems;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Inventario'),
-        actions: [
-          FilterChip(
-            label: const Text('Stock bajo'),
-            selected: _onlyLow,
-            onSelected: (v) => setState(() => _onlyLow = v),
-          ),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
-              : visible.isEmpty
-                  ? Center(
-                      child: Text(_onlyLow ? 'Sin productos con stock bajo' : 'Sin existencias registradas'),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: visible.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        final item = visible[i];
-                        return Card(
-                          color: isDark ? AppColors.neutral800 : AppColors.white,
-                          child: ListTile(
-                            title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(
-                              'Disponible: ${item.available.toStringAsFixed(1)} ${item.unit}'
-                              '${item.stockMin != null ? ' · Mín: ${item.stockMin}' : ''}',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (item.lowStock)
-                                  const Padding(
-                                    padding: EdgeInsets.only(right: 8),
-                                    child: Icon(Icons.warning_amber, color: Colors.orange),
-                                  ),
-                                if (canWrite)
-                                  IconButton(
-                                    icon: const Icon(Icons.swap_vert, color: AppColors.primary500),
-                                    onPressed: () => _movement(item),
-                                  ),
-                              ],
-                            ),
+      backgroundColor: p.bgCanvas,
+      body: SafeArea(
+        bottom: !widget.embedded,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: PuestitoTopBar(
+                showWordmark: widget.embedded,
+                trailing: [
+                  PuestitoIconWell(
+                    icon: Icons.refresh_rounded,
+                    tooltip: 'Actualizar',
+                    onTap: _load,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Inventario', style: PuestitoText.largeTitle(context)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_items.length} productos · $lowCount con poco inventario',
+                    style: PuestitoText.callout(context),
+                  ),
+                  const SizedBox(height: 14),
+                  PuestitoSearchField(
+                    controller: _searchCtrl,
+                    hintText: 'Buscar en inventario',
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 38,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final f in const [
+                          'Todos',
+                          'Poco inventario',
+                          'Agotados'
+                        ]) ...[
+                          PuestitoChip(
+                            label: f,
+                            selected: _filter == f,
+                            onTap: () => setState(() => _filter = f),
                           ),
-                        );
-                      },
+                          const SizedBox(width: 8),
+                        ],
+                      ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? PuestitoStateView(
+                          title: 'Error al cargar inventario',
+                          subtitle: _error!,
+                          primaryActionLabel: 'Reintentar',
+                          onPrimaryAction: _load,
+                        )
+                      : visible.isEmpty
+                          ? PuestitoStateView(
+                              title: _filter == 'Poco inventario'
+                                  ? 'Todo en orden'
+                                  : 'Inventario vacío',
+                              subtitle: _filter == 'Poco inventario'
+                                  ? 'No tienes productos con poco inventario.'
+                                  : 'Aún no hay existencias registradas en este puesto.',
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _load,
+                              child: ListView(
+                                padding: EdgeInsets.fromLTRB(
+                                  20,
+                                  0,
+                                  20,
+                                  widget.embedded ? 110 : 24,
+                                ),
+                                children: [
+                                  PuestitoCard(
+                                    padding: EdgeInsets.zero,
+                                    child: Column(
+                                      children: [
+                                        for (int i = 0;
+                                            i < visible.length;
+                                            i++) ...[
+                                          if (i > 0)
+                                            Divider(
+                                                height: 1, color: p.separator),
+                                          _InventoryRow(
+                                            item: visible[i],
+                                            onTap: () => _movement(visible[i]),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InventoryRow extends StatelessWidget {
+  final InventoryItem item;
+  final VoidCallback onTap;
+
+  const _InventoryRow({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PuestitoPalette.of(context);
+    final isOut = item.available <= 0;
+    final badge = isOut
+        ? PuestitoBadge.error(context, 'Agotado')
+        : item.lowStock
+            ? PuestitoBadge.mostaza(
+                context, 'Quedan ${item.available.toStringAsFixed(0)}')
+            : PuestitoBadge.oliva(context, 'Disponible');
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: p.fillCrema,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.inventory_2_outlined,
+                  size: 20, color: p.brandTerracota),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: PuestitoText.headline(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${item.available.toStringAsFixed(0)} ${item.unit}'
+                    '${item.stockMin != null ? ' · Mín ${item.stockMin!.toStringAsFixed(0)}' : ''}',
+                    style: PuestitoText.subhead(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            badge,
+          ],
+        ),
+      ),
     );
   }
 }

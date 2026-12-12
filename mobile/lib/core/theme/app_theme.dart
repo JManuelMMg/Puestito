@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'puestito_tokens.dart';
+
+export 'puestito_tokens.dart';
 
 /// Design tokens extracted from Figma design
 /// Light mode: node-id=92-1679
@@ -179,94 +182,94 @@ class AppTextStyles {
 
 class AppTheme {
   static ThemeData get lightTheme {
+    const p = PuestitoPalette.light;
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Roboto',
-      scaffoldBackgroundColor: AppColors.white,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primary500,
-        onPrimary: AppColors.white,
-        secondary: AppColors.primary600,
-        onSecondary: AppColors.white,
-        surface: AppColors.white,
-        onSurface: AppColors.neutral900,
-        outline: AppColors.neutral200,
+      scaffoldBackgroundColor: p.bgCanvas,
+      colorScheme: ColorScheme.light(
+        primary: p.brandTerracota,
+        onPrimary: p.onBrand,
+        secondary: p.brandTerracotaPressed,
+        onSecondary: p.onBrand,
+        surface: p.bgSurface,
+        onSurface: p.labelPrimary,
+        outline: p.separator,
+        error: p.statusError,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.neutral900,
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.bgCanvas,
+        foregroundColor: p.labelPrimary,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.neutral50,
-        selectedItemColor: AppColors.primary500,
-        unselectedItemColor: AppColors.neutral800,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: p.bgSurface,
+        selectedItemColor: p.brandTerracota,
+        unselectedItemColor: p.labelSecondary,
         type: BottomNavigationBarType.fixed,
-        selectedLabelStyle: TextStyle(
-          fontFamily: 'Roboto',
+        selectedLabelStyle: const TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w600,
         ),
-        unselectedLabelStyle: TextStyle(
-          fontFamily: 'Roboto',
+        unselectedLabelStyle: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.white,
+        color: p.bgSurface,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
-      dividerColor: AppColors.neutral100,
+      dividerColor: p.separator,
+      extensions: const [PuestitoPalette.light],
     );
   }
 
   static ThemeData get darkTheme {
+    const p = PuestitoPalette.dark;
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'Roboto',
-      scaffoldBackgroundColor: AppColors.neutral900,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.primary500,
-        onPrimary: AppColors.white,
-        secondary: AppColors.primary600,
-        onSecondary: AppColors.white,
-        surface: AppColors.neutral900,
-        onSurface: AppColors.neutral200,
-        outline: AppColors.neutral800,
+      scaffoldBackgroundColor: p.bgCanvas,
+      colorScheme: ColorScheme.dark(
+        primary: p.brandTerracota,
+        onPrimary: p.onBrand,
+        secondary: p.brandTerracotaPressed,
+        onSecondary: p.onBrand,
+        surface: p.bgSurface,
+        onSurface: p.labelPrimary,
+        outline: p.separator,
+        error: p.statusError,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.neutral900,
-        foregroundColor: AppColors.neutral200,
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.bgCanvas,
+        foregroundColor: p.labelPrimary,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.neutral800,
-        selectedItemColor: AppColors.primary500,
-        unselectedItemColor: AppColors.neutral300,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: p.bgSurface,
+        selectedItemColor: p.brandTerracota,
+        unselectedItemColor: p.labelSecondary,
         type: BottomNavigationBarType.fixed,
-        selectedLabelStyle: TextStyle(
-          fontFamily: 'Roboto',
+        selectedLabelStyle: const TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w600,
         ),
-        unselectedLabelStyle: TextStyle(
-          fontFamily: 'Roboto',
+        unselectedLabelStyle: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w400,
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.neutral800,
+        color: p.bgSurface,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
-      dividerColor: AppColors.neutral800,
+      dividerColor: p.separator,
+      extensions: const [PuestitoPalette.dark],
     );
   }
 }

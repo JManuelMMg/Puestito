@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/constants/asset_constants.dart';
+import '../../../core/theme/puestito_tokens.dart';
 
 class SplashScreen extends StatefulWidget {
   final Widget nextScreen;
@@ -14,11 +16,9 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // Hide the status bar for a full-screen splash experience
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    
-    // Navigate to the next screen after 3 seconds
-    Future.delayed(const Duration(seconds: 3), () {
+
+    Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => widget.nextScreen),
@@ -29,22 +29,40 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   void dispose() {
-    // Restore the status bar when leaving the splash screen
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
-        overlays: SystemUiOverlay.values);
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = PuestitoPalette.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: p.bgCanvas,
       body: Center(
-        child: Image.asset(
-          'assets/images/splash.png',
-          width: double.infinity,
-          height: double.infinity,
-          fit: BoxFit.cover,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              AppAssets.puestitoBrandLogo,
+              width: 240,
+              height: 240,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => Image.asset(
+                'assets/images/splash.png',
+                width: 220,
+                height: 220,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'puestito',
+              style: PuestitoText.largeTitle(context, color: p.brandTerracota),
+            ),
+          ],
         ),
       ),
     );
