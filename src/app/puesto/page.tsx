@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Banknote, CloudUpload, CreditCard, Landmark, QrCode, Zap } from "lucide-react";
+import { ArrowRight, Banknote, CloudUpload, CreditCard, QrCode, Zap } from "lucide-react";
 import { Card, Spinner, fmtMXN, Badge } from "@/components/puestito/ui";
 import DailySummary, { type DailySummaryData } from "@/components/puestito/daily-summary";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
+import { CodiStatusCard } from "@/components/puestito/seller/CodiStatusCard";
 import { PAYMENT_CONFIRMED_EVENT } from "@/lib/payment-alert";
 import { useOfflineSales } from "@/lib/offline-sales-client";
 import { QUICK_CHARGE_PATH } from "@/components/puestito/StaffShell";
@@ -33,7 +34,6 @@ export default function HoyPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [stallId, setStallId] = useState("");
   const [error, setError] = useState("");
-  const [hasClabe, setHasClabe] = useState<boolean | null>(null);
   const offline = useOfflineSales(false);
 
   useEffect(() => {
@@ -63,13 +63,6 @@ export default function HoyPage() {
     };
   }, [stallId]);
 
-  useEffect(() => {
-    if (!stallId || data?.restricted) return;
-    fetch(`/api/v1/stalls/${stallId}/bank-account`)
-      .then((r) => r.json())
-      .then((j: { ok: boolean; data?: { accounts: unknown[] } }) => setHasClabe(j.ok ? (j.data?.accounts.length ?? 0) > 0 : null))
-      .catch(() => setHasClabe(null));
-  }, [stallId, data?.restricted]);
 
   const stall = data?.stalls.find((s) => s.id === stallId) ?? data?.stalls[0];
   const today = data?.today;
@@ -150,13 +143,7 @@ export default function HoyPage() {
             <CanelitoTip title="Tu primera venta del día te espera" sticker="pago-facil">Toca Cobrar, escribe el monto y listo. Aquí verás cuánto llevas.</CanelitoTip>
           )}
 
-          {hasClabe === false && (
-            <Link href="/puesto/primer-cobro" className="puestito-focus flex min-h-16 items-center gap-3 rounded-2xl border-2 border-[#302D24] bg-white p-4 text-lg font-bold text-[#302D24]">
-              <Landmark size={26} aria-hidden />
-              <span className="flex-1">Agrega tu CLABE para recibir los pagos CoDi en tu banco</span>
-              <ArrowRight size={22} aria-hidden />
-            </Link>
-          )}
+          {stall && !data.restricted && <CodiStatusCard stallId={stall.id} />}
 
           <div className="grid grid-cols-2 gap-2">
             <Link href="/puesto/caja" className="puestito-focus flex min-h-16 items-center justify-center rounded-2xl border-2 border-[#302D24]/30 bg-white text-lg font-bold">

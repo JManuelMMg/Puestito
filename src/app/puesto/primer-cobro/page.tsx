@@ -35,6 +35,12 @@ export default function PrimerCobroPage() {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
+  // Desde "Hoy" o Ajustes se llega directo al paso de la CLABE (?paso=clabe).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lectura única de la URL al montar
+    if (new URLSearchParams(window.location.search).get("paso") === "clabe") setStep("clabe");
+  }, []);
+
   function startDemo() {
     track("charge_started", { method: "CODI", source: "demo" });
     setStep("qr");

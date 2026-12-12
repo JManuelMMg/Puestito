@@ -58,6 +58,7 @@ export default function PedidosPage() {
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
 
   const load = useCallback(() => {
     apiFetch("/api/v1/orders")
@@ -74,15 +75,17 @@ export default function PedidosPage() {
 
   async function changeStatus(id: string, status: string, etaMinutes?: number) {
     setBusy(id + status);
+    setActionError("");
     try {
-      const res = await apiFetch(`/api/v1/orders/${id}`, {
+      const json = await apiFetch(`/api/v1/orders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, etaMinutes }),
-      });
-      const json = await res.json();
+      })
+        .then((r) => r.json() as Promise<{ ok: boolean; error?: string }>)
+        .catch(() => ({ ok: false, error: "Sin señal: el pedido no cambió. Inténtalo otra vez cuando vuelva la red." }));
       if (json.ok) load();
-      else alert(json.error ?? "No se pudo actualizar");
+      else setActionError(json.error ?? "No se pudo actualizar el pedido. Inténtalo otra vez.");
     } finally {
       setBusy(null);
     }
@@ -98,6 +101,15 @@ export default function PedidosPage() {
         subtitle="Pedidos de clientes para recoger en tu puesto (marketplace)"
         action={pending > 0 ? <Badge tone="yellow">{pending} nuevo{pending === 1 ? "" : "s"}</Badge> : undefined}
       />
+
+      {actionError && (
+        <div role="alert" className="flex items-start justify-between gap-3 rounded-2xl bg-[#FFF1D6] p-4 text-lg font-semibold text-[#5C3B00]">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError("")} className="puestito-focus min-h-12 shrink-0 rounded-xl px-2 font-bold underline underline-offset-4">
+            Entendido
+          </button>
+        </div>
+      )}
 
       <div className="flex gap-2 overflow-x-auto">
         {["", "PENDING", "CONFIRMED", "READY", "COMPLETED", "CANCELLED"].map((f) => (

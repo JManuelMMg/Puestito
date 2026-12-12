@@ -1,7 +1,13 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
-import { PaymentStatus } from "@prisma/client";
+import { PaymentStatus, SaleStatus } from "@prisma/client";
+import { reconcileQr } from "@/modules/payments/pey/reconcile";
+
+/** Última consulta a PEY por QR (por instancia): como mucho una cada 15 s por cobro. */
+const lastPeyCheck = new Map<string, number>();
+const PEY_CHECK_EVERY_MS = 15_000;
+const PEY_CHECK_AFTER_MS = 20_000; // primero se le da tiempo al webhook
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +19,31 @@ export async function GET(req: NextRequest) {
   const saleId = req.nextUrl.searchParams.get("saleId");
   if (!saleId) return fail("saleId requerido", 400);
 
-  const sale = await prisma.sale.findUnique({
+  let sale = await prisma.sale.findUnique({
     where: { id: saleId },
     include: { payments: true, peysQrs: true },
   });
   if (!sale || !canAccessStall(auth.principal, sale.stallId)) return fail("Venta no encontrada", 404);
+
+  // Si el webhook de PEY no ha llegado, se le pregunta directo a PEY (respaldo).
+  const qr = sale.peysQrs[0];
+  const now = Date.now();
+  if (
+    qr?.codiQrId &&
+    sale.status === SaleStatus.PENDING_PAYMENT &&
+    now - qr.createdAt.getTime() > PEY_CHECK_AFTER_MS &&
+    now - (lastPeyCheck.get(qr.id) ?? 0) > PEY_CHECK_EVERY_MS
+  ) {
+    lastPeyCheck.set(qr.id, now);
+    if (lastPeyCheck.size > 500) {
+      const oldest = lastPeyCheck.keys().next().value;
+      if (oldest) lastPeyCheck.delete(oldest);
+    }
+    if ((await reconcileQr(qr.id)) === "paid") {
+      sale = await prisma.sale.findUnique({ where: { id: saleId }, include: { payments: true, peysQrs: true } });
+      if (!sale) return fail("Venta no encontrada", 404);
+    }
+  }
 
   const codiPayment = sale.payments.find((p) => p.method === "CODI");
   return ok({

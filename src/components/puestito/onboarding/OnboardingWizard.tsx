@@ -33,6 +33,31 @@ const STEPS: StepDef[] = [
 ];
 
 /** Registro del vendedor: un dato por pantalla, barra de progreso y al final su primer cobro de práctica. */
+/**
+ * Borrador del registro en este teléfono: si se cierra la app, se acaba la pila o se va la
+ * señal, el vendedor sigue donde se quedó. La contraseña NUNCA se guarda.
+ */
+const DRAFT_KEY = "puestito:registro-borrador";
+const DRAFT_TTL_MS = 3 * 24 * 3600_000;
+type Draft = { v: 1; savedAt: number; i: number; values: Omit<Record<Field, string>, "password"> };
+
+function readDraft(): Draft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
+    if (!d || d.v !== 1 || Date.now() - d.savedAt > DRAFT_TTL_MS) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+}
+
 export default function OnboardingWizard({ markets }: { markets: Market[] }) {
   const router = useRouter();
   const [i, setI] = useState(0);
@@ -44,9 +69,39 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
   const step = STEPS[i];
   const firstName = values.name.trim().split(/\s+/)[0];
 
+  const [resumed, setResumed] = useState(false);
+  const draftReady = useRef(false);
+
   useEffect(() => {
     track("onboarding_started");
+    const d = readDraft();
+    if (d && Object.values(d.values).some(Boolean)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restaurar el borrador una sola vez al montar
+      setValues((cur) => ({ ...cur, ...d.values, password: "" }));
+      setI(Math.min(Math.max(0, d.i), STEPS.length - 1));
+      setResumed(true);
+    }
+    draftReady.current = true;
   }, []);
+
+  useEffect(() => {
+    if (!draftReady.current) return;
+    const { password: _password, ...rest } = values;
+    if (!Object.values(rest).some(Boolean)) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), i, values: rest } satisfies Draft));
+    } catch {
+      /* almacenamiento lleno o bloqueado: el registro sigue funcionando sin borrador */
+    }
+  }, [values, i]);
+
+  function startOver() {
+    clearDraft();
+    setValues({ name: "", stallName: "", marketId: "", stallNumber: "", phone: "", email: "", password: "" });
+    setI(0);
+    setResumed(false);
+    setError("");
+  }
   useEffect(() => {
     inputRef.current?.focus();
   }, [i]);
@@ -115,6 +170,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       if (res?.status === 409 && /correo/.test(msg)) setI(STEPS.findIndex((s) => s.field === "email"));
       return;
     }
+    clearDraft(); // la cuenta ya existe: el borrador ya no sirve
     const login = await signIn("puestito", { email: body.email, password: body.password, redirect: false }).catch(() => null);
     if (!login?.ok) {
       // La cuenta sí quedó creada; solo falló entrar automáticamente.
@@ -153,6 +209,14 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-6">
+        {resumed && (
+          <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E4D3B3] bg-white px-4 py-3 text-base font-semibold text-[#302D24]">
+            <span>Seguimos donde te quedaste. Tus datos estaban guardados en este teléfono.</span>
+            <button type="button" onClick={startOver} className="puestito-focus min-h-12 rounded-xl px-2 font-bold text-[#8A4219] underline underline-offset-4">
+              Empezar de nuevo
+            </button>
+          </div>
+        )}
         {i === 0 && (
           <CanelitoTip title="¡Hola! Soy Canelito." sticker="bienvenido" motion="pop">
             En menos de 5 minutos abres tu puesto en Puestito y haces tu primer cobro de práctica.

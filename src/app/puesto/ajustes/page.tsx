@@ -9,6 +9,7 @@ import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
 import PaymentAlertSettings from "@/components/puestito/seller/PaymentAlertSettings";
 import PinSettings from "@/components/puestito/seller/PinSettings";
 import { HelperModeCard } from "@/components/puestito/seller/HelperModeCard";
+import { CodiStatusCard } from "@/components/puestito/seller/CodiStatusCard";
 import { TextSizeSetting } from "@/components/puestito/text-size-setting";
 
 export default function AjustesPage() {
@@ -205,9 +206,9 @@ export default function AjustesPage() {
 
       <Card className="p-5 space-y-3">
         <h2 className="font-bold">Cuenta bancaria CoDi</h2>
+        {stallId ? <CodiStatusCard stallId={stallId} showWhenReady /> : null}
         <p className="text-base text-[#3D392F]">
-          Para recibir pagos CoDi directamente en tu cuenta, un administrador debe registrar
-          tu cuenta bancaria (CLABE) con PEY. Nunca compartas tu CLABE por chat.
+          Tus clientes te pagan con CoDi directo a esta cuenta. Nunca compartas tu CLABE por chat.
         </p>
       </Card>
     </div>

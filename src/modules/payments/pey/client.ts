@@ -122,4 +122,19 @@ export const PeyClient = {
 
   getTransaction: (id: string) =>
     request<PeyTransaction>("GET", `/transaction/${id}`),
+
+  /** Pagos recibidos por un QR CoDi (más nuevos primero, 20 por página). Sirve para conciliar sin webhook. */
+  listQrTransactions: (codiQrId: string, nextToken?: string) =>
+    request<{ items: PeyQrTransaction[]; nextToken: string | null }>(
+      "GET",
+      `/transaction/codi/qr/${encodeURIComponent(codiQrId)}${nextToken ? `?nextToken=${encodeURIComponent(nextToken)}` : ""}`,
+    ),
 };
+
+export interface PeyQrTransaction {
+  id: string;
+  status: "PENDING" | "PAID" | string;
+  amount: number;
+  datePaid?: number;
+  metadata?: Record<string, unknown>;
+}
