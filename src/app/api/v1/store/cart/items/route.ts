@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody } from "@/lib/api";
 import { getOrCreateCart, requireBuyerOrGuest, availableStock } from "@/lib/store/shared";
 import { loadCart, serializeCart } from "@/lib/store/cart";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,8 @@ const addSchema = z.object({
 
 /** POST /api/v1/store/cart/items — agrega o incrementa una partida. */
 export async function POST(req: NextRequest) {
+  const rl = await consumeRateLimit(`cart:${clientIp(req)}`, 120, 60000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
   const ctx = await getOrCreateCart(req);
   const err = requireBuyerOrGuest(ctx);
   if (err) return err;

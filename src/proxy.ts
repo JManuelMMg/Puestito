@@ -34,93 +34,86 @@ async function guardStaffPages(request: NextRequest): Promise<NextResponse | nul
 }
 
 /**
- * Rate limiting en memoria (simple).
- * Para producción, usar Redis/Upstash con redis-rate-limit.
+ * Primera barrera de las APIs (cada ruta vuelve a validar sesión, permisos y límites en la base):
+ * 1. Anti-CSRF: una escritura (POST/PUT/PATCH/DELETE) que viene de OTRO sitio se rechaza.
+ *    El navegador siempre manda Origin / Sec-Fetch-Site en esas peticiones y no se pueden
+ *    falsificar desde una página web. Sin esos headers no es un navegador (app móvil con
+ *    token, servidores): esas peticiones no llevan la cookie de sesión de nadie.
+ * 2. Ráfagas: tope por IP y minuto en memoria de esta instancia (los límites finos y
+ *    compartidos viven en la base: login, registro, chat, voz, pagos…).
+ * Webhooks y cron se excluyen: los firma su emisor (PEY, Stripe, Telegram, Vercel).
  */
-const rateLimit = new Map<string, { count: number; resetTime: number }>()
+const API_EXEMPT = ['/api/v1/webhooks/', '/api/webhooks/', '/api/v1/cron/']
+const SENSITIVE_API = ['/api/auth', '/api/v1/auth', '/api/v1/onboarding', '/api/v1/stalls/']
+const WINDOW_MS = 60_000
+const GENERAL_MAX = 300 // por IP y minuto (un mercado puede compartir la misma red)
+const SENSITIVE_MAX = 40
+const bursts = new Map<string, { count: number; reset: number }>()
 
-const RATE_LIMIT_WINDOW = 60 * 1000 // 1 minuto
-const RATE_LIMIT_MAX = 100 // 100 requests por minuto por IP
-const SENSITIVE_RATE_LIMIT_MAX = 10 // 10 requests por minuto para endpoints sensibles
-
-function getRateLimitKey(req: NextRequest, endpoint: string): string {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ||
-             req.headers.get('x-real-ip') ||
-             'unknown'
-  return `${ip}:${endpoint}`
+function clientIp(req: NextRequest): string {
+  return req.headers.get('x-real-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
 }
 
-function checkRateLimit(key: string, max: number): boolean {
+function burstAllowed(key: string, max: number): boolean {
   const now = Date.now()
-  const record = rateLimit.get(key)
-
-  if (!record || now > record.resetTime) {
-    rateLimit.set(key, { count: 1, resetTime: now + RATE_LIMIT_WINDOW })
+  const rec = bursts.get(key)
+  if (!rec || now > rec.reset) {
+    bursts.set(key, { count: 1, reset: now + WINDOW_MS })
+    if (bursts.size > 20_000) bursts.delete(bursts.keys().next().value as string)
     return true
   }
-
-  if (record.count >= max) {
-    return false
-  }
-
-  record.count++
-  return true
+  rec.count++
+  return rec.count <= max
 }
 
-/**
- * Endpoints sensibles que requieren rate limiting más estricto.
- */
-const SENSITIVE_ENDPOINTS = [
-  '/api/auth',
-  '/api/v1/auth',
-  '/api/v1/payments',
-  '/api/v1/cash',
-  '/api/v1/webhooks',
-]
+function crossSiteWrite(req: NextRequest): boolean {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return false
+  const site = req.headers.get('sec-fetch-site')
+  if (site === 'cross-site' || site === 'same-site') return true
+  const origin = req.headers.get('origin')
+  if (!origin) return false
+  if (origin === 'null') return true
+  try {
+    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host')
+    return new URL(origin).host !== host
+  } catch {
+    return true
+  }
+}
+
+function guardApi(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl
+  if (API_EXEMPT.some((p) => pathname.startsWith(p))) return NextResponse.next()
+
+  if (crossSiteWrite(request)) {
+    return NextResponse.json({ ok: false, error: 'Solicitud bloqueada: origen no permitido' }, { status: 403 })
+  }
+
+  const sensitive = SENSITIVE_API.some((p) => pathname.startsWith(p)) && request.method !== 'GET'
+  const ip = clientIp(request)
+  if (!burstAllowed(`${sensitive ? 's' : 'g'}:${ip}`, sensitive ? SENSITIVE_MAX : GENERAL_MAX)) {
+    return NextResponse.json(
+      { ok: false, error: 'Demasiadas solicitudes. Espera un momento e intenta de nuevo.' },
+      { status: 429, headers: { 'Retry-After': '60' } },
+    )
+  }
+
+  const response = NextResponse.next()
+  // Respuestas de la API con datos de sesión: nunca en cachés compartidas ni del navegador.
+  if (request.headers.get('cookie')?.includes('next-auth.session-token') || request.headers.get('authorization')) {
+    response.headers.set('Cache-Control', 'private, no-store')
+  }
+  return response
+}
 
 export async function proxy(request: NextRequest) {
-    const { pathname } = request.nextUrl
+  if (request.nextUrl.pathname.startsWith('/api/')) return guardApi(request)
 
-    const guard = await guardStaffPages(request)
-    if (guard) return guard
-
-    // Rate limiting para APIs
-    if (pathname.startsWith('/api')) {
-        const isSensitive = SENSITIVE_ENDPOINTS.some((ep) => pathname.startsWith(ep))
-        const max = isSensitive ? SENSITIVE_RATE_LIMIT_MAX : RATE_LIMIT_MAX
-        const key = getRateLimitKey(request, isSensitive ? 'sensitive' : 'general')
-
-        if (!checkRateLimit(key, max)) {
-            return NextResponse.json(
-                { ok: false, error: 'Too many requests' },
-                { status: 429, headers: { 'Retry-After': '60' } },
-            )
-        }
-
-        // Verificar Content-Type para POST/PUT/PATCH
-        if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
-            const contentType = request.headers.get('content-type')
-            if (!contentType || !contentType.includes('application/json')) {
-                return NextResponse.json(
-                    { ok: false, error: 'Content-Type must be application/json' },
-                    { status: 415 },
-                )
-            }
-        }
-
-        const response = NextResponse.next()
-
-        // Headers de seguridad para APIs
-        response.headers.set('X-Content-Type-Options', 'nosniff')
-        response.headers.set('X-Frame-Options', 'DENY')
-        response.headers.set('X-XSS-Protection', '1; mode=block')
-
-        return response
-    }
-
-    return NextResponse.next()
+  const guard = await guardStaffPages(request)
+  if (guard) return guard
+  return NextResponse.next()
 }
 
 export const config = {
-    matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|image/|brand/|icon.png|apple-icon.png|fonts/).*)'],
+    matcher: ['/api/:path*', '/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|image/|brand/|icon.png|apple-icon.png|fonts/).*)'],
 }

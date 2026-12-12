@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getPrincipalFromRequest } from "@/lib/api";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** POST /api/v1/store/contact — formulario de contacto del comprador. */
 export async function POST(req: NextRequest) {
+  const rl = await consumeRateLimit(`contact:${clientIp(req)}`, 5, 3600000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec, "Ya recibimos varios mensajes tuyos. Intenta más tarde.");
   const body = await req.json().catch(() => null);
   const name = body?.name?.toString().trim();
   const email = body?.email?.toString().trim().toLowerCase();

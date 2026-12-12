@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody, getPrincipalFromRequest } from "@/lib/api";
 import { sanitizeString } from "@/lib/api";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,8 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const rl = await consumeRateLimit(`review-product:${clientIp(req)}`, 10, 3600000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
   const principal = await getPrincipalFromRequest(req);
   if (!principal) return fail("Inicia sesión para dejar una reseña", 401);
 

@@ -92,7 +92,9 @@ export const configHeader = [
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "X-Frame-Options", value: "DENY" },
       { key: "X-Content-Type-Options", value: "nosniff" },
-      { key: "X-XSS-Protection", value: "1; mode=block" },
+      // "0": el filtro XSS antiguo de los navegadores se podía usar para atacar; lo reemplaza la CSP.
+      { key: "X-XSS-Protection", value: "0" },
+      { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
       {
         key: "Strict-Transport-Security",
         value: "max-age=31536000; includeSubDomains; preload",

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ok, fail, parseBody } from "@/lib/api";
 import { rotateMobileRefreshToken, createMobileAccessToken, getMobilePrincipal } from "@/lib/jwt";
 import { permissionsForRoles } from "@/lib/authz";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const schema = z.object({
   refreshToken: z.string().min(1),
@@ -10,6 +11,8 @@ const schema = z.object({
 
 /** POST /api/v1/auth/refresh — Rotación de refresh token, emite nuevo accessToken + refreshToken */
 export async function POST(req: NextRequest) {
+  const rl = await consumeRateLimit(`refresh:${clientIp(req)}`, 60, 60000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
   const { data, error } = await parseBody(req, schema);
   if (error) return error;
 

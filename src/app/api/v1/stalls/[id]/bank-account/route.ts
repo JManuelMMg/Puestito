@@ -54,13 +54,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (member?.role !== "MERCHANT") return fail("Solo el dueño del puesto puede registrar la CLABE", 403);
 
   const limiterKey = `clabe:${auth.principal.userId}`;
-  if (!checkLoginAttempts(limiterKey).allowed) return fail("Demasiados intentos. Espera unos minutos.", 429);
+  if (!(await checkLoginAttempts(limiterKey)).allowed) return fail("Demasiados intentos. Espera unos minutos.", 429);
 
   const { data, error } = await parseBody(req, schema);
   if (error) return error;
   const clabe = data.clabe.replace(/\s/g, "");
   if (!isValidClabe(clabe)) {
-    recordFailedAttempt(limiterKey);
+    await recordFailedAttempt(limiterKey);
     return fail("La CLABE no es válida. Revisa los 18 números de tu estado de cuenta.", 400);
   }
 
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await audit({ actorId: auth.principal.userId, action: "bank_account.registered_by_owner", entityType: "Stall", entityId: id });
     return ok({ account: { clabeLast4: account.clabeLast4, codiStatus: account.codiStatus } }, { status: 201 });
   } catch (e) {
-    recordFailedAttempt(limiterKey);
+    await recordFailedAttempt(limiterKey);
     if (e instanceof PeyError) return fail(e.message, e.status >= 400 && e.status < 500 ? 400 : 502);
     return fail("No pudimos registrar tu CLABE. Intenta más tarde.", 502);
   }

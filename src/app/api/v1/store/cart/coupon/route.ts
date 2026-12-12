@@ -6,6 +6,7 @@ import { ok, fail, parseBody } from "@/lib/api";
 import { getOrCreateCart, requireBuyerOrGuest } from "@/lib/store/shared";
 import { loadCart, serializeCart, itemUnitPrice } from "@/lib/store/cart";
 import { findActiveCoupon, couponDiscount } from "@/lib/store/coupons";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,8 @@ async function subtotalOf(cartId: string): Promise<{ cart: NonNullable<Awaited<R
 
 /** POST /api/v1/store/cart/coupon — valida y aplica cupón al carrito. */
 export async function POST(req: NextRequest) {
+  const rl = await consumeRateLimit(`coupon:${clientIp(req)}`, 10, 900000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec, "Demasiados cupones probados. Espera unos minutos.");
   const ctx = await getOrCreateCart(req);
   const err = requireBuyerOrGuest(ctx);
   if (err) return err;

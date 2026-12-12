@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import crypto from "crypto";
 import { ok, fail } from "@/lib/api";
 import { reconcilePending } from "@/modules/payments/pey/reconcile";
+import { purgeRateLimits } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,8 +18,10 @@ export async function GET(req: NextRequest) {
   const expected = `Bearer ${secret}`;
   const same = given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
   if (!same) return fail("No autorizado", 401);
-  if (!process.env.PEY_API_KEY) return ok({ skipped: "PEY_API_KEY no configurada" });
+  // Limpieza de contadores de límite de peticiones de más de un día.
+  const rateLimitsPurged = await purgeRateLimits().catch(() => 0);
+  if (!process.env.PEY_API_KEY) return ok({ skipped: "PEY_API_KEY no configurada", rateLimitsPurged });
 
   const result = await reconcilePending();
-  return ok(result);
+  return ok({ ...result, rateLimitsPurged });
 }

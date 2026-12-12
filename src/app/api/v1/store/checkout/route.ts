@@ -12,6 +12,7 @@ import { computeCheckout } from "@/lib/store/checkout";
 import { beginIdempotent, completeIdempotent } from "@/lib/idempotency";
 import { createStallQr } from "@/modules/payments/pey/qr";
 import { randomBytes } from "crypto";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,8 @@ const checkoutSchema = z.object({
 
 /** POST /api/v1/store/checkout — convierte el carrito en pedidos (uno por puesto). */
 export async function POST(req: NextRequest) {
+  const rl = await consumeRateLimit(`checkout:${clientIp(req)}`, 20, 3600000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec, "Demasiados pedidos seguidos. Espera unos minutos.");
   const principal = await buyerPrincipal(req);
   const guestToken = guestTokenFrom(req);
   if (!principal && !guestToken) {

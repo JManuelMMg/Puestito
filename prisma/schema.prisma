@@ -1059,3 +1059,16 @@ model ChatMessage {
 
   @@index([conversationId, createdAt])
 }
+
+// ─── SEGURIDAD ────────────────────────────────────────────────────
+
+/// Contador de intentos/peticiones por clave (ip, correo, usuario) con ventana de tiempo.
+/// Vive en la base para que el límite valga en todas las instancias del servidor.
+model RateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@index([updatedAt])
+}

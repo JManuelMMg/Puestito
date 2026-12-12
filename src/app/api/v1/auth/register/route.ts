@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody } from "@/lib/api";
 import { checkLoginAttempts, recordFailedAttempt } from "@/lib/rate-limit";
+import { PASSWORD_HASH_COST, weakPasswordReason } from "@/lib/login-guard";
 
 const schema = z.object({
   name: z.string().min(2).max(120),
@@ -16,12 +17,14 @@ const schema = z.object({
 export async function POST(req: NextRequest) {
   const { data, error } = await parseBody(req, schema);
   if (error) return error;
+  const weak = weakPasswordReason(data.password, data.email);
+  if (weak) return fail(weak, 422);
 
   // Rate limiting por IP para prevenir registro masivo
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ||
              req.headers.get("x-real-ip") ||
              "unknown";
-  const rateCheck = checkLoginAttempts(`register:${ip}`);
+  const rateCheck = await checkLoginAttempts(`register:${ip}`);
   if (!rateCheck.allowed) {
     return fail("Demasiados intentos de registro. Intenta más tarde.", 429);
   }
@@ -29,11 +32,11 @@ export async function POST(req: NextRequest) {
   const email = data.email.toLowerCase().trim();
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) {
-    recordFailedAttempt(`register:${ip}`);
+    await recordFailedAttempt(`register:${ip}`);
     return fail("Ya existe una cuenta con ese correo", 409);
   }
 
-  const passwordHash = await bcrypt.hash(data.password, 10);
+  const passwordHash = await bcrypt.hash(data.password, PASSWORD_HASH_COST);
   const user = await prisma.user.create({
     data: {
       name: data.name.trim(),

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { fail, parseBody } from "@/lib/api";
 import { requireSameOrigin } from "@/lib/security";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { groundedContext, handleChatRules, normalize } from "@/modules/chat/intents";
 import { extractActionTags, navigationIntent, sanitizeReply } from "@/modules/chat/app-scope";
 import { detectAction } from "@/modules/chat/actions";
@@ -24,20 +25,12 @@ const chatSchema = z.object({
   conversationId: z.string().max(64).optional(),
 });
 
-const chatHits = new Map<string, { count: number; reset: number }>();
 const CHAT_LIMIT = 25;
 const CHAT_WINDOW = 60_000;
 
-function chatRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const rec = chatHits.get(ip);
-  if (!rec || now > rec.reset) {
-    chatHits.set(ip, { count: 1, reset: now + CHAT_WINDOW });
-    return true;
-  }
-  if (rec.count >= CHAT_LIMIT) return false;
-  rec.count++;
-  return true;
+/** Límite por IP guardado en la base: vale en todas las instancias del servidor. */
+async function chatRateLimit(ip: string): Promise<boolean> {
+  return (await consumeRateLimit(`chat:${ip}`, CHAT_LIMIT, CHAT_WINDOW)).allowed;
 }
 
 const FALLBACKS: Record<ChatContext, ChatReply> = {
@@ -69,8 +62,8 @@ export async function POST(req: NextRequest) {
   const originError = requireSameOrigin(req);
   if (originError) return originError;
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!chatRateLimit(ip)) {
+  const ip = clientIp(req);
+  if (!(await chatRateLimit(ip))) {
     return fail("Demasiados mensajes. Espera un momento e intenta de nuevo.", 429);
   }
 

@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody } from "@/lib/api";
 import { checkLoginAttempts, recordFailedAttempt } from "@/lib/rate-limit";
+import { PASSWORD_HASH_COST, weakPasswordReason } from "@/lib/login-guard";
 import { requireSameOrigin } from "@/lib/security";
 import { audit } from "@/lib/audit";
 
@@ -30,12 +31,14 @@ export async function POST(req: NextRequest) {
   if (originError) return originError;
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-  if (!checkLoginAttempts(`register:${ip}`).allowed) {
+  if (!(await checkLoginAttempts(`register:${ip}`)).allowed) {
     return fail("Demasiados intentos de registro. Intenta más tarde.", 429);
   }
 
   const { data, error } = await parseBody(req, schema);
   if (error) return error;
+  const weak = weakPasswordReason(data.password, data.email);
+  if (weak) return fail(weak, 422);
 
   try {
     return await register(data, ip);
@@ -64,11 +67,11 @@ async function register(data: z.infer<typeof schema>, ip: string) {
       });
       if (own) return ok({ stallId: own.stallId, resumed: true });
     }
-    recordFailedAttempt(`register:${ip}`);
+    await recordFailedAttempt(`register:${ip}`);
     return fail("Ya existe una cuenta con ese correo. Inicia sesión.", 409);
   }
 
-  const passwordHash = await bcrypt.hash(data.password, 10);
+  const passwordHash = await bcrypt.hash(data.password, PASSWORD_HASH_COST);
   try {
     const created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({

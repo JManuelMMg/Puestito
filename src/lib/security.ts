@@ -1,4 +1,4 @@
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import { fail } from "@/lib/api";
 
 /**
@@ -17,12 +17,17 @@ export function generateCsrfToken(userId: string, secret: string): string {
  */
 export function verifyCsrf(req: Request, userId: string): Response | null {
   const secret = process.env.NEXTAUTH_SECRET;
-  if (!secret) return null; // En desarrollo sin secret, permitir
+  if (!secret) {
+    // Solo en desarrollo local se permite sin secreto; en producción se rechaza siempre.
+    return process.env.NODE_ENV === "production" ? fail("Servidor sin configurar", 503) : null;
+  }
 
-  const csrfToken = req.headers.get("x-csrf-token");
+  const csrfToken = req.headers.get("x-csrf-token") ?? "";
   const expectedToken = generateCsrfToken(userId, secret);
-
-  if (!csrfToken || csrfToken !== expectedToken) {
+  const a = Buffer.from(csrfToken);
+  const b = Buffer.from(expectedToken);
+  // Comparación en tiempo constante: no deja adivinar el token carácter por carácter.
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
     return fail("Token CSRF inválido", 403);
   }
 

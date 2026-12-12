@@ -28,8 +28,8 @@ export async function POST(req: Request) {
   const originError = requireSameOrigin(req);
   if (originError) return originError;
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-  if (!checkLoginAttempts(`order:${ip}`).allowed) return fail("Demasiados pedidos seguidos. Intenta en unos minutos.", 429);
-  recordFailedAttempt(`order:${ip}`);
+  if (!(await checkLoginAttempts(`order:${ip}`)).allowed) return fail("Demasiados pedidos seguidos. Intenta en unos minutos.", 429);
+  await recordFailedAttempt(`order:${ip}`);
 
   const { data, error } = await parseBody(req, createSchema);
   if (error) return error;

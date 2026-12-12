@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody } from "@/lib/api";
-import { checkLoginAttempts, recordFailedAttempt, recordSuccessfulAttempt } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { loginBlockedFor, loginFailed, loginSucceeded, passwordMatches } from "@/lib/login-guard";
 import { createMobileAccessToken, createMobileRefreshToken, getMobilePrincipal } from "@/lib/jwt";
 import { permissionsForRoles } from "@/lib/authz";
 
@@ -19,35 +19,27 @@ export async function POST(req: NextRequest) {
 
   const email = data.email.toLowerCase().trim();
 
-  // Rate limiting por email/IP
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-             req.headers.get("x-real-ip") ||
-             "unknown";
-  const rateKey = `login:${email}:${ip}`;
-  const rateCheck = checkLoginAttempts(rateKey);
-  if (!rateCheck.allowed) {
-    const remainingSec = Math.ceil((rateCheck.blockedUntil! - Date.now()) / 1000);
-    return fail(`Demasiados intentos. Intenta de nuevo en ${remainingSec} segundos.`, 429);
+  // Bloqueo por cuenta y por IP (compartido entre instancias del servidor)
+  const ip = clientIp(req);
+  const blockedFor = await loginBlockedFor(email, ip);
+  if (blockedFor) {
+    return fail(`Demasiados intentos. Intenta de nuevo en ${Math.ceil(blockedFor / 60)} minutos.`, 429);
   }
 
+  // Una sola consulta igual exista o no el correo (no revela por tiempo qué correos existen).
   const user = await prisma.user.findUnique({
     where: { email },
-    include: { roles: true },
+    select: { id: true, passwordHash: true, isActive: true },
   });
 
-  if (!user || !user.isActive) {
-    recordFailedAttempt(rateKey);
+  // Siempre se compara (contra un hash falso si no hay usuario): no revela qué correos existen.
+  const valid = await passwordMatches(data.password, user?.isActive ? user.passwordHash : null);
+  if (!user || !valid) {
+    await loginFailed(email, ip);
     return fail("Credenciales inválidas", 401);
   }
 
-  const valid = await bcrypt.compare(data.password, user.passwordHash);
-  if (!valid) {
-    recordFailedAttempt(rateKey);
-    return fail("Credenciales inválidas", 401);
-  }
-
-  // Login exitoso
-  recordSuccessfulAttempt(rateKey);
+  await loginSucceeded(email);
 
   const principal = await getMobilePrincipal(user.id);
   if (!principal) {

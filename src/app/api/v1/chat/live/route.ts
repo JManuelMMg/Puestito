@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api";
 import { getPrincipalFromRequest } from "@/lib/api";
 import { requireSameOrigin, verifyCsrf } from "@/lib/security";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +24,9 @@ const SESSION_TTL_SECONDS = 600; // credencial efímera: 10 min
 const LIVE_LIMIT = 6; // sesiones nuevas por minuto por IP
 const LIVE_WINDOW = 60_000;
 
-const liveHits = new Map<string, { count: number; reset: number }>();
-function liveRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const rec = liveHits.get(ip);
-  if (!rec || now > rec.reset) {
-    liveHits.set(ip, { count: 1, reset: now + LIVE_WINDOW });
-    return true;
-  }
-  if (rec.count >= LIVE_LIMIT) return false;
-  rec.count++;
-  return true;
+/** Límite por IP guardado en la base: vale en todas las instancias del servidor. */
+async function liveRateLimit(ip: string): Promise<boolean> {
+  return (await consumeRateLimit(`chat-live:${ip}`, LIVE_LIMIT, LIVE_WINDOW)).allowed;
 }
 
 const CANELITO_INSTRUCTIONS = [
@@ -51,8 +44,8 @@ export async function POST(req: NextRequest) {
   const originError = requireSameOrigin(req);
   if (originError) return originError;
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!liveRateLimit(ip)) {
+  const ip = clientIp(req);
+  if (!(await liveRateLimit(ip))) {
     return fail("Demasiadas sesiones de voz. Espera un momento.", 429);
   }
 

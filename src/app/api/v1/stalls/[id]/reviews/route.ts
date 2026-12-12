@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, parseBody } from "@/lib/api";
+import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,8 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const rl = await consumeRateLimit(`review-stall:${clientIp(req)}`, 10, 3600000);
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
   const { id } = await params;
   const stall = await prisma.stall.findUnique({ where: { id }, select: { id: true, status: true } });
   if (!stall || stall.status !== "ACTIVE") return fail("Puesto no encontrado", 404);

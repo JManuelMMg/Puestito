@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { fail, parseBody } from "@/lib/api";
 import { requireSameOrigin } from "@/lib/security";
+import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -24,20 +25,12 @@ const ttsSchema = z.object({
 });
 
 // Rate limit por IP (TTS es costoso)
-const ttsHits = new Map<string, { count: number; reset: number }>();
 const TTS_LIMIT = 30;
 const TTS_WINDOW = 60_000;
 
-function rateLimit(ip: string): boolean {
-  const now = Date.now();
-  const rec = ttsHits.get(ip);
-  if (!rec || now > rec.reset) {
-    ttsHits.set(ip, { count: 1, reset: now + TTS_WINDOW });
-    return true;
-  }
-  if (rec.count >= TTS_LIMIT) return false;
-  rec.count++;
-  return true;
+/** Límite por IP guardado en la base: vale en todas las instancias del servidor. */
+async function rateLimit(ip: string): Promise<boolean> {
+  return (await consumeRateLimit(`tts:${ip}`, TTS_LIMIT, TTS_WINDOW)).allowed;
 }
 
 export async function POST(req: NextRequest) {
@@ -46,8 +39,8 @@ export async function POST(req: NextRequest) {
   if (originError) return originError;
   if (!TTS_KEY) return fail("TTS no configurado", 503);
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!rateLimit(ip)) return fail("Demasiadas solicitudes de voz. Espera un momento.", 429);
+  const ip = clientIp(req);
+  if (!(await rateLimit(ip))) return fail("Demasiadas solicitudes de voz. Espera un momento.", 429);
 
   const { data, error } = await parseBody(req, ttsSchema);
   if (error) return error;

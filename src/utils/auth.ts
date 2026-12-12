@@ -3,12 +3,8 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { primaryRole } from "@/lib/authz";
-import {
-  checkLoginAttempts,
-  recordFailedAttempt,
-  recordSuccessfulAttempt,
-  getBlockTimeRemaining,
-} from "@/lib/rate-limit";
+import { checkLoginAttempts, recordFailedAttempt, recordSuccessfulAttempt } from "@/lib/rate-limit";
+import { loginBlockedFor, loginFailed, loginSucceeded, passwordMatches } from "@/lib/login-guard";
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -37,22 +33,37 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Contraseña", type: "password" },
       },
-      authorize: async (credentials): Promise<User | null> => {
+      authorize: async (credentials, req): Promise<User | null> => {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Email y contraseña son requeridos.");
         }
-
-        const identifier = credentials.email.toLowerCase().trim();
-
-        // Verificar límite de intentos
-        const rateCheck = checkLoginAttempts(identifier);
-        if (!rateCheck.allowed) {
-          const remaining = Math.ceil(getBlockTimeRemaining(rateCheck.blockedUntil!) / 1000);
-          throw new Error(`Demasiados intentos. Intenta de nuevo en ${remaining} segundos.`);
+        if (credentials.email.length > 255 || credentials.password.length > 200) {
+          throw new Error("Credenciales inválidas.");
         }
 
-        const user = await prisma.user.findUnique({
+        const identifier = credentials.email.toLowerCase().trim();
+        const headers = (req?.headers ?? {}) as Record<string, string | undefined>;
+        const ip = headers["x-real-ip"]?.trim() || headers["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown";
+
+        // Bloqueo por cuenta y por IP (compartido entre instancias)
+        const blockedFor = await loginBlockedFor(identifier, ip);
+        if (blockedFor) {
+          throw new Error(`Demasiados intentos. Intenta de nuevo en ${Math.ceil(blockedFor / 60)} minutos.`);
+        }
+
+        // Una sola consulta igual exista o no el correo; roles y puestos se cargan solo
+        // DESPUÉS de validar la contraseña. Así el tiempo de respuesta no revela qué correos existen.
+        const found = await prisma.user.findUnique({
           where: { email: identifier },
+          select: { id: true, passwordHash: true, isActive: true },
+        });
+        const ok = await passwordMatches(credentials.password, found?.isActive ? found.passwordHash : null);
+        if (!found || !ok) {
+          await loginFailed(identifier, ip);
+          throw new Error("Credenciales inválidas.");
+        }
+        const user = await prisma.user.findUniqueOrThrow({
+          where: { id: found.id },
           include: {
             roles: true,
             stallMemberships: { select: { stallId: true } },
@@ -60,23 +71,7 @@ export const authOptions: NextAuthOptions = {
           },
         });
 
-        if (!user || !user.isActive) {
-          recordFailedAttempt(identifier);
-          throw new Error("Credenciales inválidas.");
-        }
-
-        const ok = await bcrypt.compare(
-          credentials.password,
-          user.passwordHash,
-        );
-
-        if (!ok) {
-          recordFailedAttempt(identifier);
-          throw new Error("Credenciales inválidas.");
-        }
-
-        // Login exitoso, limpiar intentos
-        recordSuccessfulAttempt(identifier);
+        await loginSucceeded(identifier);
 
         return {
           id: user.id,
@@ -100,13 +95,13 @@ export const authOptions: NextAuthOptions = {
         if (req.helper === "enter") token.puestitoHelperMode = true;
         if (req.helper === "exit" && typeof req.password === "string" && token.puestitoHelperMode) {
           const key = `helper-exit:${token.puestitoUserId}`;
-          if (checkLoginAttempts(key).allowed) {
+          if ((await checkLoginAttempts(key)).allowed) {
             const owner = await prisma.user.findUnique({ where: { id: token.puestitoUserId }, select: { passwordHash: true, isActive: true } });
             if (owner?.isActive && (await bcrypt.compare(req.password, owner.passwordHash))) {
-              recordSuccessfulAttempt(key);
+              await recordSuccessfulAttempt(key);
               token.puestitoHelperMode = false;
             } else {
-              recordFailedAttempt(key);
+              await recordFailedAttempt(key);
             }
           }
         }
