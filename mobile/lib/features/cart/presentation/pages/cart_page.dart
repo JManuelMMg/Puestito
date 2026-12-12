@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/currency/currency_formatter.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/wishlist/wishlist_cubit.dart';
 import '../../../../core/store_config/store_config.dart';
@@ -246,7 +247,7 @@ class _CartPageState extends State<CartPage> {
         final isDark = Theme.of(context).brightness == Brightness.dark;
 
         return Scaffold(
-          backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
+          backgroundColor: PuestitoPalette.of(context).bgCanvas,
           body: SafeArea(
             child: Column(
               children: [

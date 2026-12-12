@@ -1,10 +1,14 @@
 import '../../../account/presentation/pages/guest_eu_withdrawal_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/constants/asset_constants.dart';
 import '../../../../core/widgets/channel_logo.dart';
 import '../../../../core/currency/currency_cubit.dart';
 import '../../../../core/locale/locale_cubit.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
+import '../../../merchant/presentation/merchant_home_page.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../account/data/repository/account_repository.dart';
 import '../../../account/presentation/bloc/account_dashboard_bloc.dart';
@@ -119,81 +123,82 @@ class _LoggedOutView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = PuestitoPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
-      appBar: AppBar(
-        backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-      ),
+      backgroundColor: p.bgCanvas,
       body: SafeArea(
-        child: Column(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 40),
-
-                      // ── Bagisto Logo + Wordmark ──
-                      _buildLogo(isDark),
-
-                      const SizedBox(height: 32),
-
-                      // ── "Nice to see you here" ──
-                      Text(
-                        l10n.authNiceToSeeYouHere,
-                        style: AppTextStyles.text2(context),
-                        textAlign: TextAlign.center,
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // ── Sign Up & Login Buttons ──
-                      _buildAuthButtons(context, isDark, l10n),
-
-                      // ── Guest EU withdrawal (when enabled in admin) ──
-                      _GuestEuWithdrawalLink(isActive: isActive),
-
-                      const SizedBox(height: 36),
-
-                      // ── "Sign in with" ──
-                      // Text(
-                      //   'Sign in with',
-                      //   style: TextStyle(
-                      //     fontFamily: 'Roboto',
-                      //     fontWeight: FontWeight.w400,
-                      //     fontSize: 16,
-                      //     height: 1.17,
-                      //     color: isDark
-                      //         ? AppColors.neutral400
-                      //         : AppColors.neutral600,
-                      //   ),
-                      //   textAlign: TextAlign.center,
-                      // ),
-                      //
-                      // const SizedBox(height: 18),
-                      //
-                      // // ── Social Login Icons ──
-                      // const SocialLoginIcons(),
-                      //
-                      // const SizedBox(height: 36),
-                    ],
-                  ),
-                ),
+            const PuestitoTopBar(showWordmark: true),
+            const SizedBox(height: 16),
+            Text('Tu cuenta', style: PuestitoText.largeTitle(context)),
+            const SizedBox(height: 6),
+            Text(
+              'Inicia sesión para ver tus pedidos, favoritos y direcciones.',
+              style: PuestitoText.subhead(context),
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: Image.asset(
+                AppAssets.canelitoBienvenido,
+                width: 140,
+                height: 140,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const ChannelLogo(height: 44),
               ),
             ),
-
-            // ── Preferences Chip (bottom) ──
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _buildPreferencesChip(context, isDark, l10n),
+            const SizedBox(height: 20),
+            PuestitoPrimaryButton(
+              label: 'Iniciar sesión',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+              ),
             ),
+            const SizedBox(height: 10),
+            PuestitoTintedButton(
+              label: 'Crear mi cuenta',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SignUpPage()),
+              ),
+            ),
+            const SizedBox(height: 20),
+            PuestitoCard(
+              padding: const EdgeInsets.all(16),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MerchantHomePage()),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: p.fillTerracotaTint,
+                    child: Icon(Icons.storefront_rounded,
+                        color: p.brandTerracota),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('¿Tienes un puesto?',
+                            style: PuestitoText.headline(context)),
+                        Text('Administra ventas, CoDi e inventario',
+                            style: PuestitoText.footnote(context)),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: p.labelTertiary),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _GuestEuWithdrawalLink(isActive: isActive),
+            const SizedBox(height: 8),
+            Center(child: _buildPreferencesChip(context, isDark, l10n)),
           ],
         ),
       ),

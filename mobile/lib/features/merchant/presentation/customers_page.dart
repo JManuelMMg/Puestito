@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/puestito_api.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 
@@ -158,80 +159,72 @@ class _CustomersPageState extends State<CustomersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
     final canWrite = _user?.hasPermission('sale:write') ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Clientes')),
+      backgroundColor: p.bgCanvas,
       floatingActionButton: canWrite
           ? FloatingActionButton.extended(
+              backgroundColor: p.brandTerracota,
+              foregroundColor: p.onBrand,
               onPressed: _addCustomer,
-              icon: const Icon(Icons.person_add_alt),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
               label: const Text('Nuevo'),
             )
           : null,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-              children: [
-                if (_stalls.length > 1)
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _stallId,
-                      decoration: const InputDecoration(
-                        labelText: 'Puesto',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      items: _stalls
-                          .map((s) => DropdownMenuItem(value: s.id, child: Text(s.label)))
-                          .toList(),
-                      onChanged: (v) async {
-                        if (v == null) return;
-                        await PuestitoApi.selectStall(v);
-                        setState(() => _stallId = v);
-                        _load();
-                      },
-                    ),
-                  ),
-                if (_stalls.length > 1) const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar…',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: isDark ? AppColors.neutral800 : AppColors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onSubmitted: (v) => _load(q: v.trim().isEmpty ? null : v.trim()),
-                  ),
-                ),
-              ],
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: PuestitoTopBar(),
             ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(child: Text(_error!))
-                    : _customers.isEmpty
-                        ? const Center(child: Text('Sin clientes'))
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-                            itemCount: _customers.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (_, i) => _CustomerTile(customer: _customers[i]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Clientes', style: PuestitoText.largeTitle(context)),
+                  const SizedBox(height: 12),
+                  PuestitoSearchField(
+                    controller: _searchController,
+                    hintText: 'Buscar cliente…',
+                    onSubmitted: (v) =>
+                        _load(q: v.trim().isEmpty ? null : v.trim()),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? PuestitoStateView(
+                          title: 'Error al cargar clientes',
+                          subtitle: _error!,
+                          primaryActionLabel: 'Reintentar',
+                          onPrimaryAction: _load,
+                        )
+                      : _customers.isEmpty
+                          ? const PuestitoStateView(
+                              title: 'Sin clientes',
+                              subtitle:
+                                  'Agrega clientes frecuentes de tu puesto.',
+                            )
+                          : ListView.separated(
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 6, 20, 90),
+                              itemCount: _customers.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 8),
+                            itemBuilder: (_, i) =>
+                                _CustomerTile(customer: _customers[i]),
                           ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -244,30 +237,34 @@ class _CustomerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
     final name = customer['name']?.toString() ?? '';
     final phone = customer['phone']?.toString();
     final notes = customer['notes']?.toString();
     final count = customer['_count'];
     final sales = count is Map ? count['sales'] : null;
 
-    return Card(
-      color: isDark ? AppColors.neutral800 : AppColors.white,
+    return PuestitoCard(
+      padding: EdgeInsets.zero,
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppColors.primary500.withValues(alpha: 0.15),
+          backgroundColor: p.fillTerracotaTint,
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : '?',
-            style: const TextStyle(color: AppColors.primary500),
+            style: PuestitoText.headline(context, color: p.brandTerracota),
           ),
         ),
-        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(name,
+            style: PuestitoText.headline(context),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis),
         subtitle: Text(
           [
             if (phone != null && phone.isNotEmpty) phone,
             if (notes != null && notes.isNotEmpty) notes,
             if (sales is int) '$sales ${sales == 1 ? 'venta' : 'ventas'}',
           ].join(' · '),
+          style: PuestitoText.footnote(context),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),

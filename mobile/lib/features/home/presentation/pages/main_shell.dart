@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_tab_bar.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../category/presentation/pages/category_page.dart';
@@ -95,6 +96,8 @@ class MainShellState extends State<MainShell> {
         switchToTab: switchToTab,
         currentTab: () => _currentIndex,
         child: Scaffold(
+          backgroundColor: PuestitoPalette.of(context).bgCanvas,
+          extendBody: true,
           body: IndexedStack(
             index: visibleIndex,
             children: [
@@ -104,28 +107,17 @@ class MainShellState extends State<MainShell> {
               AccountPage(isActive: _currentIndex == 3),
             ],
           ),
-          bottomNavigationBar: _buildBottomNav(context, isDark),
-          floatingActionButton: FloatingActionButton(
-            heroTag: 'canelito-fab',
-            tooltip: 'Canelito · Asistente',
-            backgroundColor: AppColors.primary500,
-            foregroundColor: AppColors.white,
-            elevation: 4,
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const CanelitoChatScreen(),
-                ),
-              );
-            },
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Image.asset(
-                'assets/images/canelito-avatar.png',
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-              ),
+          bottomNavigationBar: _buildFloatingTabBar(context),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: CanelitoFloatingButton(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const CanelitoChatScreen(),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -133,180 +125,54 @@ class MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildBottomNav(BuildContext context, bool isDark) {
+  Widget _buildFloatingTabBar(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.neutral800 : AppColors.neutral50,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? Colors.transparent : AppColors.neutral100,
-            width: 1,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(
-                index: 0,
-                icon: Icons.home_outlined,
-                activeIcon: Icons.home,
-                label: l10n.mainTabHome,
-              ),
-              _buildNavItem(
-                index: 1,
-                icon: Icons.grid_view_outlined,
-                activeIcon: Icons.grid_view,
-                label: l10n.mainTabCategories,
-              ),
-              if (StoreConfig.of(context).showCartPage)
-                _buildNavItemWithBadge(
-                  index: 2,
-                  icon: Icons.shopping_cart_outlined,
-                  activeIcon: Icons.shopping_cart,
-                  label: l10n.mainTabCart,
-                  badgeCount: StoreConfig.of(context).cartCount(
-                    itemsCount: context.watch<CartBloc>().state.cart.itemsCount,
-                    itemsQty: context.watch<CartBloc>().state.cart.itemsQty,
-                  ),
-                ),
-              _buildNavItem(
-                index: 3,
-                icon: Icons.person_outline,
-                activeIcon: Icons.person,
-                label: l10n.mainTabAccount,
-              ),
-            ],
-          ),
-        ),
-      ),
+    final showCartPage = StoreConfig.of(context).showCartPage;
+    final cartCount = StoreConfig.of(context).cartCount(
+      itemsCount: context.watch<CartBloc>().state.cart.itemsCount,
+      itemsQty: context.watch<CartBloc>().state.cart.itemsQty,
     );
-  }
 
-  Widget _buildNavItem({
-    required int index,
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isActive = _currentIndex == index;
-
-    return GestureDetector(
-      onTap: () => switchToTab(index),
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isActive ? activeIcon : icon,
-              size: 24,
-              color: isActive
-                  ? AppColors.primary500
-                  : isDark
-                  ? AppColors.neutral300
-                  : AppColors.neutral800,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: isActive
-                    ? AppColors.primary500
-                    : isDark
-                    ? AppColors.neutral300
-                    : AppColors.neutral800,
-              ),
-            ),
-          ],
-        ),
+    final items = <PuestitoTabItem>[
+      PuestitoTabItem(
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
+        label: l10n.mainTabHome,
       ),
-    );
-  }
-
-  Widget _buildNavItemWithBadge({
-    required int index,
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required int badgeCount,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isActive = _currentIndex == index;
-
-    return GestureDetector(
-      onTap: () => switchToTab(index),
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(
-                  isActive ? activeIcon : icon,
-                  size: 24,
-                  color: isActive
-                      ? AppColors.primary500
-                      : isDark
-                      ? AppColors.neutral300
-                      : AppColors.neutral800,
-                ),
-                if (badgeCount > 0)
-                  Positioned(
-                    top: -4,
-                    right: -8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary500,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: const TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: isActive
-                    ? AppColors.primary500
-                    : isDark
-                    ? AppColors.neutral300
-                    : AppColors.neutral800,
-              ),
-            ),
-          ],
-        ),
+      PuestitoTabItem(
+        icon: Icons.explore_outlined,
+        activeIcon: Icons.explore_rounded,
+        label: l10n.mainTabCategories,
       ),
+      if (showCartPage)
+        PuestitoTabItem(
+          icon: Icons.shopping_bag_outlined,
+          activeIcon: Icons.shopping_bag_rounded,
+          label: l10n.mainTabCart,
+          badgeCount: cartCount,
+        ),
+      PuestitoTabItem(
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+        label: l10n.mainTabAccount,
+      ),
+    ];
+
+    // Map logical tab index (0,1,2,3) to visible item index when cart is hidden
+    final activeVisualIndex = !showCartPage && _currentIndex == 3
+        ? 2
+        : (!showCartPage && _currentIndex == 2 ? 0 : _currentIndex);
+
+    return PuestitoFloatingTabBar(
+      items: items,
+      currentIndex: activeVisualIndex,
+      onTap: (visualIdx) {
+        if (!showCartPage && visualIdx == 2) {
+          switchToTab(3);
+        } else {
+          switchToTab(visualIdx);
+        }
+      },
     );
   }
 }

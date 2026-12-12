@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_repository.dart';
 
 /// Notificaciones del usuario (pedidos nuevos, alertas de stock, etc.).
@@ -53,48 +54,110 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notificaciones'),
-        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
-              : _items.isEmpty
-                  ? const Center(child: Text('Sin notificaciones'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        final n = _items[i];
-                        final read = n['readAt'] != null || n['read'] == true;
-                        return Card(
-                          color: isDark ? AppColors.neutral800 : AppColors.white,
-                          child: ListTile(
-                            leading: Icon(
-                              _iconFor(n['type']?.toString() ?? ''),
-                              color: read ? Colors.grey : AppColors.primary500,
-                            ),
-                            title: Text(
-                              n['title']?.toString() ?? '',
-                              style: TextStyle(
-                                fontWeight: read ? FontWeight.w400 : FontWeight.w600,
+      backgroundColor: p.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: PuestitoTopBar(
+                trailing: [
+                  PuestitoIconWell(
+                    icon: Icons.refresh_rounded,
+                    tooltip: 'Actualizar',
+                    onTap: _load,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: Text('Notificaciones',
+                  style: PuestitoText.largeTitle(context)),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? PuestitoStateView(
+                          title: 'Error al cargar avisos',
+                          subtitle: _error!,
+                          primaryActionLabel: 'Reintentar',
+                          onPrimaryAction: _load,
+                        )
+                      : _items.isEmpty
+                          ? const PuestitoStateView(
+                              title: 'Sin notificaciones',
+                              subtitle:
+                                  'Aquí aparecerán tus avisos de ventas, pedidos y stock.',
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _load,
+                              child: ListView(
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                                children: [
+                                  PuestitoCard(
+                                    padding: EdgeInsets.zero,
+                                    child: Column(
+                                      children: [
+                                        for (int i = 0;
+                                            i < _items.length;
+                                            i++) ...[
+                                          if (i > 0)
+                                            Divider(
+                                                height: 1, color: p.separator),
+                                          ListTile(
+                                            leading: CircleAvatar(
+                                              backgroundColor: (_items[i]
+                                                              ['readAt'] !=
+                                                          null ||
+                                                      _items[i]['read'] == true)
+                                                  ? p.fillCrema
+                                                  : p.fillTerracotaTint,
+                                              child: Icon(
+                                                _iconFor(_items[i]['type']
+                                                        ?.toString() ??
+                                                    ''),
+                                                size: 20,
+                                                color: (_items[i]['readAt'] !=
+                                                            null ||
+                                                        _items[i]['read'] ==
+                                                            true)
+                                                    ? p.labelSecondary
+                                                    : p.brandTerracota,
+                                              ),
+                                            ),
+                                            title: Text(
+                                              _items[i]['title']?.toString() ??
+                                                  '',
+                                              style: PuestitoText.headline(
+                                                  context),
+                                            ),
+                                            subtitle: Text(
+                                              _items[i]['body']?.toString() ??
+                                                  '',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: PuestitoText.footnote(
+                                                  context),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            subtitle: Text(
-                              n['body']?.toString() ?? '',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

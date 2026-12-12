@@ -8,7 +8,7 @@ class ApiEnv {
   /// Backend Puestito (API REST `/api/v1/*`).
   static const String apiBase = String.fromEnvironment(
     'PUESITO_API_BASE',
-    defaultValue: 'http://localhost:3000',
+    defaultValue: 'https://puestito-psi.vercel.app',
   );
 
   /// Origen del API (sin path), usado para resolver URLs relativas.
@@ -17,6 +17,6 @@ class ApiEnv {
   /// Frontend web (storefront) para enlaces compartibles.
   static const String webBase = String.fromEnvironment(
     'PUESITO_WEB_BASE',
-    defaultValue: 'http://localhost:3000',
+    defaultValue: 'https://puestito-psi.vercel.app',
   );
 }

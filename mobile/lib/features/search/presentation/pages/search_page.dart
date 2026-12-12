@@ -7,6 +7,7 @@ import 'package:speech_to_text/speech_recognition_result.dart';
 import '../../../../core/constants/asset_constants.dart';
 import '../../../../core/error/error_mapper.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
 import '../../../../core/wishlist/wishlist_cubit.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/category_circular_image.dart';
@@ -298,7 +299,7 @@ class _SearchPageViewState extends State<_SearchPageView> {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
+      backgroundColor: PuestitoPalette.of(context).bgCanvas,
       body: SafeArea(
         child: Column(
           children: [

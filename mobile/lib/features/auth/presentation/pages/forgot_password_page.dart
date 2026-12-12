@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/widgets/channel_logo.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/app_back_button.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_form_field.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../bloc/auth_bloc.dart';
 
-/// Forgot Password page
-/// Bagisto API: createForgotPassword
+/// Forgot Password page — Figma `Puestito · Recuperar contraseña` (node 76:107).
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
 
@@ -28,31 +26,24 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   void _handleSubmit() {
     if (_formKey.currentState?.validate() ?? false) {
       context.read<AuthBloc>().add(
-        AuthForgotPasswordRequested(email: _emailController.text.trim()),
-      );
+            AuthForgotPasswordRequested(email: _emailController.text.trim()),
+          );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final l10n = AppLocalizations.of(context)!;
+    final p = PuestitoPalette.of(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
-      appBar: AppBar(
-        backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
-        elevation: 0,
-        leading: AppBackButton(size: 24),
-        leadingWidth: 60,
-      ),
+      backgroundColor: p.bgCanvas,
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthForgotPasswordSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: const Color(0xFF96A24C),
+                backgroundColor: p.brandOliva,
               ),
             );
             Navigator.of(context).pop();
@@ -60,211 +51,76 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: Colors.red,
+                backgroundColor: p.statusError,
               ),
             );
           }
         },
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 40),
-
-                  // ── Logo ──
-                  _buildLogo(isDark),
-
-                  const SizedBox(height: 32),
-
+                  const PuestitoTopBar(),
+                  const SizedBox(height: 16),
                   Text(
-                    l10n.authForgotPasswordTitle,
-                    style: AppTextStyles.text2(context),
-                    textAlign: TextAlign.center,
+                    'Recupera tu acceso',
+                    style: PuestitoText.largeTitle(context),
                   ),
-
-                  const SizedBox(height: 8),
-
+                  const SizedBox(height: 6),
                   Text(
-                    l10n.authForgotPasswordSubtitle,
-                    style: TextStyle(
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 14,
-                      height: 1.5,
-                      color: isDark
-                          ? AppColors.neutral400
-                          : AppColors.neutral600,
-                    ),
-                    textAlign: TextAlign.center,
+                    'Te enviaremos un código o enlace para verificar tu identidad.',
+                    style: PuestitoText.subhead(context),
                   ),
-
-                  const SizedBox(height: 32),
-
-                  // ── Email Field ──
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.authEmailAddress,
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          height: 1.17,
-                          color: isDark
-                              ? AppColors.neutral300
-                              : AppColors.neutral800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return l10n.authPleaseEnterEmail;
-                          }
-                          if (!RegExp(
-                            r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$',
-                          ).hasMatch(value)) {
-                            return l10n.authPleaseEnterValidEmail;
-                          }
-                          return null;
-                        },
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 14,
-                          color: isDark
-                              ? AppColors.neutral200
-                              : AppColors.neutral900,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: l10n.authEnterYourEmail,
-                          hintStyle: TextStyle(
-                            fontFamily: 'Roboto',
-                            fontSize: 14,
-                            color: isDark
-                                ? AppColors.neutral500
-                                : AppColors.neutral400,
-                          ),
-                          filled: true,
-                          fillColor: isDark
-                              ? AppColors.neutral800
-                              : AppColors.neutral50,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark
-                                  ? AppColors.neutral700
-                                  : AppColors.neutral200,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: isDark
-                                  ? AppColors.neutral700
-                                  : AppColors.neutral200,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary500,
-                              width: 1.5,
-                            ),
-                          ),
-                          errorBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Colors.red),
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 20),
+                  PuestitoFormField(
+                    label: 'Correo electrónico',
+                    hintText: 'Correo registrado en Puestito',
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _handleSubmit(),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Ingresa tu correo electrónico';
+                      }
+                      if (!value.contains('@')) {
+                        return 'Ingresa un correo válido';
+                      }
+                      return null;
+                    },
                   ),
-
-                  const SizedBox(height: 24),
-
-                  // ── Submit Button ──
+                  const SizedBox(height: 16),
+                  const PuestitoInfoBanner(
+                    icon: Icons.verified_user_outlined,
+                    text:
+                        'Usaremos este correo únicamente para enviarte las instrucciones de recuperación.',
+                  ),
+                  const Spacer(),
                   BlocBuilder<AuthBloc, AuthState>(
                     builder: (context, state) {
-                      final isLoading = state is AuthLoading;
-                      return SizedBox(
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: isLoading ? null : _handleSubmit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary500,
-                            foregroundColor: AppColors.white,
-                            disabledBackgroundColor: AppColors.primary500
-                                .withValues(alpha: 0.6),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(54),
-                            ),
-                            textStyle: const TextStyle(
-                              fontFamily: 'Roboto',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                              height: 1.17,
-                            ),
-                          ),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.white,
-                                    ),
-                                  ),
-                                )
-                              : Text(l10n.authSendResetLink),
-                        ),
+                      final loading = state is AuthLoading;
+                      return PuestitoPrimaryButton(
+                        label: 'Enviar código',
+                        loading: loading,
+                        onPressed: _handleSubmit,
                       );
                     },
                   ),
-
-                  const SizedBox(height: 24),
-
-                  // ── Back to Login ──
-                  Center(
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Text(
-                        l10n.authBackToLogin,
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          height: 1.17,
-                          color: AppColors.primary500,
-                        ),
-                      ),
-                    ),
+                  const SizedBox(height: 8),
+                  PuestitoGhostButton(
+                    label: 'Volver a iniciar sesión',
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildLogo(bool isDark) {
-    return const Center(
-      child: ChannelLogo(
-        height: 38,
       ),
     );
   }

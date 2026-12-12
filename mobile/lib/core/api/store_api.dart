@@ -23,7 +23,7 @@ class StoreApi {
     // Misma base que PuestitoApi (backend Next.js).
     const base = String.fromEnvironment(
       'PUESITO_API_BASE',
-      defaultValue: 'http://localhost:3000',
+      defaultValue: 'https://puestito-psi.vercel.app',
     );
     final client = Dio(
       BaseOptions(

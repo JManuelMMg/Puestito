@@ -4,13 +4,15 @@ import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/puestito_api.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 import '../domain/pos_cart.dart';
 import 'codi_payment_page.dart';
+import 'pos_flows.dart';
 
-/// Punto de Venta: catálogo del puesto, carrito y cobro.
+/// Punto de Venta — Figma `Puestito · Punto de venta` (node 66:148).
 ///
 /// Reglas financieras (espejo del backend):
 /// - CASH → venta PAID inmediata.
@@ -18,7 +20,14 @@ import 'codi_payment_page.dart';
 ///   confirmación llega solo por webhook PEY (nunca por el QR en sí).
 /// - Cada intento de cobro lleva `idempotencyKey` para evitar duplicados.
 class PosPage extends StatefulWidget {
-  const PosPage({super.key});
+  final bool embedded;
+  final VoidCallback? onSaleCompleted;
+
+  const PosPage({
+    super.key,
+    this.embedded = false,
+    this.onSaleCompleted,
+  });
 
   @override
   State<PosPage> createState() => _PosPageState();
@@ -36,6 +45,7 @@ class _PosPageState extends State<PosPage> {
   bool _loading = true;
   bool _searching = false;
   bool _offline = false;
+  String _selectedCategory = 'Todos';
   Timer? _debounce;
 
   @override
@@ -63,7 +73,6 @@ class _PosPageState extends State<PosPage> {
       _stallId = selected;
       await _loadProducts();
     } catch (e) {
-      // Offline: intentar con el último dashboard cacheado.
       final cached = await _repo.cachedDashboard();
       if (cached != null && cached.stalls.isNotEmpty) {
         _stalls = cached.stalls;
@@ -87,9 +96,11 @@ class _PosPageState extends State<PosPage> {
     setState(() => _searching = true);
     try {
       final products = await _repo.products(stallId: _stallId, q: q);
-      if (mounted) setState(() => _products = products.where((p) => p.status == 'ACTIVE').toList());
+      if (mounted) {
+        setState(() => _products =
+            products.where((p) => p.status == 'ACTIVE').toList());
+      }
     } catch (e) {
-      // Offline: usar el catálogo cacheado del puesto (solo sin búsqueda).
       if (q == null || q.isEmpty) {
         final cached = await _repo.cachedProducts(_stallId!);
         if (cached != null && mounted) {
@@ -101,7 +112,9 @@ class _PosPageState extends State<PosPage> {
         }
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error cargando productos: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error cargando productos: $e')),
+        );
       }
     } finally {
       if (mounted) setState(() => _searching = false);
@@ -115,591 +128,422 @@ class _PosPageState extends State<PosPage> {
     });
   }
 
-  // ── Carrito ──────────────────────────────────────────────────────
-
-  void _addToCart(ProductItem p) {
-    if (!p.inStock) return;
-    final added = _cart.add(p);
+  void _addToCart(ProductItem prod) {
+    if (!prod.inStock) return;
+    final added = _cart.add(prod);
     setState(() {});
     if (!added) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Solo hay ${p.available.toStringAsFixed(0)} disponibles')),
+        SnackBar(
+          content: Text(
+              'Solo hay ${prod.available.toStringAsFixed(0)} disponibles'),
+        ),
       );
     }
   }
 
-  int get _cartCount => _cart.count;
-
-  int get _cartTotalCents => _cart.subtotalCents;
-
-  void _changeQty(String productId, double delta) {
-    if (delta > 0) {
-      _cart.increment(productId, delta);
-    } else {
-      _cart.decrement(productId, -delta);
-    }
-    setState(() {});
+  Future<Map<String, dynamic>> _createSale({
+    required String method,
+    required double cashAmount,
+    required double codiAmount,
+    required double discountTotal,
+    String? notes,
+  }) async {
+    final idemKey =
+        'pos-$_stallId-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(99999)}';
+    return _repo.createSale(
+      stallId: _stallId!,
+      items: _cart.toSaleItems(),
+      paymentMethod: method,
+      discountTotal: discountTotal,
+      cashAmount: cashAmount,
+      codiAmount: codiAmount,
+      notes: notes,
+      idempotencyKey: idemKey,
+    );
   }
 
-  Future<void> _reviewCart() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.5,
-          builder: (_, controller) => Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Tu venta', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              ),
-              Expanded(
-                child: ListView(
-                  controller: controller,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: _cart.items.values.map((l) {
-                    final lineTotal = toCents(l.product.effectivePrice) * l.quantity / 100;
-                    return ListTile(
-                      dense: true,
-                      title: Text(l.product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('\$${lineTotal.toStringAsFixed(2)}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove_circle_outline, size: 22),
-                            onPressed: () {
-                              _changeQty(l.product.id, -1);
-                              setSheet(() {});
-                              setState(() {});
-                            },
-                          ),
-                          Text(l.quantity.round().toString()),
-                          IconButton(
-                            icon: const Icon(Icons.add_circle_outline, size: 22, color: AppColors.primary500),
-                            onPressed: () {
-                              _changeQty(l.product.id, 1);
-                              setSheet(() {});
-                              setState(() {});
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('Continuar al cobro'),
-                  ),
-                ),
-              ),
-            ],
-          ),
+  Future<void> _handleCodiFlow(Map<String, dynamic> sale) async {
+    final saleId = sale['saleId']?.toString() ?? '';
+    final saleNumber = sale['number']?.toString() ?? '';
+    final total = toDouble(sale['total']);
+    final qr = await _repo.createCodiQr(
+      stallId: _stallId!,
+      saleId: saleId,
+      amount: total,
+      concept: 'PUESTO · VENTA $saleNumber',
+    );
+    if (!mounted) return;
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CodiPaymentPage(
+          saleId: saleId,
+          saleNumber: saleNumber,
+          amount: total,
+          qrString: qr.qrString,
+          repository: _repo,
         ),
       ),
     );
   }
 
-  Future<void> _checkout() async {
+  Future<void> _openReview() async {
     if (_cart.isEmpty || _stallId == null) return;
     if (_offline) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sin conexión: las ventas requieren internet')),
+        const SnackBar(
+            content: Text('Sin conexión: las ventas requieren internet')),
       );
       return;
     }
-    await _reviewCart();
-    if (_cart.isEmpty || !mounted) return;
-    final result = await showModalBottomSheet<_CheckoutResult>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _CheckoutSheet(
-        totalCents: _cartTotalCents,
-        onConfirm: (method, cash, codi, discount, notes) async {
-          // Generar idempotency key por intento de cobro
-          final idemKey =
-              'pos-${_stallId}-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(99999)}';
-          final items = _cart.toSaleItems();
-          final sale = await _repo.createSale(
-            stallId: _stallId!,
-            items: items,
-            paymentMethod: method,
-            discountTotal: discount,
-            cashAmount: cash,
-            codiAmount: codi,
-            notes: notes,
-            idempotencyKey: idemKey,
-          );
-          return sale;
-        },
+    final completed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PosCartReviewPage(
+          cart: _cart,
+          onCreateSale: _createSale,
+          onCodiFlow: _handleCodiFlow,
+          onCartChanged: () => setState(() {}),
+        ),
       ),
     );
-
-    if (result == null || !mounted) return;
-
-    if (result.method == 'CASH') {
+    if (completed == true && mounted) {
       _cart.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Venta ${result.sale['number']} registrada')),
-      );
       setState(() {});
-    } else {
-      // CoDi / MIXED: la venta quedó PENDING_PAYMENT. Generar QR y mostrar.
-      final saleId = result.sale['saleId']?.toString() ?? '';
-      final total = toDouble(result.sale['total']);
-      try {
-        final qr = await _repo.createCodiQr(
-          stallId: _stallId!,
-          saleId: saleId,
-          amount: total,
-          concept: 'PUESTO · VENTA ${result.sale['number']}',
-        );
-        if (!mounted) return;
-        final paid = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => CodiPaymentPage(
-              saleId: saleId,
-              saleNumber: result.sale['number']?.toString() ?? '',
-              amount: total,
-              qrString: qr.qrString,
-              repository: _repo,
-            ),
-          ),
-        );
-        if (paid == true && mounted) {
-          _cart.clear();
-          setState(() {});
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('No se pudo generar el QR: $e')),
-          );
-        }
-      }
+      widget.onSaleCompleted?.call();
+      _loadProducts();
     }
+  }
+
+  List<String> get _categories {
+    final set = <String>{'Todos'};
+    for (final prod in _products) {
+      final cat = prod.categoryName?.trim();
+      if (cat != null && cat.isNotEmpty) set.add(cat);
+    }
+    return set.toList();
+  }
+
+  List<ProductItem> get _filteredProducts {
+    if (_selectedCategory == 'Todos') return _products;
+    return _products
+        .where((p) => (p.categoryName ?? '').trim() == _selectedCategory)
+        .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
+    final total = _cart.subtotalCents / 100.0;
+    final items = _filteredProducts;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Vender'),
-        actions: [
-          if (_stalls.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Center(
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _stallId,
-                    items: _stalls
-                        .map((s) => DropdownMenuItem(value: s.id, child: Text(s.label)))
-                        .toList(),
-                    onChanged: (v) async {
-                      if (v == null) return;
-                      await PuestitoApi.selectStall(v);
-                      setState(() => _stallId = v);
-                      _loadProducts();
-                    },
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
-              : Column(
-                  children: [
-                  if (_offline)
-                    Container(
-                      width: double.infinity,
-                      color: Colors.orange.withValues(alpha: 0.15),
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: const Text(
-                        'Sin conexión — catálogo de la última sincronización. No se puede cobrar.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Colors.orange),
-                      ),
-                    ),
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: _onSearchChanged,
-                        decoration: InputDecoration(
-                          hintText: 'Buscar producto…',
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _searching
-                              ? const Padding(
-                                  padding: EdgeInsets.all(12),
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  ),
-                                )
-                              : null,
-                          filled: true,
-                          fillColor: isDark ? AppColors.neutral800 : AppColors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: _products.isEmpty
-                          ? const Center(child: Text('Sin productos en este puesto'))
-                          : GridView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                childAspectRatio: 0.78,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                              ),
-                              itemCount: _products.length,
-                              itemBuilder: (_, i) => _ProductCard(
-                                product: _products[i],
-                                inCart: _cart[_products[i].id]?.quantity ?? 0,
-                                onTap: () => _addToCart(_products[i]),
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-      bottomNavigationBar: !_cart.isEmpty
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: FilledButton.icon(
-                  onPressed: _checkout,
-                  icon: const Icon(Icons.shopping_cart_checkout),
-                  label: Text(
-                    'Cobrar \$${(_cartTotalCents / 100).toStringAsFixed(2)} · $_cartCount productos',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary500,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-              ),
-            )
-          : null,
-    );
-  }
-}
-
-class _ProductCard extends StatelessWidget {
-  final ProductItem product;
-  final double inCart;
-  final VoidCallback onTap;
-
-  const _ProductCard({required this.product, required this.inCart, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hasPromo = product.promoPrice != null && product.promoPrice! < product.price;
-
-    return Card(
-      color: isDark ? AppColors.neutral800 : AppColors.white,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: product.inStock ? onTap : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: p.bgCanvas,
+      body: SafeArea(
+        bottom: !widget.embedded,
+        child: Stack(
           children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (product.imageUrl != null && product.imageUrl!.isNotEmpty)
-                    CachedNetworkImage(
-                      imageUrl: product.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => _placeholder(),
-                    )
-                  else
-                    _placeholder(),
-                  if (inCart > 0)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: CircleAvatar(
-                        radius: 12,
-                        backgroundColor: AppColors.primary500,
-                        child: Text(
-                          inCart.round().toString(),
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  if (!product.inStock)
-                    Positioned.fill(
-                      child: ColoredBox(
-                        color: Colors.black45,
-                        child: const Center(
-                          child: Text('AGOTADO', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        '\$${product.effectivePrice.toStringAsFixed(2)}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.primary600),
-                      ),
-                      if (hasPromo) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '\$${product.price.toStringAsFixed(2)}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            decoration: TextDecoration.lineThrough,
-                            color: isDark ? AppColors.neutral400 : AppColors.neutral500,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: PuestitoTopBar(
+                    showWordmark: widget.embedded,
+                    trailing: [
+                      if (_stalls.length > 1)
+                        PopupMenuButton<String>(
+                          onSelected: (id) async {
+                            await PuestitoApi.selectStall(id);
+                            setState(() {
+                              _stallId = id;
+                              _cart.clear();
+                            });
+                            await _loadProducts();
+                          },
+                          itemBuilder: (_) => _stalls
+                              .map((s) => PopupMenuItem(
+                                    value: s.id,
+                                    child: Text(s.name),
+                                  ))
+                              .toList(),
+                          child: PuestitoIconWell(
+                            icon: Icons.storefront_outlined,
+                            tooltip: 'Cambiar puesto',
                           ),
                         ),
-                      ],
+                      PuestitoIconWell(
+                        icon: Icons.qr_code_scanner_rounded,
+                        tooltip: 'Escanear código',
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                  'Usa el buscador para ingresar nombre o SKU'),
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
-                  if (product.trackStock)
-                    Text(
-                      'Exist. ${product.available.toStringAsFixed(0)} ${_unitLabel(product.unit)}',
-                      style: TextStyle(fontSize: 11, color: isDark ? AppColors.neutral400 : AppColors.neutral500),
-                    ),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Nueva venta',
+                          style: PuestitoText.largeTitle(context)),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Agrega productos y cobra en segundos.',
+                        style: PuestitoText.callout(context),
+                      ),
+                      const SizedBox(height: 14),
+                      PuestitoSearchField(
+                        controller: _searchController,
+                        hintText: 'Buscar producto o escanear código',
+                        onChanged: _onSearchChanged,
+                        trailing: _searching
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 38,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _categories.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (_, i) {
+                            final cat = _categories[i];
+                            return PuestitoChip(
+                              label: cat,
+                              selected: _selectedCategory == cat,
+                              onTap: () =>
+                                  setState(() => _selectedCategory = cat),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _error != null
+                          ? PuestitoStateView(
+                              title: 'No pudimos cargar el catálogo',
+                              subtitle: _error!,
+                              primaryActionLabel: 'Reintentar',
+                              onPrimaryAction: _init,
+                            )
+                          : items.isEmpty
+                              ? PuestitoStateView(
+                                  title: 'Sin productos',
+                                  subtitle:
+                                      'No encontramos productos activos en este filtro.',
+                                )
+                              : RefreshIndicator(
+                                  onRefresh: () => _loadProducts(),
+                                  child: ListView(
+                                    padding: EdgeInsets.fromLTRB(
+                                      20,
+                                      0,
+                                      20,
+                                      _cart.isEmpty
+                                          ? (widget.embedded ? 110 : 24)
+                                          : (widget.embedded ? 195 : 110),
+                                    ),
+                                    children: [
+                                      PuestitoCard(
+                                        padding: EdgeInsets.zero,
+                                        child: Column(
+                                          children: [
+                                            for (int i = 0;
+                                                i < items.length;
+                                                i++) ...[
+                                              if (i > 0)
+                                                Divider(
+                                                    height: 1,
+                                                    color: p.separator),
+                                              _PosProductRow(
+                                                product: items[i],
+                                                qtyInCart:
+                                                    _cart[items[i].id]?.quantity ?? 0,
+                                                onAdd: () =>
+                                                    _addToCart(items[i]),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                ),
+              ],
             ),
+            if (!_cart.isEmpty)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: widget.embedded ? 92 : 16,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 18, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: p.bgSurface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: p.separator),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.10),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Tu venta · ${_cart.count} ${_cart.count == 1 ? 'producto' : 'productos'}',
+                              style: PuestitoText.footnote(context),
+                            ),
+                            Text(
+                              '\$${total.toStringAsFixed(2)}',
+                              style: PuestitoText.title2(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _openReview,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: p.brandTerracota,
+                          foregroundColor: p.onBrand,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 12),
+                        ),
+                        iconAlignment: IconAlignment.end,
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                        label: Text(
+                          'Cobrar',
+                          style: PuestitoText.headline(context,
+                              color: p.onBrand),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
-
-  Widget _placeholder() => Container(
-        color: AppColors.primary500.withValues(alpha: 0.08),
-        child: const Center(child: Icon(Icons.inventory_2_outlined, size: 40, color: AppColors.primary500)),
-      );
 }
 
-String _unitLabel(String unit) => switch (unit) {
-      'KILOGRAM' => 'kg',
-      'GRAM' => 'g',
-      'LITER' => 'L',
-      'PACKAGE' => 'paq',
-      'BOX' => 'caja',
-      'DOZEN' => 'doc',
-      _ => 'pzas',
-    };
+class _PosProductRow extends StatelessWidget {
+  final ProductItem product;
+  final double qtyInCart;
+  final VoidCallback onAdd;
 
-class _CheckoutResult {
-  final String method;
-  final Map<String, dynamic> sale;
-  _CheckoutResult(this.method, this.sale);
-}
-
-class _CheckoutSheet extends StatefulWidget {
-  final int totalCents;
-  final Future<Map<String, dynamic>> Function(
-    String method,
-    double? cash,
-    double? codi,
-    double? discount,
-    String? notes,
-  ) onConfirm;
-
-  const _CheckoutSheet({required this.totalCents, required this.onConfirm});
-
-  @override
-  State<_CheckoutSheet> createState() => _CheckoutSheetState();
-}
-
-class _CheckoutSheetState extends State<_CheckoutSheet> {
-  String _method = 'CASH'; // CASH | CODI | MIXED
-  final _cashController = TextEditingController();
-  final _discountController = TextEditingController(text: '0');
-  final _notesController = TextEditingController();
-  bool _busy = false;
-
-  double get _total => widget.totalCents / 100;
-  double get _discount => double.tryParse(_discountController.text) ?? 0;
-  double get _net => (_total - _discount).clamp(0, double.infinity);
-
-  @override
-  void dispose() {
-    _cashController.dispose();
-    _discountController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _confirm() async {
-    setState(() => _busy = true);
-    try {
-      double? cash;
-      double? codi;
-      if (_method == 'CASH') {
-        cash = _net;
-      } else if (_method == 'CODI') {
-        codi = _net;
-      } else {
-        cash = double.tryParse(_cashController.text) ?? 0;
-        codi = (_net - cash).clamp(0, double.infinity);
-        if (codi <= 0) {
-          setState(() => _busy = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('En MIXTO el efectivo debe ser menor al total')),
-          );
-          return;
-        }
-      }
-      final sale = await widget.onConfirm(
-        _method,
-        cash,
-        codi,
-        _discount > 0 ? _discount : null,
-        _notesController.text,
-      );
-      if (mounted) Navigator.of(context).pop(_CheckoutResult(_method, sale));
-    } catch (e) {
-      if (mounted) {
-        setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
-  }
+  const _PosProductRow({
+    required this.product,
+    required this.qtyInCart,
+    required this.onAdd,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
+    final inStock = product.inStock;
+
     return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
         children: [
-          Text('Cobrar', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          _totalRow('Subtotal', _total),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _discountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Descuento (\$)',
-              border: OutlineInputBorder(),
-              isDense: true,
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: p.fillCrema,
+              borderRadius: BorderRadius.circular(12),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          _totalRow('Total', _net, bold: true),
-          const SizedBox(height: 16),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'CASH', label: Text('Efectivo'), icon: Icon(Icons.payments_outlined)),
-              ButtonSegment(value: 'CODI', label: Text('CoDi'), icon: Icon(Icons.qr_code_2)),
-              ButtonSegment(value: 'MIXED', label: Text('Mixto'), icon: Icon(Icons.call_split)),
-            ],
-            selected: {_method},
-            onSelectionChanged: (s) => setState(() => _method = s.first),
-          ),
-          if (_method == 'MIXED') ...[
-            const SizedBox(height: 12),
-            TextField(
-              controller: _cashController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Efectivo (\$) — el resto es CoDi',
-                border: const OutlineInputBorder(),
-                isDense: true,
-                suffixText: 'CoDi: \$${(_net - (double.tryParse(_cashController.text) ?? 0)).clamp(0, double.infinity).toStringAsFixed(2)}',
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-          const SizedBox(height: 12),
-          TextField(
-            controller: _notesController,
-            decoration: const InputDecoration(
-              labelText: 'Nota (opcional)',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            maxLines: 1,
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _confirm,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary500,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            child: _busy
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : Text(
-                    _method == 'CASH' ? 'Cobrar en efectivo' : 'Generar QR CoDi',
-                    style: const TextStyle(fontSize: 16),
+            clipBehavior: Clip.antiAlias,
+            child: product.imageUrl != null && product.imageUrl!.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: product.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, _, _) => Icon(
+                      Icons.local_offer_outlined,
+                      size: 20,
+                      color: p.brandTerracota,
+                    ),
+                  )
+                : Icon(
+                    Icons.local_offer_outlined,
+                    size: 20,
+                    color: p.brandTerracota,
                   ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Las ventas CoDi se confirman cuando el banco reporta el pago.',
-            style: TextStyle(fontSize: 11, color: isDark ? AppColors.neutral400 : AppColors.neutral500),
-            textAlign: TextAlign.center,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: PuestitoText.headline(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '\$${product.effectivePrice.toStringAsFixed(0)} / ${product.unit}'
+                  '${qtyInCart > 0 ? ' · En venta: ${qtyInCart.round()}' : ''}',
+                  style: PuestitoText.subhead(
+                    context,
+                    color: p.brandTerracotaPressed,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: inStock ? p.brandTerracota : p.fillCrema,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: inStock ? onAdd : null,
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 20,
+                  color: inStock ? p.onBrand : p.labelTertiary,
+                ),
+              ),
+            ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _totalRow(String label, double value, {bool bold = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w400, fontSize: bold ? 18 : 14)),
-        Text(
-          '\$${value.toStringAsFixed(2)}',
-          style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500, fontSize: bold ? 18 : 14),
-        ),
-      ],
     );
   }
 }

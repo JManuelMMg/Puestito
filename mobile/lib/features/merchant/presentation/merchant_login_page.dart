@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/asset_constants.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_form_field.dart';
+import '../../../../core/widgets/puestito_ui.dart';
+import '../../auth/presentation/pages/forgot_password_page.dart';
+import '../../auth/presentation/pages/sign_up_page.dart';
 import 'merchant_auth_cubit.dart';
 
 /// Inicio de sesión del módulo "Puesto" (comerciante).
-/// Usa las credenciales de Puestito (email + password) contra
-/// POST /api/v1/auth/login que devuelve JWT + refresh token.
+/// Diseño Figma: `Puestito · Inicio de sesión` (node 76:33).
+/// Usa las credenciales de Puestito contra `POST /api/v1/auth/login`.
 class MerchantLoginPage extends StatefulWidget {
   const MerchantLoginPage({super.key});
 
@@ -18,6 +23,7 @@ class _MerchantLoginPageState extends State<MerchantLoginPage> {
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _loading = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -43,109 +49,141 @@ class _MerchantLoginPageState extends State<MerchantLoginPage> {
       _loading = false;
       _error = error;
     });
-    // Si el login fue exitoso el estado cambia a Authenticated y la página
-    // hace pop automáticamente vía BlocListener.
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
 
     return BlocListener<MerchantAuthCubit, MerchantAuthState>(
       listener: (context, state) {
-        if (state is MerchantAuthAuthenticated && Navigator.of(context).canPop()) {
+        if (state is MerchantAuthAuthenticated &&
+            Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         }
       },
       child: Scaffold(
-        backgroundColor: isDark ? AppColors.neutral900 : AppColors.neutral50,
+        backgroundColor: p.bgCanvas,
         body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(
-                      Icons.storefront,
-                      size: 64,
-                      color: AppColors.primary500,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const PuestitoTopBar(showWordmark: true),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Qué gusto verte',
+                    style: PuestitoText.largeTitle(context),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Inicia sesión para administrar tu negocio.',
+                    style: PuestitoText.subhead(context),
+                  ),
+                  const SizedBox(height: 20),
+                  PuestitoFormField(
+                    label: 'Correo o teléfono celular',
+                    hintText: 'correo@puestito.mx',
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    validator: (v) =>
+                        (v == null || !v.contains('@')) ? 'Correo inválido' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  PuestitoFormField(
+                    label: 'Contraseña',
+                    hintText: 'Ingresa tu contraseña',
+                    controller: _passwordController,
+                    obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: p.labelSecondary,
+                      ),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Puestito Vendedor',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Roboto',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 24,
-                        color: isDark ? AppColors.neutral200 : AppColors.neutral800,
+                    validator: (v) => (v == null || v.length < 8)
+                        ? 'Mínimo 8 caracteres'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ForgotPasswordPage(),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        '¿Olvidaste tu contraseña?',
+                        style: PuestitoText.footnoteSemibold(
+                          context,
+                          color: p.brandTerracotaPressed,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Inicia sesión con tu cuenta de comerciante',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Roboto',
-                        fontSize: 14,
-                        color: isDark ? AppColors.neutral400 : AppColors.neutral600,
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: p.fillErrorTint,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Correo electrónico',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) =>
-                          (v == null || !v.contains('@')) ? 'Correo inválido' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Contraseña',
-                        prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) =>
-                          (v == null || v.length < 8) ? 'Mínimo 8 caracteres' : null,
-                      onFieldSubmitted: (_) => _submit(),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
+                      child: Text(
                         _error!,
-                        style: const TextStyle(color: Colors.red, fontSize: 13),
+                        style: PuestitoText.footnoteSemibold(
+                          context,
+                          color: p.statusError,
+                        ),
                         textAlign: TextAlign.center,
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: _loading ? null : _submit,
-                      icon: _loading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.login),
-                      label: Text(_loading ? 'Entrando…' : 'Entrar'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        textStyle: const TextStyle(fontSize: 16),
                       ),
                     ),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Al continuar aceptas nuestros términos y aviso de privacidad.',
+                    textAlign: TextAlign.center,
+                    style: PuestitoText.footnote(context),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Image.asset(
+                      AppAssets.canelitoHola,
+                      width: 148,
+                      height: 148,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const SizedBox(height: 40),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  PuestitoPrimaryButton(
+                    label: _loading ? 'Entrando…' : 'Entrar',
+                    loading: _loading,
+                    onPressed: _submit,
+                  ),
+                  const SizedBox(height: 8),
+                  PuestitoGhostButton(
+                    label: 'Crear una cuenta',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SignUpPage()),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),

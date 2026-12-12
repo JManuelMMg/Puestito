@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Renders payment method logo matching Bagisto web storefront defaults.
+/// Renders payment method logo for Puestito checkout methods.
 ///
 /// If a custom icon URL is provided, it tries to load that image with fallback
 /// to the default branded logo based on method code/title. If neither matches,
@@ -34,25 +34,16 @@ class PaymentMethodLogo extends StatelessWidget {
     bool matches(String term) =>
         cleanCode.contains(term) || cleanTitle.contains(term);
 
-    if (matches('paypal')) {
-      return 'assets/images/paypal.png';
-    }
     if (matches('stripe')) {
       return 'assets/images/stripe.png';
     }
-    if (matches('razorpay')) {
-      return 'assets/images/razorpay.png';
-    }
-    if (matches('payu')) {
-      return 'assets/images/payu.png';
-    }
-    if (matches('phonepe')) {
-      return 'assets/images/phonepe.png';
-    }
-    if (matches('cashondelivery') || cleanCode == 'cod' || cleanTitle == 'cod') {
+    if (matches('cashondelivery') ||
+        matches('payatstall') ||
+        cleanCode == 'cod' ||
+        cleanTitle == 'cod') {
       return 'assets/images/cash-on-delivery.png';
     }
-    if (matches('moneytransfer') || matches('banktransfer')) {
+    if (matches('moneytransfer') || matches('banktransfer') || matches('codi')) {
       return 'assets/images/money-transfer.png';
     }
     return null;

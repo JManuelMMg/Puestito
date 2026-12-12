@@ -19,7 +19,7 @@ class PuestitoApi {
 
   static const String _baseUrl = String.fromEnvironment(
     'PUESITO_API_BASE',
-    defaultValue: 'http://localhost:3000',
+    defaultValue: 'https://puestito-psi.vercel.app',
   );
 
   static const FlutterSecureStorage _secure = FlutterSecureStorage(

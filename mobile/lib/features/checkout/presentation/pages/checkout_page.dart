@@ -24,7 +24,6 @@ import '../helpers/payment_method_logo.dart';
 import '../widgets/checkout_address_selection_sheet.dart';
 import '../widgets/checkout_interaction_blocker.dart';
 import 'checkout_payment_page.dart';
-import 'razorpay_payment_page.dart';
 import 'thankyou_page.dart';
 
 class CheckoutPage extends StatelessWidget {
@@ -252,32 +251,7 @@ class _CheckoutPageViewState extends State<_CheckoutPageView> {
           if (state.status == CheckoutStatus.paymentReady &&
               state.paymentLaunch != null) {
             final launch = state.paymentLaunch!;
-            if (launch.type == 'sdk' &&
-                launch.method.toLowerCase() == 'razorpay') {
-              Navigator.of(context)
-                  .push<RazorpayPaymentResult>(
-                    MaterialPageRoute<RazorpayPaymentResult>(
-                      builder: (_) => RazorpayPaymentPage(launch: launch),
-                    ),
-                  )
-                  .then((result) {
-                    if (!context.mounted) return;
-                    context.read<CheckoutBloc>().add(ClearPaymentLaunch());
-                    if (result?.isSuccess == true) {
-                      context.read<CheckoutBloc>().add(
-                        ConfirmRazorpayPayment(
-                          razorpayOrderId: result!.orderId!,
-                          razorpayPaymentId: result.paymentId!,
-                          razorpaySignature: result.signature!,
-                        ),
-                      );
-                    } else if (result?.errorMessage != null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(result!.errorMessage!)),
-                      );
-                    }
-                  });
-            } else {
+            {
               Navigator.of(context)
                   .push<CheckoutPaymentReturn>(
                     MaterialPageRoute<CheckoutPaymentReturn>(

@@ -476,4 +476,88 @@ class MerchantRepository {
     final data = await PuestitoApi.publicGet<dynamic>('/api/v1/stalls/$stallId/reviews');
     return (data as Map).cast<String, dynamic>();
   }
+
+  Future<Map<String, dynamic>> postStallReview({
+    required String stallId,
+    required int rating,
+    String? comment,
+    String? name,
+  }) async {
+    final data = await PuestitoApi.publicPost<dynamic>(
+      '/api/v1/stalls/$stallId/reviews',
+      data: {
+        'rating': rating,
+        if (comment != null && comment.isNotEmpty) 'comment': comment,
+        if (name != null && name.isNotEmpty) 'name': name,
+      },
+    );
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> marketStallsMap(String marketId) async {
+    final data = await PuestitoApi.publicGet<dynamic>(
+      '/api/v1/markets/$marketId/stalls-map',
+    );
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> marketAnnouncements(String marketId) async {
+    final data = await PuestitoApi.publicGet<dynamic>(
+      '/api/v1/markets/$marketId/announcements',
+    );
+    return ((data as Map)['announcements'] as List? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> cashPreview(String sessionId) async {
+    final data = await PuestitoApi.get<dynamic>(
+      '/api/v1/cash/sessions/$sessionId/preview',
+    );
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> saleReceipt(String saleId) async {
+    final data = await PuestitoApi.get<dynamic>(
+      '/api/v1/sales/$saleId/receipt',
+    );
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> onboardingSetup(Map<String, dynamic> body) async {
+    final data = await PuestitoApi.post<dynamic>('/api/v1/onboarding', data: body);
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> bankAccounts({String? stallId}) async {
+    final data = await PuestitoApi.get<dynamic>(
+      '/api/v1/bank-accounts',
+      query: {if (stallId != null) 'stallId': stallId},
+    );
+    if (data is Map && data['accounts'] is List) {
+      return (data['accounts'] as List).whereType<Map<String, dynamic>>().toList();
+    }
+    return const [];
+  }
+
+  Future<Map<String, dynamic>> stallBankAccount(String stallId) async {
+    final data = await PuestitoApi.get<dynamic>('/api/v1/stalls/$stallId/bank-account');
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<void> saveStallBankAccount(String stallId, Map<String, dynamic> body) =>
+      PuestitoApi.post<dynamic>('/api/v1/stalls/$stallId/bank-account', data: body);
+
+  Future<Map<String, dynamic>> telegramStatus() async {
+    final data = await PuestitoApi.get<dynamic>('/api/v1/telegram');
+    return (data as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> intelligence({String? stallId}) async {
+    final data = await PuestitoApi.get<dynamic>(
+      '/api/v1/intelligence',
+      query: {if (stallId != null) 'stallId': stallId},
+    );
+    return (data as Map).cast<String, dynamic>();
+  }
 }

@@ -7,8 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/constants/asset_constants.dart';
 import '../../../../core/api/store_api.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_global_states.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/chat_repository.dart';
 
 /// Pantalla del asistente Canelito — chatbot de la tienda.
@@ -16,7 +20,14 @@ import '../data/chat_repository.dart';
 /// Consume `POST /api/v1/chat` (contexto `storefront`, público) con el
 /// mismo contrato que el ChatWidget web: reply + suggestions + actions.
 class CanelitoChatScreen extends StatefulWidget {
-  const CanelitoChatScreen({super.key});
+  final String chatContext;
+  final String? stallId;
+
+  const CanelitoChatScreen({
+    super.key,
+    this.chatContext = 'storefront',
+    this.stallId,
+  });
 
   @override
   State<CanelitoChatScreen> createState() => _CanelitoChatScreenState();
@@ -57,7 +68,7 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
   @override
   void initState() {
     super.initState();
-    final w = ChatRepository.welcome;
+    final w = ChatRepository.welcomeFor(widget.chatContext);
     _messages.add(_UiMessage(
       isUser: false,
       text: w.reply,
@@ -93,6 +104,8 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
       return;
     }
     if (!_speechReady) {
+      final allow = await PuestitoGlobalStates.requestMicrophoneDialog(context);
+      if (!allow || !mounted) return;
       _speechReady = await _speech.initialize();
       if (!_speechReady) {
         if (mounted) {
@@ -182,6 +195,8 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
         text,
         history: _history,
         conversationId: _conversationId,
+        context: widget.chatContext,
+        stallId: widget.stallId,
       );
       _conversationId = reply.conversationId ?? _conversationId;
       _history.add(ChatHistoryEntry('assistant', reply.reply));
@@ -217,6 +232,95 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
     }
   }
 
+  Future<void> _openHistory() async {
+    final p = PuestitoPalette.of(context);
+    List<Map<String, dynamic>> convs = [];
+    try {
+      convs = await _repo.conversations();
+    } catch (_) {}
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Historial con Canelito', style: PuestitoText.title3(ctx)),
+              const SizedBox(height: 12),
+              if (convs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Aún no tienes conversaciones guardadas.',
+                    style: PuestitoText.subhead(ctx),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: convs.length,
+                    separatorBuilder: (_, _) =>
+                        Divider(height: 1, color: p.separator),
+                    itemBuilder: (_, i) {
+                      final c = convs[i];
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: p.fillTerracotaTint,
+                          child: Icon(Icons.chat_bubble_outline_rounded,
+                              size: 18, color: p.brandTerracota),
+                        ),
+                        title: Text(
+                          c['title']?.toString() ?? 'Conversación',
+                          style: PuestitoText.headline(ctx),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          c['updatedAt']?.toString().substring(0, 10) ?? '',
+                          style: PuestitoText.footnote(ctx),
+                        ),
+                        onTap: () async {
+                          final id = c['id']?.toString();
+                          Navigator.pop(ctx);
+                          if (id == null) return;
+                          try {
+                            final msgs = await _repo.conversationMessages(id);
+                            if (!mounted || msgs.isEmpty) return;
+                            setState(() {
+                              _conversationId = id;
+                              _history
+                                ..clear()
+                                ..addAll(msgs);
+                              _messages
+                                ..clear()
+                                ..addAll(msgs.map((m) => _UiMessage(
+                                      isUser: m.role == 'user',
+                                      text: m.content,
+                                    )));
+                            });
+                            _scrollToEnd();
+                          } catch (_) {}
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
@@ -231,157 +335,203 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PuestitoPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppColors.neutral900 : AppColors.cream50;
-    final bubbleBot = isDark ? AppColors.neutral800 : AppColors.white;
-    final textColor = isDark ? AppColors.neutral100 : AppColors.neutral900;
 
     return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.carbon900,
-        foregroundColor: AppColors.white,
-        title: Row(
+      backgroundColor: p.bgCanvas,
+      body: SafeArea(
+        child: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Image.asset(
-                'assets/images/canelito-avatar.png',
-                width: 34,
-                height: 34,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Canelito · Asistente Puestito',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  _listening
-                      ? 'Escuchando…'
-                      : _voiceReplies
-                          ? 'En línea · responde con voz'
-                          : 'En línea · responde al instante',
-                  style:
-                      const TextStyle(fontSize: 11, color: Colors.white70),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
-              itemCount: _messages.length + (_busy ? 1 : 0),
-              itemBuilder: (context, i) {
-                if (i == _messages.length) {
-                  return _TypingBubble(isDark: isDark);
-                }
-                final m = _messages[i];
-                return _MessageBubble(
-                  message: m,
-                  isDark: isDark,
-                  botColor: bubbleBot,
-                  textColor: textColor,
-                  onSuggestion: (s) => _send(s),
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.neutral800 : AppColors.white,
-                border: Border(
-                  top: BorderSide(
-                    color: isDark ? AppColors.neutral700 : AppColors.neutral200,
-                  ),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: _busy ? null : _toggleListening,
-                    tooltip: _listening ? 'Detener escucha' : 'Hablar',
-                    icon: Icon(
-                      _listening ? Icons.mic : Icons.mic_none,
-                      color: _listening
-                          ? AppColors.primary500
-                          : (isDark
-                              ? AppColors.neutral400
-                              : AppColors.neutral600),
-                    ),
+                  const PuestitoIconWell(icon: Icons.chevron_left_rounded),
+                  const SizedBox(width: 10),
+                  PuestitoIconWell(
+                    icon: Icons.history_rounded,
+                    tooltip: 'Historial',
+                    onTap: _openHistory,
                   ),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      maxLength: 500,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _send,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: _listening
-                            ? 'Escuchando… habla ahora'
-                            : 'Escribe tu pregunta…',
-                        filled: true,
-                        fillColor:
-                            isDark ? AppColors.neutral900 : AppColors.cream50,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Canelito', style: PuestitoText.headline(context)),
+                        Text(
+                          _listening
+                              ? 'Escuchando…'
+                              : 'Tu asistente del mercado',
+                          style: PuestitoText.footnote(context),
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => setState(() => _voiceReplies = !_voiceReplies),
-                    tooltip: _voiceReplies ? 'Silenciar voz' : 'Activar voz',
-                    icon: Icon(
-                      _voiceReplies ? Icons.volume_up : Icons.volume_off,
-                      size: 20,
-                      color: isDark
-                          ? AppColors.neutral400
-                          : AppColors.neutral600,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
                   GestureDetector(
-                    onTap: _busy
-                        ? null
-                        : () => _send(_controller.text),
+                    onTap: () => setState(() => _voiceReplies = !_voiceReplies),
                     child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary500,
-                        shape: BoxShape.circle,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _voiceReplies
+                            ? p.fillTerracotaTint
+                            : p.fillCrema,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Icon(
-                        Icons.send_rounded,
-                        color: AppColors.white,
-                        size: 20,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _voiceReplies
+                                ? Icons.mic_rounded
+                                : Icons.volume_off_rounded,
+                            size: 16,
+                            color: _voiceReplies
+                                ? p.brandTerracota
+                                : p.labelSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _voiceReplies ? 'En vivo' : 'Silencio',
+                            style: PuestitoText.subheadSemibold(
+                              context,
+                              color: _voiceReplies
+                                  ? p.brandTerracota
+                                  : p.labelSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+            Text('Hoy', style: PuestitoText.footnote(context)),
+            const SizedBox(height: 6),
+            Expanded(
+              child: ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                itemCount: _messages.length + (_busy ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i == _messages.length) {
+                    return _TypingBubble(isDark: isDark);
+                  }
+                  final m = _messages[i];
+                  return _MessageBubble(
+                    message: m,
+                    isDark: isDark,
+                    botColor: p.bgSurface,
+                    textColor: p.labelPrimary,
+                    onSuggestion: (s) => _send(s),
+                  );
+                },
+              ),
+            ),
+            SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  for (final s in const [
+                    'Resumen de hoy',
+                    'Cobrar con CoDi',
+                    'Agregar producto',
+                  ]) ...[
+                    PuestitoChip(
+                      label: s,
+                      onTap: () => _send(s),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: p.bgSurface,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: p.separator),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      alignment: Alignment.center,
+                      child: TextField(
+                        controller: _controller,
+                        maxLength: 500,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: _send,
+                        style: PuestitoText.body(context),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: _listening
+                              ? 'Escuchando… habla ahora'
+                              : 'Escribe a Canelito…',
+                          hintStyle: PuestitoText.body(
+                            context,
+                            color: p.labelSecondary,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: _listening
+                        ? p.fillTerracotaTint
+                        : p.fillTalaveraTint,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: _busy ? null : _toggleListening,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                          size: 22,
+                          color: _listening
+                              ? p.brandTerracota
+                              : p.labelPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: p.brandTerracota,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: _busy ? null : () => _send(_controller.text),
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          Icons.arrow_upward_rounded,
+                          size: 22,
+                          color: p.onBrand,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
