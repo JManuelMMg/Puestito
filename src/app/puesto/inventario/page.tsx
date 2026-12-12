@@ -1,7 +1,9 @@
 "use client";
 
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, PageHeader, Btn, Spinner, inputCls, EmptyState, fmtMXN } from "@/components/puestito/ui";
+import { Card, PageHeader, Btn, Spinner, inputCls, fmtMXN } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
 interface InvItem {
@@ -58,7 +60,7 @@ export default function InventarioPage() {
       )}
 
       {loading ? <Spinner /> : items.length === 0 ? (
-        <EmptyState title="Sin inventario" hint="Registra productos con stock para verlos aquí." />
+        <CanelitoTip title="Todavía no llevas inventario" action={<Link href="/puesto/productos" className="puestito-focus inline-flex min-h-12 items-center rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">Ir a productos</Link>}>Si le pones existencias a tus productos, aquí te aviso cuando se te estén acabando.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {items.map((i) => {

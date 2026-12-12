@@ -100,6 +100,7 @@ export function hasPermission(roles: Role[], permission: Permission | string): b
 
 /** Permiso efectivo de un principal: el de sus roles más los permisos extra del usuario. */
 export function principalCan(principal: PuestitoPrincipal, permission: Permission | string): boolean {
+  if (principal.helperMode) return principal.permissions.includes(permission);
   return principal.isSuperAdmin || hasPermission(principal.roles, permission) || principal.permissions.includes(permission);
 }
 
@@ -142,6 +143,28 @@ export interface PuestitoPrincipal {
   /** Permisos extra asignados al usuario (además de los de sus roles). */
   permissions: string[];
   isSuperAdmin: boolean;
+  /** El teléfono está en modo ayudante: solo cobra, no ve totales, no cierra caja ni cambia precios. */
+  helperMode?: boolean;
+}
+
+/**
+ * Permisos del modo ayudante. Se aplican en servidor a partir de la sesión firmada,
+ * así que ocultar botones no es la única barrera: la API los niega aunque se llame directo.
+ * Sin "sale:read" (listas y totales), sin "report:read", sin "cash:write" (abrir/cerrar caja)
+ * y sin "product:write" (precios).
+ */
+export const HELPER_PERMISSIONS = [
+  "stall:read",
+  "product:read",
+  "inventory:read",
+  "sale:write",
+  "payment:read",
+  "payment:write",
+  "order:read",
+] as const;
+
+export function applyHelperMode(p: PuestitoPrincipal): PuestitoPrincipal {
+  return { ...p, roles: [], permissions: [...HELPER_PERMISSIONS], isSuperAdmin: false, helperMode: true };
 }
 
 export function principalFromUser(

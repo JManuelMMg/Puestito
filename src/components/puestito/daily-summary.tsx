@@ -88,7 +88,7 @@ export default function DailySummary({ today, yesterday, hourly = [], topProduct
             onClick={() => setShowTable((v) => !v)}
             aria-pressed={showTable}
             aria-label={showTable ? "Ver como gráfica" : "Ver como tabla"}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-base font-semibold text-[#3D392F] hover:bg-[#F7F0E4]"
+            className="inline-flex min-h-12 items-center gap-1 rounded-full px-3 text-base font-semibold text-[#3D392F] hover:bg-[#F7F0E4]"
           >
             {showTable ? <BarChart3 size={14} aria-hidden /> : <Table2 size={14} aria-hidden />}
             {showTable ? "Gráfica" : "Tabla"}

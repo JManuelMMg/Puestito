@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { ZodSchema } from "zod";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/utils/auth";
-import { principalFromUser, PuestitoPrincipal, principalCan } from "@/lib/authz";
+import { principalFromUser, PuestitoPrincipal, principalCan, applyHelperMode } from "@/lib/authz";
 import { Role } from "@prisma/client";
 import { verifyMobileAccessToken, getMobilePrincipal } from "@/lib/jwt";
 
@@ -82,7 +82,8 @@ export async function getPrincipal(): Promise<PuestitoPrincipal | null> {
     },
   });
   if (!user || !user.isActive) return null;
-  return principalFromUser(user);
+  const principal = principalFromUser(user);
+  return session?.puestito?.helperMode ? applyHelperMode(principal) : principal;
 }
 
 /** Obtiene principal desde Bearer token (móvil) o cookie (web) */

@@ -23,6 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const auth = await requirePrincipalFromRequest(req);
   if ("response" in auth) return auth.response;
+  if (auth.principal.helperMode) return fail("En modo ayudante no se puede cambiar esto", 403);
   if (!auth.principal.stallIds.includes(id) && !auth.principal.isSuperAdmin) return fail("Puesto no encontrado", 404);
 
   const merchant = await prisma.merchant.findUnique({
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const auth = await requirePrincipalFromRequest(req);
   if ("response" in auth) return auth.response;
+  if (auth.principal.helperMode) return fail("En modo ayudante no se puede cambiar esto", 403);
   const csrfError = verifyCsrf(req, auth.principal.userId);
   if (csrfError) return csrfError;
 

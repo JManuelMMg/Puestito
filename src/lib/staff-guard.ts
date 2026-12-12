@@ -9,10 +9,15 @@ export const ADMIN_PANEL_ROLES = ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_A
 
 const STAFF_PUBLIC = /^\/puesto\/(login|registro)(\/|$)/;
 
+/** Pantallas que un teléfono en modo ayudante sí puede abrir. */
+const HELPER_ALLOWED = /^\/puesto\/(cobrar-rapido|cobrar|pedidos|ayudante)(\/|$)/;
+export const HELPER_HOME = "/puesto/cobrar-rapido";
+
 export interface StaffToken {
   puestitoUserId?: string;
   puestitoRoles?: string;
   puestitoStallIds?: string[];
+  puestitoHelperMode?: boolean;
 }
 
 /** Devuelve la ruta a la que hay que redirigir, o null si puede pasar. */
@@ -29,6 +34,7 @@ export function staffRedirect(pathname: string, token: StaffToken | null): strin
   const isSuper = roles.includes("SUPER_ADMIN");
   const isAdminRole = roles.some((r) => ADMIN_PANEL_ROLES.includes(r));
 
+  if (token.puestitoHelperMode === true) return isPuesto && HELPER_ALLOWED.test(pathname) ? null : HELPER_HOME;
   if (isAdmin && !isAdminRole) return "/puesto";
   if (isPuesto && !isSuper && token.puestitoStallIds.length === 0) return isAdminRole ? "/admin" : "/mercados";
   return null;

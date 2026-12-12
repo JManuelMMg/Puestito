@@ -1,9 +1,10 @@
 "use client";
 
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
-import { Card, PageHeader, Spinner, fmtMXN, Badge, EmptyState } from "@/components/puestito/ui";
+import { Card, PageHeader, Spinner, fmtMXN, Badge } from "@/components/puestito/ui";
 
 interface Sale {
   id: string; number: string; status: string; total: string; createdAt: string;
@@ -44,7 +45,7 @@ export default function VentasPage() {
       </div>
 
       {loading ? <Spinner /> : filtered.length === 0 ? (
-        <EmptyState title="Sin ventas" />
+        <CanelitoTip title="Aquí aparecerán tus ventas" action={<Link href="/puesto/cobrar-rapido" className="puestito-focus inline-flex min-h-12 items-center rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">Hacer mi primer cobro</Link>}>Cada cobro, con CoDi o en efectivo, queda guardado con su hora y su ticket.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {filtered.map((s) => (

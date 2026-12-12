@@ -35,6 +35,9 @@ const MERCHANT_NAV: NavItem[] = [
   { href: "/puesto/ajustes", label: "Ajustes", icon: <Settings size={20} strokeWidth={1.8} /> },
 ];
 
+/** Lo único que ve un teléfono en modo ayudante (el servidor también lo hace cumplir). */
+const HELPER_NAV = new Set(["/puesto/cobrar", "/puesto/pedidos"]);
+
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Panel", icon: <LayoutDashboard size={20} strokeWidth={1.8} /> },
   { href: "/admin/mercados", label: "Mercados", icon: <Store size={20} strokeWidth={1.8} /> },
@@ -99,7 +102,8 @@ export function StaffShell({
 
   if (isLoginPage) return <>{children}</>;
 
-  if (status === "loading" || !isStaff) {
+  // Durante un update() de la sesión (modo ayudante) status vuelve a "loading": no desmontar la pantalla.
+  if ((status === "loading" && !session) || !isStaff) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F0E4]">
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#B75D29]/20 border-t-[#B75D29]" />
@@ -118,7 +122,9 @@ export function StaffShell({
     );
   }
 
-  const nav = mode === "merchant" ? MERCHANT_NAV : ADMIN_NAV;
+  const helperMode = session?.puestito?.helperMode === true;
+  const nav = mode === "merchant" ? (helperMode ? MERCHANT_NAV.filter((i) => HELPER_NAV.has(i.href)) : MERCHANT_NAV) : ADMIN_NAV;
+  const mobileTabs = helperMode ? MOBILE_TABS.filter((t) => t.href === "/__cobrar__" || HELPER_NAV.has(t.href)) : MOBILE_TABS;
   const home = mode === "merchant" ? "/puesto" : "/admin";
   const userName = session?.user?.name ?? session?.user?.email ?? "Cuenta";
 
@@ -190,7 +196,7 @@ export function StaffShell({
         <button
           onClick={() => setOpen(true)}
           aria-label="Abrir menú"
-          className="puestito-touch puestito-focus grid h-10 w-10 place-items-center rounded-xl text-[#302D24] hover:bg-[#F7F0E4]"
+          className="puestito-touch puestito-focus grid h-12 w-12 place-items-center rounded-xl text-[#302D24] hover:bg-[#F7F0E4]"
         >
           <Menu size={22} />
         </button>
@@ -223,6 +229,12 @@ export function StaffShell({
       )}
 
       <main className={clsx("px-4 py-6 md:ml-60 md:px-8", mode === "merchant" && "pb-28")}>
+        {mode === "merchant" && helperMode && (
+          <Link href="/puesto/ayudante" className="puestito-focus mb-3 flex min-h-14 items-center justify-between gap-2 rounded-2xl bg-[#302D24] px-4 text-base font-bold text-white">
+            Modo ayudante: puedes cobrar, no ver totales
+            <span className="underline">Salir</span>
+          </Link>
+        )}
         {mode === "merchant" && <OfflineStatus />}
         {children}
       </main>
@@ -234,11 +246,11 @@ export function StaffShell({
       {/* Bottom nav merchant (mobile) — COBRAR elevado al centro */}
       {mode === "merchant" && (
         <nav
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4D8C3] bg-white/95 backdrop-blur-md"
+          className={clsx("md:hidden fixed bottom-0 inset-x-0 z-40 grid border-t border-[#E4D8C3] bg-white/95 backdrop-blur-md", helperMode ? "grid-cols-2" : "grid-cols-5")}
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           aria-label="Navegación rápida"
         >
-          {MOBILE_TABS.map((item) => {
+          {mobileTabs.map((item) => {
             if (item.href === "/__cobrar__") {
               const active = pathname === QUICK_CHARGE_PATH;
               return (

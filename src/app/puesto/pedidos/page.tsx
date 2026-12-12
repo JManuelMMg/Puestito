@@ -1,7 +1,8 @@
 "use client";
 
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useCallback, useEffect, useState } from "react";
-import { Card, PageHeader, Spinner, fmtMXN, Badge, EmptyState, Btn } from "@/components/puestito/ui";
+import { Card, PageHeader, Spinner, fmtMXN, Badge, Btn } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
 interface OrderItem {
@@ -110,7 +111,7 @@ export default function PedidosPage() {
       </div>
 
       {loading ? <Spinner /> : filtered.length === 0 ? (
-        <EmptyState title="Sin pedidos" hint="Los pedidos que hagan los clientes desde el marketplace aparecerán aquí." />
+        <CanelitoTip title="Sin pedidos por ahora">Cuando un cliente te aparte algo desde Puestito, te aviso aquí para que lo prepares y le digas que ya está listo.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {filtered.map((o) => (

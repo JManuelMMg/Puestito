@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, requirePrincipalFromRequest, canAccessStall } from "@/lib/api";
+import { principalCan } from "@/lib/authz";
 import { Prisma, SaleStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,16 @@ export async function GET(req: NextRequest) {
   }
   if (effectiveStallIds.length === 0) {
     return ok({ stalls: [], today: null });
+  }
+
+  // Sin "report:read" (empleado o modo ayudante) solo se entregan los puestos: nada de totales.
+  if (!principalCan(auth.principal, "report:read")) {
+    const stalls = await prisma.stall.findMany({
+      where: { id: { in: effectiveStallIds } },
+      select: { id: true, number: true, name: true, status: true },
+      orderBy: { number: "asc" },
+    });
+    return ok({ stalls, today: null, restricted: true });
   }
 
   const todayStart = startOfTodayMx();
@@ -108,12 +119,13 @@ export async function GET(req: NextRequest) {
     ? { name: topItems[0].name, count: topItems[0]._count._all, total: topItems[0]._sum.total?.toString() ?? "0" }
     : null;
 
-  // Desglose por método de pago hoy
+  // Desglose por método: pagos confirmados de las ventas de hoy (mismo criterio que el total,
+  // así una venta sin señal registrada con su hora real no se cuenta en otro día).
   const payments = await prisma.payment.findMany({
     where: {
       stallId: { in: effectiveStallIds },
       status: "CONFIRMED",
-      paidAt: { gte: todayStart, lt: tomorrowStart },
+      sale: { ...baseWhere, createdAt: { gte: todayStart, lt: tomorrowStart } },
     },
     select: { method: true, amount: true },
   });

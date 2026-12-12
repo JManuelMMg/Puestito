@@ -93,7 +93,25 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
+      // Modo ayudante: entrar no pide nada (solo baja permisos); salir exige la contraseña del dueño.
+      if (trigger === "update" && token.provider === "puestito" && token.puestitoUserId) {
+        const req = (session ?? {}) as { helper?: unknown; password?: unknown };
+        if (req.helper === "enter") token.puestitoHelperMode = true;
+        if (req.helper === "exit" && typeof req.password === "string" && token.puestitoHelperMode) {
+          const key = `helper-exit:${token.puestitoUserId}`;
+          if (checkLoginAttempts(key).allowed) {
+            const owner = await prisma.user.findUnique({ where: { id: token.puestitoUserId }, select: { passwordHash: true, isActive: true } });
+            if (owner?.isActive && (await bcrypt.compare(req.password, owner.passwordHash))) {
+              recordSuccessfulAttempt(key);
+              token.puestitoHelperMode = false;
+            } else {
+              recordFailedAttempt(key);
+            }
+          }
+        }
+        return token;
+      }
       if (user) {
         token.id = user.id;
         token.role = user.role ?? "customer";
@@ -127,6 +145,7 @@ export const authOptions: NextAuthOptions = {
           marketIds,
           stallId: stallIds[0] ?? null,
           marketId: marketIds[0] ?? null,
+          helperMode: token.puestitoHelperMode === true,
         };
       }
 

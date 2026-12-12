@@ -1,7 +1,8 @@
 "use client";
 
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useEffect, useState } from "react";
-import { Card, PageHeader, Spinner, EmptyState, Btn, inputCls, Field } from "@/components/puestito/ui";
+import { Card, PageHeader, Spinner, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { Search, UserRound, Phone } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
 
@@ -100,7 +101,7 @@ export default function ClientesPage() {
       </div>
 
       {loading ? <Spinner /> : customers.length === 0 ? (
-        <EmptyState title="Sin clientes" hint="Los clientes se registran de forma opcional al cobrar o desde aquí." />
+        <CanelitoTip title="Aún no guardas clientes">Es opcional. Si un cliente te compra seguido, guárdalo al cobrar para mandarle su ticket por WhatsApp.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {customers.map((c) => (

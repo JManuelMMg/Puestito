@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { QRCode } from "react-qr-code";
+import { Printer } from "lucide-react";
 import { Card, PageHeader, Btn, Spinner } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
@@ -10,6 +11,7 @@ interface PermQr { id: string; qrString: string | null; codiQrId: string | null;
 export default function QrPage() {
   const [stallId, setStallId] = useState("");
   const [stalls, setStalls] = useState<{ id: string; number: string; name: string }[]>([]);
+  const stall = stalls.find((s) => s.id === stallId);
   const [qr, setQr] = useState<PermQr | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -61,8 +63,28 @@ export default function QrPage() {
           <p className="text-base text-[#3D392F]">
             ID Banxico: {qr.codiQrId} · {qr.status}
           </p>
+          <Btn className="w-full" onClick={() => window.print()}>
+            <Printer size={22} aria-hidden /> Imprimir cartel para el puesto
+          </Btn>
           <Btn variant="ghost" className="w-full" onClick={generate}>Regenerar</Btn>
         </Card>
+      )}
+
+      {/* Cartel imprimible: solo aparece al imprimir (ver .qr-poster en globals.css). */}
+      {qr?.qrString && (
+        <section className="qr-poster" aria-hidden>
+          <p className="qr-poster-kicker">Paga aquí con CoDi</p>
+          <h2 className="qr-poster-title">{stall ? `${stall.name} · Puesto ${stall.number}` : "Mi puesto"}</h2>
+          <div className="qr-poster-code">
+            <QRCode value={qr.qrString} size={420} />
+          </div>
+          <ol className="qr-poster-steps">
+            <li>Abre la app de tu banco</li>
+            <li>Escanea el código</li>
+            <li>Escribe el monto y confirma</li>
+          </ol>
+          <p className="qr-poster-foot">Cobros CoDi con Puestito</p>
+        </section>
       )}
 
       {!qr && !loading && (

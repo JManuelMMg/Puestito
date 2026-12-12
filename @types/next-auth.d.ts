@@ -21,6 +21,8 @@ declare module 'next-auth' {
       /** Puesto y mercado principales (el primero de cada lista). */
       stallId: string | null;
       marketId: string | null;
+      /** Teléfono en modo ayudante (permisos reducidos, aplicados en servidor). */
+      helperMode: boolean;
     };
   }
 
@@ -35,6 +37,7 @@ declare module 'next-auth' {
     puestitoRole?: string;
     puestitoStallIds?: string[];
     puestitoMarketIds?: string[];
+    puestitoHelperMode?: boolean;
   }
 }
 

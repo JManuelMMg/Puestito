@@ -11,6 +11,16 @@ test("sin sesión, los paneles mandan al login y lo público pasa", () => {
   assert.equal(staffRedirect("/puesto/registro", null), null);
 });
 
+test("modo ayudante: solo cobrar y pedidos, todo lo demás regresa a cobrar", () => {
+  const helper = { ...tok("MERCHANT", ["s1"]), puestitoHelperMode: true };
+  assert.equal(staffRedirect("/puesto/cobrar-rapido", helper), null);
+  assert.equal(staffRedirect("/puesto/cobrar", helper), null);
+  assert.equal(staffRedirect("/puesto/ayudante", helper), null);
+  for (const p of ["/puesto", "/puesto/caja", "/puesto/ventas", "/puesto/productos", "/puesto/ajustes", "/admin"]) {
+    assert.equal(staffRedirect(p, helper), "/puesto/cobrar-rapido", p);
+  }
+});
+
 test("cada rol llega a su panel", () => {
   assert.equal(staffRedirect("/puesto", tok("MERCHANT", ["s1"])), null);
   assert.equal(staffRedirect("/admin", tok("MERCHANT", ["s1"])), "/puesto");

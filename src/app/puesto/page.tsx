@@ -1,188 +1,218 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, PageHeader, Spinner, fmtMXN, Badge } from "@/components/puestito/ui";
 import Link from "next/link";
+import { ArrowRight, Banknote, CloudUpload, CreditCard, Landmark, QrCode, Zap } from "lucide-react";
+import { Card, Spinner, fmtMXN, Badge } from "@/components/puestito/ui";
 import DailySummary, { type DailySummaryData } from "@/components/puestito/daily-summary";
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { PAYMENT_CONFIRMED_EVENT } from "@/lib/payment-alert";
-import { ShoppingCart, QrCode, Package, ClipboardList, ArrowRight, Zap } from "lucide-react";
+import { useOfflineSales } from "@/lib/offline-sales-client";
+import { QUICK_CHARGE_PATH } from "@/components/puestito/StaffShell";
 
 interface DashboardData {
   stalls: { id: string; number: string; name: string; status: string }[];
   today: { total: string; count: number; codi: string; cash: string; mixed: string; card?: string } | null;
-  yesterday: { total: string; count: number; sameTime?: string };
+  restricted?: boolean;
+  yesterday?: { total: string; count: number; sameTime?: string };
   hourly?: DailySummaryData["hourly"];
   topProduct?: DailySummaryData["topProduct"];
-  openSession: { id: string; openingFloat: string } | null;
-  recentSales: {
-    id: string; number: string; total: string; status: string; createdAt: string;
+  openSession?: { id: string; openingFloat: string } | null;
+  recentSales?: {
+    id: string;
+    number: string;
+    total: string;
+    status: string;
+    createdAt: string;
     stall: { number: string };
-    payments: { method: string; status: string }[];
   }[];
 }
 
-export default function MerchantDashboard() {
+/** "Hoy": lo que el vendedor necesita de un vistazo, con Cobrar siempre arriba. */
+export default function HoyPage() {
   const [data, setData] = useState<DashboardData | null>(null);
-  const [stallId, setStallId] = useState<string>("");
+  const [stallId, setStallId] = useState("");
   const [error, setError] = useState("");
-
-  async function load(sid?: string) {
-    const res = await fetch(`/api/v1/dashboard${sid ? `?stallId=${sid}` : ""}`);
-    const json = await res.json();
-    if (json.ok) {
-      setData(json.data);
-      setError("");
-      if (!sid && json.data.stalls.length === 1) setStallId(json.data.stalls[0].id);
-    } else setError(json.error ?? "Error");
-  }
+  const [hasClabe, setHasClabe] = useState<boolean | null>(null);
+  const offline = useOfflineSales(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetching inicial + polling
-    load(stallId || undefined);
-    // Resumen en vivo: cada 30 s y en cuanto se confirma un pago.
-    const t = setInterval(() => load(stallId || undefined), 30000);
-    const onPaid = () => setTimeout(() => load(stallId || undefined), 1200);
+    let alive = true;
+    async function load() {
+      try {
+        const res = await fetch(`/api/v1/dashboard${stallId ? `?stallId=${stallId}` : ""}`);
+        const json = await res.json();
+        if (!alive) return;
+        if (json.ok) {
+          setData(json.data);
+          setError("");
+          if (!stallId && json.data.stalls.length === 1) setStallId(json.data.stalls[0].id);
+        } else setError(json.error ?? "No pudimos cargar tu día");
+      } catch {
+        if (alive) setError("Sin señal: tus cifras se actualizan cuando vuelva la red. Puedes seguir cobrando.");
+      }
+    }
+    void load();
+    const t = setInterval(() => void load(), 30_000);
+    const onPaid = () => setTimeout(() => void load(), 1200);
     window.addEventListener(PAYMENT_CONFIRMED_EVENT, onPaid);
     return () => {
+      alive = false;
       clearInterval(t);
       window.removeEventListener(PAYMENT_CONFIRMED_EVENT, onPaid);
     };
   }, [stallId]);
 
-  // El aviso de pago (voz, sonido, vibración y animación) lo hace PaymentConfirmation en el panel.
+  useEffect(() => {
+    if (!stallId || data?.restricted) return;
+    fetch(`/api/v1/stalls/${stallId}/bank-account`)
+      .then((r) => r.json())
+      .then((j: { ok: boolean; data?: { accounts: unknown[] } }) => setHasClabe(j.ok ? (j.data?.accounts.length ?? 0) > 0 : null))
+      .catch(() => setHasClabe(null));
+  }, [stallId, data?.restricted]);
 
-  if (error) return <p className="text-[#D94B4B]">{error}</p>;
-  if (!data) return <Spinner />;
-
-  const today = data.today;
-
-  const quickActions = [
-    { href: "/puesto/cobrar", label: "Cobrar", desc: "Venta rápida", icon: <ShoppingCart size={20} strokeWidth={1.8} />, primary: true },
-    { href: "/puesto/qr", label: "QR CoDi", desc: "Cobro abierto", icon: <QrCode size={20} strokeWidth={1.8} /> },
-    { href: "/puesto/pedidos", label: "Pedidos", desc: "Para recoger", icon: <ClipboardList size={20} strokeWidth={1.8} /> },
-    { href: "/puesto/productos", label: "Productos", desc: "Tu catálogo", icon: <Package size={20} strokeWidth={1.8} /> },
-  ];
+  const stall = data?.stalls.find((s) => s.id === stallId) ?? data?.stalls[0];
+  const today = data?.today;
+  const pendingCount = offline.pending.length + offline.review.length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Mi puesto"
-        subtitle={data.stalls.map((s) => `#${s.number} ${s.name}`).join(" · ") || "Sin puestos asignados"}
-        action={
-          data.stalls.length > 1 ? (
-            <select
-              aria-label="Seleccionar puesto"
-              className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-base text-[#302D24] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/30"
-              value={stallId}
-              onChange={(e) => setStallId(e.target.value)}
-            >
-              {data.stalls.map((s) => (
-                <option key={s.id} value={s.id}>Puesto {s.number}</option>
-              ))}
-            </select>
-          ) : undefined
-        }
-      />
+    <div className="mx-auto max-w-2xl space-y-4">
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[#302D24]">Hoy</h1>
+          {stall && <p className="truncate text-lg text-[#3D392F]">Puesto {stall.number} · {stall.name}</p>}
+        </div>
+        {data && data.stalls.length > 1 && (
+          <select
+            aria-label="Seleccionar puesto"
+            className="min-h-12 rounded-xl border-2 border-[#302D24]/25 bg-white px-3 text-base"
+            value={stallId}
+            onChange={(e) => setStallId(e.target.value)}
+          >
+            {data.stalls.map((s) => (
+              <option key={s.id} value={s.id}>
+                Puesto {s.number}
+              </option>
+            ))}
+          </select>
+        )}
+      </header>
 
-      {data.stalls.length === 0 && (
-        <Card className="p-6 text-center text-[#3D392F]">
-          Aún no tienes un puesto asignado. Pide a tu administrador de mercado que te vincule.
-        </Card>
+      {/* Acción principal: siempre primero, aunque no haya red ni datos. */}
+      <Link
+        href={QUICK_CHARGE_PATH}
+        className="puestito-touch puestito-focus flex min-h-24 items-center justify-between gap-3 rounded-3xl bg-[#B75D29] px-6 text-white shadow-[0_10px_24px_rgba(183,93,41,0.35)] transition-transform duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
+      >
+        <span className="flex items-center gap-4">
+          <Zap size={34} aria-hidden />
+          <span>
+            <span className="block text-3xl font-extrabold">Cobrar</span>
+            <span className="block text-lg">CoDi o efectivo</span>
+          </span>
+        </span>
+        <ArrowRight size={30} aria-hidden />
+      </Link>
+
+      {pendingCount > 0 && (
+        <p role="status" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-[#D99D48] bg-[#FFF1D6] px-4 text-lg font-bold text-[#5C3B00]">
+          <CloudUpload size={24} aria-hidden />
+          {pendingCount === 1 ? "1 venta por subir" : `${pendingCount} ventas por subir`}
+          {offline.review.length > 0 && " · revisa el aviso de arriba"}
+        </p>
+      )}
+
+      {error && <p role="alert" className="rounded-2xl bg-[#FFF1D6] p-4 text-lg font-semibold text-[#5C3B00]">{error}</p>}
+      {!data && !error && <Spinner label="Cargando tu día…" />}
+
+      {data && data.stalls.length === 0 && (
+        <CanelitoTip title="Todavía no tienes puesto">Pide a tu administrador de mercado que te vincule, o registra tu puesto desde el inicio.</CanelitoTip>
+      )}
+
+      {data?.restricted && (
+        <CanelitoTip title="Listo para cobrar">Los totales del día solo los ve el dueño del puesto. Tú cobra tranquilo: cada venta queda registrada.</CanelitoTip>
       )}
 
       {today && (
         <>
-          <DailySummary
-            today={today}
-            yesterday={data.yesterday}
-            hourly={data.hourly}
-            topProduct={data.topProduct}
-            cashOpen={!!data.openSession}
-          />
+          <Card className="p-5">
+            <p className="text-lg font-semibold text-[#3D392F]">Llevas vendido</p>
+            <p className="text-5xl font-extrabold tabular-nums tracking-tight text-[#302D24]">{fmtMXN(today.total)}</p>
+            <p className="mt-1 text-lg text-[#3D392F]">{today.count === 1 ? "1 venta" : `${today.count} ventas`}</p>
 
-          {/* Acción principal + accesos rápidos */}
-          <div>
-            <Link
-              href="/puesto/cobrar"
-              className="puestito-touch puestito-focus group flex items-center justify-between rounded-2xl bg-[#B75D29] px-5 py-4 text-white transition-[background-color,transform] duration-150 hover:bg-[#302D24] active:scale-[0.98]"
-            >
-              <span className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15">
-                  <ShoppingCart size={22} />
-                </span>
-                <span>
-                  <span className="block text-lg font-bold tracking-tight">Cobrar</span>
-                  <span className="block text-base text-white/75">Nueva venta · catálogo o monto rápido</span>
-                </span>
-              </span>
-              <ArrowRight size={20} className="transition-transform duration-150 group-hover:translate-x-1" />
+            <dl className="mt-4 grid grid-cols-3 gap-2">
+              <MethodTile icon={<Banknote size={22} aria-hidden />} label="Efectivo" value={Number(today.cash) + Number(today.mixed)} />
+              <MethodTile icon={<QrCode size={22} aria-hidden />} label="CoDi" value={Number(today.codi)} />
+              <MethodTile icon={<CreditCard size={22} aria-hidden />} label="Tarjeta" value={Number(today.card ?? 0)} />
+            </dl>
+          </Card>
+
+          {today.count === 0 && (
+            <CanelitoTip title="Tu primera venta del día te espera">Toca Cobrar, escribe el monto y listo. Aquí verás cuánto llevas.</CanelitoTip>
+          )}
+
+          {hasClabe === false && (
+            <Link href="/puesto/primer-cobro" className="puestito-focus flex min-h-16 items-center gap-3 rounded-2xl border-2 border-[#302D24] bg-white p-4 text-lg font-bold text-[#302D24]">
+              <Landmark size={26} aria-hidden />
+              <span className="flex-1">Agrega tu CLABE para recibir los pagos CoDi en tu banco</span>
+              <ArrowRight size={22} aria-hidden />
             </Link>
+          )}
 
-            <Link
-              href="/puesto/cobrar-rapido"
-              aria-label="Solo cobrar: teclado grande y QR CoDi, sin distracciones"
-              className="puestito-touch puestito-focus mt-3 flex items-center justify-between rounded-2xl border-2 border-[#302D24] bg-white px-5 py-4 text-[#302D24] transition-[background-color,color,transform] duration-150 hover:bg-[#302D24] hover:text-white active:scale-[0.98]"
-            >
-              <span className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#D99D48]/25">
-                  <Zap size={22} aria-hidden />
-                </span>
-                <span>
-                  <span className="block text-lg font-bold tracking-tight">Solo cobrar</span>
-                  <span className="block text-base opacity-70">Teclado grande y QR CoDi · Ctrl+Shift+C</span>
-                </span>
-              </span>
-              <ArrowRight size={20} aria-hidden />
+          <div className="grid grid-cols-2 gap-2">
+            <Link href="/puesto/caja" className="puestito-focus flex min-h-16 items-center justify-center rounded-2xl border-2 border-[#302D24]/30 bg-white text-lg font-bold">
+              {data.openSession ? "Hacer corte" : "Abrir caja"}
             </Link>
-
-            <div className="mt-3 grid grid-cols-3 gap-3">
-              {quickActions.slice(1).map((a) => (
-                <Link
-                  key={a.href}
-                  href={a.href}
-                  className="puestito-touch puestito-focus flex flex-col items-center gap-1.5 rounded-2xl border border-[#E4D8C3] bg-white px-2 py-3.5 text-center transition-[border-color,box-shadow] duration-150 hover:border-[#B75D29]/40 hover:shadow-sm"
-                >
-                  <span className="text-[#B75D29]">{a.icon}</span>
-                  <span className="text-base font-semibold text-[#302D24]">{a.label}</span>
-                </Link>
-              ))}
-            </div>
+            <Link href="/puesto/qr" className="puestito-focus flex min-h-16 items-center justify-center rounded-2xl border-2 border-[#302D24]/30 bg-white text-lg font-bold">
+              QR del puesto
+            </Link>
           </div>
 
-          {/* Actividad reciente */}
-          <Card>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFE3C9]">
-              <h2 className="font-bold text-[#302D24]">Actividad reciente</h2>
-              <Link href="/puesto/ventas" className="text-base font-semibold text-[#B75D29] hover:underline flex items-center gap-1">
-                Ver todo <ArrowRight size={12} />
-              </Link>
-            </div>
-            <ul className="divide-y divide-[#EFE3C9]">
-              {data.recentSales.length === 0 && (
-                <li className="px-5 py-6 text-center text-base text-[#3D392F]">Sin ventas todavía hoy.</li>
-              )}
-              {data.recentSales.map((s) => (
-                <li key={s.id} className="flex items-center justify-between px-5 py-3">
-                  <div className="min-w-0">
-                    <p className="text-base font-medium text-[#302D24] truncate">
-                      {s.number} <span className="text-[#3D392F] font-normal">· puesto {s.stall.number}</span>
-                    </p>
-                    <p className="text-base text-[#3D392F]">
-                      {new Date(s.createdAt).toLocaleString("es-MX", { hour: "2-digit", minute: "2-digit" })}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0 ml-3">
-                    <p className="font-bold text-[#302D24] tnum">{fmtMXN(s.total)}</p>
-                    <Badge tone={s.status === "PAID" ? "green" : s.status === "PENDING_PAYMENT" ? "yellow" : "neutral"}>
-                      {s.status === "PAID" ? "Pagada" : s.status === "PENDING_PAYMENT" ? "Pendiente" : s.status}
-                    </Badge>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          {data.recentSales && data.recentSales.length > 0 && (
+            <Card>
+              <div className="flex items-center justify-between border-b-2 border-[#EFE3C9] px-5 py-3">
+                <h2 className="text-xl font-extrabold text-[#302D24]">Últimas ventas</h2>
+                <Link href="/puesto/ventas" className="puestito-focus inline-flex min-h-12 items-center gap-1 text-lg font-bold text-[#8A4219]">
+                  Ver todas <ArrowRight size={18} aria-hidden />
+                </Link>
+              </div>
+              <ul className="divide-y-2 divide-[#EFE3C9]">
+                {data.recentSales.slice(0, 5).map((s) => (
+                  <li key={s.id}>
+                    <Link href={`/puesto/ventas/${s.id}`} className="puestito-focus flex min-h-14 items-center justify-between gap-3 px-5 py-2">
+                      <span className="text-lg">{new Date(s.createdAt).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}</span>
+                      <span className="flex items-center gap-2">
+                        {s.status !== "PAID" && <Badge tone={s.status === "PENDING_PAYMENT" ? "yellow" : "neutral"}>{s.status === "PENDING_PAYMENT" ? "Esperando pago" : "Otra"}</Badge>}
+                        <span className="text-lg font-extrabold tabular-nums">{fmtMXN(s.total)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {/* El detalle (comparación y horas) va al final: primero lo esencial. */}
+          {today.count > 0 && data.yesterday && (
+            <details className="rounded-2xl border-2 border-[#E4D3B3] bg-white">
+              <summary className="puestito-focus flex min-h-14 cursor-pointer items-center px-5 text-lg font-bold">Ver más detalle del día</summary>
+              <div className="p-3">
+                <DailySummary today={today} yesterday={data.yesterday} hourly={data.hourly} topProduct={data.topProduct} cashOpen={!!data.openSession} />
+              </div>
+            </details>
+          )}
         </>
       )}
+    </div>
+  );
+}
+
+function MethodTile({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <div className="rounded-2xl bg-[#F7F0E4] p-3">
+      <dt className="flex items-center gap-1 text-base font-bold text-[#3D392F]">
+        {icon} {label}
+      </dt>
+      <dd className="mt-1 text-xl font-extrabold tabular-nums text-[#302D24]">{fmtMXN(value)}</dd>
     </div>
   );
 }

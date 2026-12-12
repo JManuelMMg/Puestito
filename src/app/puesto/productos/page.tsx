@@ -1,7 +1,8 @@
 "use client";
 
+import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useEffect, useState } from "react";
-import { Card, PageHeader, Btn, Spinner, fmtMXN, inputCls, Field, EmptyState } from "@/components/puestito/ui";
+import { Card, PageHeader, Btn, Spinner, fmtMXN, inputCls, Field } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
 interface Product {
@@ -102,7 +103,7 @@ export default function ProductosPage() {
       )}
 
       {loading ? <Spinner /> : products.length === 0 ? (
-        <EmptyState title="Sin productos" hint="Agrega tu primer producto para empezar a cobrar." />
+        <CanelitoTip title="Agrega tu primer producto">No es obligatorio: puedes cobrar escribiendo el monto. Con productos, tus clientes te encuentran en Puestito y cobras con un toque.</CanelitoTip>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {products.map((p) => (

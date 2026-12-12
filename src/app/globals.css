@@ -622,3 +622,22 @@ body {
   body:has(.ticket-print) .ticket-print * { visibility: visible; }
   body:has(.ticket-print) .ticket-print { position: absolute; left: 0; top: 0; width: 80mm; }
 }
+
+/* Cartel del QR permanente del puesto: oculto en pantalla, a página completa al imprimir. */
+.qr-poster { display: none; }
+@media print {
+  @page { size: letter portrait; margin: 14mm; }
+  body:has(.qr-poster) * { visibility: hidden; }
+  body:has(.qr-poster) .qr-poster,
+  body:has(.qr-poster) .qr-poster * { visibility: visible; }
+  body:has(.qr-poster) .qr-poster {
+    display: flex; flex-direction: column; align-items: center; gap: 10mm;
+    position: absolute; inset: 0; padding: 12mm; text-align: center;
+    color: #302D24; background: #fff; border: 3mm solid #B75D29; border-radius: 8mm;
+  }
+  .qr-poster-kicker { font-size: 30pt; font-weight: 800; color: #B75D29; }
+  .qr-poster-title { font-size: 24pt; font-weight: 800; }
+  .qr-poster-code { padding: 6mm; border: 1mm solid #302D24; border-radius: 4mm; }
+  .qr-poster-steps { font-size: 18pt; font-weight: 600; list-style: decimal; text-align: left; }
+  .qr-poster-foot { font-size: 14pt; margin-top: auto; }
+}
