@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 
@@ -86,6 +88,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = PuestitoPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final totals = _data?['totals'] as Map<String, dynamic>?;
     final byDay = (_data?['byDay'] as List? ?? []).whereType<Map<String, dynamic>>().toList();
@@ -93,8 +96,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     final topProducts = (_data?['topProducts'] as List? ?? []).whereType<Map<String, dynamic>>().toList();
 
     return Scaffold(
+      backgroundColor: p.bgCanvas,
       appBar: AppBar(
-        title: const Text('Analítica'),
+        backgroundColor: p.bgCanvas,
+        title: Text('Reportes', style: PuestitoText.title2(context)),
         actions: [
           DropdownButton<int>(
             value: _days,

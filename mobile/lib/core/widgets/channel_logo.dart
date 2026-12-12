@@ -1,20 +1,20 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../channel/channel_bootstrap_service.dart';
 import '../channel/channel_logo_cubit.dart';
+import '../theme/puestito_tokens.dart';
 
-/// Renders the default Velocity logo (mark + "Velocity" wordmark).
-class VelocityLogo extends StatelessWidget {
+/// Renders the official Puestito wordmark logo.
+class PuestitoWordmarkLogo extends StatelessWidget {
   final double height;
   final double? width;
   final Alignment alignment;
   final BoxFit fit;
 
-  const VelocityLogo({
+  const PuestitoWordmarkLogo({
     super.key,
     required this.height,
     this.width,
@@ -24,23 +24,18 @@ class VelocityLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return SvgPicture.asset(
-      isDark
-          ? 'assets/images/velocity_logo_dark.svg'
-          : 'assets/images/velocity_logo.svg',
-      height: height,
-      width: width,
-      fit: fit,
+    final p = PuestitoPalette.of(context);
+    return Align(
       alignment: alignment,
+      child: Text(
+        'puestito',
+        style: PuestitoText.title2(context, color: p.brandTerracota),
+      ),
     );
   }
 }
 
-/// Store logo configured on the channel in admin (`channel.logoUrl`,
-/// cached at startup by [ChannelBootstrapService]). Shows [fallback] (or
-/// [VelocityLogo] by default) while loading, when the channel has no logo,
-/// or when the image fails.
+/// Store logo configured on the channel, falling back to [PuestitoWordmarkLogo].
 class ChannelLogo extends StatelessWidget {
   final Widget? fallback;
   final double height;
@@ -58,7 +53,7 @@ class ChannelLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final defaultFallback = fallback ??
-        VelocityLogo(
+        PuestitoWordmarkLogo(
           height: height,
           width: width,
           alignment: alignment,

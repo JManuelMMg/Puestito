@@ -11,6 +11,7 @@ import '../../../../core/constants/asset_constants.dart';
 import '../../../../core/api/store_api.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_global_states.dart';
 import '../../../../core/widgets/puestito_ui.dart';
 import '../data/chat_repository.dart';
 
@@ -19,7 +20,14 @@ import '../data/chat_repository.dart';
 /// Consume `POST /api/v1/chat` (contexto `storefront`, público) con el
 /// mismo contrato que el ChatWidget web: reply + suggestions + actions.
 class CanelitoChatScreen extends StatefulWidget {
-  const CanelitoChatScreen({super.key});
+  final String chatContext;
+  final String? stallId;
+
+  const CanelitoChatScreen({
+    super.key,
+    this.chatContext = 'storefront',
+    this.stallId,
+  });
 
   @override
   State<CanelitoChatScreen> createState() => _CanelitoChatScreenState();
@@ -60,7 +68,7 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
   @override
   void initState() {
     super.initState();
-    final w = ChatRepository.welcome;
+    final w = ChatRepository.welcomeFor(widget.chatContext);
     _messages.add(_UiMessage(
       isUser: false,
       text: w.reply,
@@ -96,6 +104,8 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
       return;
     }
     if (!_speechReady) {
+      final allow = await PuestitoGlobalStates.requestMicrophoneDialog(context);
+      if (!allow || !mounted) return;
       _speechReady = await _speech.initialize();
       if (!_speechReady) {
         if (mounted) {
@@ -185,6 +195,8 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
         text,
         history: _history,
         conversationId: _conversationId,
+        context: widget.chatContext,
+        stallId: widget.stallId,
       );
       _conversationId = reply.conversationId ?? _conversationId;
       _history.add(ChatHistoryEntry('assistant', reply.reply));
@@ -220,6 +232,95 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
     }
   }
 
+  Future<void> _openHistory() async {
+    final p = PuestitoPalette.of(context);
+    List<Map<String, dynamic>> convs = [];
+    try {
+      convs = await _repo.conversations();
+    } catch (_) {}
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Historial con Canelito', style: PuestitoText.title3(ctx)),
+              const SizedBox(height: 12),
+              if (convs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    'Aún no tienes conversaciones guardadas.',
+                    style: PuestitoText.subhead(ctx),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: convs.length,
+                    separatorBuilder: (_, _) =>
+                        Divider(height: 1, color: p.separator),
+                    itemBuilder: (_, i) {
+                      final c = convs[i];
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: p.fillTerracotaTint,
+                          child: Icon(Icons.chat_bubble_outline_rounded,
+                              size: 18, color: p.brandTerracota),
+                        ),
+                        title: Text(
+                          c['title']?.toString() ?? 'Conversación',
+                          style: PuestitoText.headline(ctx),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          c['updatedAt']?.toString().substring(0, 10) ?? '',
+                          style: PuestitoText.footnote(ctx),
+                        ),
+                        onTap: () async {
+                          final id = c['id']?.toString();
+                          Navigator.pop(ctx);
+                          if (id == null) return;
+                          try {
+                            final msgs = await _repo.conversationMessages(id);
+                            if (!mounted || msgs.isEmpty) return;
+                            setState(() {
+                              _conversationId = id;
+                              _history
+                                ..clear()
+                                ..addAll(msgs);
+                              _messages
+                                ..clear()
+                                ..addAll(msgs.map((m) => _UiMessage(
+                                      isUser: m.role == 'user',
+                                      text: m.content,
+                                    )));
+                            });
+                            _scrollToEnd();
+                          } catch (_) {}
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
@@ -247,6 +348,12 @@ class _CanelitoChatScreenState extends State<CanelitoChatScreen> {
               child: Row(
                 children: [
                   const PuestitoIconWell(icon: Icons.chevron_left_rounded),
+                  const SizedBox(width: 10),
+                  PuestitoIconWell(
+                    icon: Icons.history_rounded,
+                    tooltip: 'Historial',
+                    onTap: _openHistory,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

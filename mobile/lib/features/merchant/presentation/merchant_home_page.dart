@@ -11,8 +11,10 @@ import '../../../../core/widgets/puestito_ui.dart';
 import '../../chat/presentation/canelito_chat_screen.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
+import 'admin/admin_hub_page.dart';
 import 'admin/markets_page.dart';
 import 'analytics_page.dart';
+import 'bank_account_page.dart';
 import 'cash_page.dart';
 import 'customers_page.dart';
 import 'inventory_page.dart';
@@ -20,10 +22,12 @@ import 'marketplace_page.dart';
 import 'merchant_auth_cubit.dart';
 import 'merchant_login_page.dart';
 import 'notifications_page.dart';
+import 'onboarding/merchant_onboarding_page.dart';
 import 'orders_page.dart';
 import 'pos_page.dart';
 import 'products_page.dart';
 import 'sales_page.dart';
+import 'telegram_link_page.dart';
 
 /// Punto de entrada del módulo "Puesto" (Comerciante).
 /// Diseño Figma: `Puestito · Dashboard` (node 66:3) + 5-tab floating shell.
@@ -211,7 +215,12 @@ class _MerchantHomeState extends State<_MerchantHome> {
           : Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: CanelitoFloatingButton(
-                onTap: () => _open(const CanelitoChatScreen()),
+                onTap: () => _open(
+                  CanelitoChatScreen(
+                    chatContext: _canAdmin ? 'admin' : 'seller',
+                    stallId: _selectedStallId,
+                  ),
+                ),
               ),
             ),
       bottomNavigationBar: PuestitoFloatingTabBar(
@@ -514,6 +523,13 @@ class _MerchantHomeState extends State<_MerchantHome> {
                                 if (_canAdmin) ...[
                                   Divider(height: 1, color: p.separator),
                                   _ModuleRow(
+                                    icon: Icons.admin_panel_settings_outlined,
+                                    title: 'Panel de administración',
+                                    subtitle: 'Organizaciones, mercados y reportes',
+                                    onTap: () => _open(const AdminHubPage()),
+                                  ),
+                                  Divider(height: 1, color: p.separator),
+                                  _ModuleRow(
                                     icon: Icons.store_mall_directory_outlined,
                                     title: 'Administración de mercados',
                                     subtitle: 'Mercados y puestos',
@@ -653,6 +669,21 @@ class _MerchantHomeState extends State<_MerchantHome> {
                     onTap: () => _open(const CashPage()),
                   ),
                 ],
+                Divider(height: 1, color: p.separator),
+                _ModuleRow(
+                  icon: Icons.account_balance_outlined,
+                  title: 'Métodos de cobro (CLABE)',
+                  subtitle: 'Cuenta bancaria para cobros CoDi',
+                  onTap: () => _open(const BankAccountPage()),
+                ),
+                Divider(height: 1, color: p.separator),
+                Divider(height: 1, color: p.separator),
+                _ModuleRow(
+                  icon: Icons.send_outlined,
+                  title: 'Reportes y Telegram',
+                  subtitle: 'Vincular bot de avisos del puesto',
+                  onTap: () => _open(const TelegramLinkPage()),
+                ),
               ],
             ),
           ),

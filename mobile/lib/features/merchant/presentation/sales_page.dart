@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/puestito_api.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 import 'codi_payment_page.dart';
@@ -85,53 +87,106 @@ class _SalesPageState extends State<SalesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ventas'),
-        actions: [
-          IconButton(
-            onPressed: _exportCsv,
-            icon: const Icon(Icons.ios_share),
-            tooltip: 'Exportar CSV',
-          ),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-        ],
+      backgroundColor: p.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: PuestitoTopBar(
+                trailing: [
+                  PuestitoIconWell(
+                    icon: Icons.ios_share_rounded,
+                    tooltip: 'Exportar CSV',
+                    onTap: _exportCsv,
+                  ),
+                  PuestitoIconWell(
+                    icon: Icons.refresh_rounded,
+                    tooltip: 'Actualizar',
+                    onTap: _load,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: Text('Ventas', style: PuestitoText.largeTitle(context)),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? PuestitoStateView(
+                          title: 'Error al cargar ventas',
+                          subtitle: _error!,
+                          primaryActionLabel: 'Reintentar',
+                          onPrimaryAction: _load,
+                        )
+                      : _sales.isEmpty
+                          ? const PuestitoStateView(
+                              title: 'Sin ventas registradas',
+                              subtitle:
+                                  'Las ventas en efectivo y CoDi aparecerán aquí.',
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _load,
+                              child: ListView(
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                                children: [
+                                  PuestitoCard(
+                                    padding: EdgeInsets.zero,
+                                    child: Column(
+                                      children: [
+                                        for (int i = 0;
+                                            i < _sales.length;
+                                            i++) ...[
+                                          if (i > 0)
+                                            Divider(
+                                                height: 1, color: p.separator),
+                                          ListTile(
+                                            leading: CircleAvatar(
+                                              backgroundColor:
+                                                  _statusColor(_sales[i].status)
+                                                      .withValues(alpha: 0.15),
+                                              child: Icon(
+                                                Icons.receipt_long_rounded,
+                                                color: _statusColor(
+                                                    _sales[i].status),
+                                                size: 20,
+                                              ),
+                                            ),
+                                            title: Text(_sales[i].number,
+                                                style: PuestitoText.headline(
+                                                    context)),
+                                            subtitle: Text(
+                                              '${_statusLabel(_sales[i].status)} · ${_sales[i].createdAt.length > 16 ? _sales[i].createdAt.substring(0, 16).replaceAll('T', ' ') : _sales[i].createdAt}',
+                                              style:
+                                                  PuestitoText.footnote(context),
+                                            ),
+                                            trailing: Text(
+                                              '\$${_sales[i].total.toStringAsFixed(2)}',
+                                              style: PuestitoText.headline(
+                                                  context),
+                                            ),
+                                            onTap: () =>
+                                                _openDetail(_sales[i]),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+            ),
+          ],
+        ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
-              : _sales.isEmpty
-                  ? const Center(child: Text('Sin ventas registradas'))
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _sales.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        final s = _sales[i];
-                        return Card(
-                          color: isDark ? AppColors.neutral800 : AppColors.white,
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: _statusColor(s.status).withValues(alpha: 0.15),
-                              child: Icon(Icons.receipt, color: _statusColor(s.status), size: 20),
-                            ),
-                            title: Text(s.number, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text(
-                              '${_statusLabel(s.status)} · ${s.createdAt.length > 16 ? s.createdAt.substring(0, 16).replaceAll('T', ' ') : s.createdAt}',
-                              style: TextStyle(fontSize: 12, color: isDark ? AppColors.neutral400 : AppColors.neutral500),
-                            ),
-                            trailing: Text(
-                              '\$${s.total.toStringAsFixed(2)}',
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                            ),
-                            onTap: () => _openDetail(s),
-                          ),
-                        );
-                      },
-                    ),
     );
   }
 
@@ -306,12 +361,48 @@ class _SaleDetailSheetState extends State<_SaleDetailSheet> {
             ),
           ),
           const SizedBox(height: 20),
+          PuestitoTintedButton(
+            label: 'Ver comprobante',
+            leadingIcon: Icons.receipt_outlined,
+            onPressed: _busy
+                ? null
+                : () async {
+                    try {
+                      final rec = await widget.repository.saleReceipt(sale.id);
+                      if (!context.mounted) return;
+                      await showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text('Comprobante ${sale.number}'),
+                          content: Text(
+                            rec['receiptText']?.toString() ??
+                                'Total: \$${sale.total.toStringAsFixed(2)}\nEstado: ${sale.status}',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Cerrar'),
+                            ),
+                          ],
+                        ),
+                      );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.toString())),
+                        );
+                      }
+                    }
+                  },
+          ),
           if (canRetryCodi)
-            FilledButton.icon(
-              onPressed: _busy ? null : _retryCodi,
-              icon: const Icon(Icons.qr_code_2),
-              label: const Text('Reintentar cobro CoDi'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary500, padding: const EdgeInsets.symmetric(vertical: 12)),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: PuestitoPrimaryButton(
+                label: 'Reintentar cobro CoDi',
+                leadingIcon: Icons.qr_code_2_rounded,
+                onPressed: _busy ? null : _retryCodi,
+              ),
             ),
           if (canRefund) ...[
             const SizedBox(height: 8),

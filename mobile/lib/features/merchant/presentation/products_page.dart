@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/puestito_api.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
+import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
 import 'export_csv.dart';
@@ -119,100 +121,90 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = PuestitoPalette.of(context);
     final canWrite = _user?.hasPermission('product:write') ?? false;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Productos'),
-        actions: [
-          IconButton(
-            onPressed: () => shareCsvExport(
-              context,
-              _repo,
-              'products',
-              stallId: _stallId,
-              subject: 'Productos Puestito',
-            ),
-            icon: const Icon(Icons.ios_share),
-            tooltip: 'Exportar CSV',
-          ),
-        ],
-      ),
+      backgroundColor: p.bgCanvas,
       floatingActionButton: canWrite
           ? FloatingActionButton.extended(
+              backgroundColor: p.brandTerracota,
+              foregroundColor: p.onBrand,
               onPressed: () => _editProduct(),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('Nuevo'),
             )
           : null,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-              children: [
-                if (_stalls.length > 1)
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _stallId,
-                      decoration: const InputDecoration(
-                        labelText: 'Puesto',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                      items: _stalls
-                          .map((s) => DropdownMenuItem(value: s.id, child: Text(s.label)))
-                          .toList(),
-                      onChanged: (v) async {
-                        if (v == null) return;
-                        await PuestitoApi.selectStall(v);
-                        setState(() => _stallId = v);
-                        _load();
-                      },
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: PuestitoTopBar(
+                trailing: [
+                  PuestitoIconWell(
+                    icon: Icons.ios_share_rounded,
+                    tooltip: 'Exportar CSV',
+                    onTap: () => shareCsvExport(
+                      context,
+                      _repo,
+                      'products',
+                      stallId: _stallId,
+                      subject: 'Productos Puestito',
                     ),
                   ),
-                if (_stalls.length > 1) const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar…',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: isDark ? AppColors.neutral800 : AppColors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onSubmitted: (v) => _load(q: v.trim().isEmpty ? null : v.trim()),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(child: Text(_error!))
-                    : _products.isEmpty
-                        ? const Center(child: Text('Sin productos'))
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-                            itemCount: _products.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (_, i) => _ProductTile(
-                              product: _products[i],
-                              canWrite: canWrite,
-                              onEdit: () => _editProduct(_products[i]),
-                              onDelete: () => _delete(_products[i]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Productos', style: PuestitoText.largeTitle(context)),
+                  const SizedBox(height: 12),
+                  PuestitoSearchField(
+                    controller: _searchController,
+                    hintText: 'Buscar producto…',
+                    onSubmitted: (v) =>
+                        _load(q: v.trim().isEmpty ? null : v.trim()),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? PuestitoStateView(
+                          title: 'Error al cargar productos',
+                          subtitle: _error!,
+                          primaryActionLabel: 'Reintentar',
+                          onPrimaryAction: _load,
+                        )
+                      : _products.isEmpty
+                          ? const PuestitoStateView(
+                              title: 'Sin productos',
+                              subtitle:
+                                  'Agrega productos para empezar a vender en tu puesto.',
+                            )
+                          : ListView.separated(
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 6, 20, 90),
+                              itemCount: _products.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (_, i) => _ProductTile(
+                                product: _products[i],
+                                canWrite: canWrite,
+                                onEdit: () => _editProduct(_products[i]),
+                                onDelete: () => _delete(_products[i]),
+                              ),
                             ),
-                          ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

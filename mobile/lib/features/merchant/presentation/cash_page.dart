@@ -248,8 +248,16 @@ class _CashPageState extends State<CashPage> {
 
   Future<void> _closeCash(CashSession session) async {
     final p = PuestitoPalette.of(context);
+    double expected = _expectedFor(session);
+    try {
+      final preview = await _repo.cashPreview(session.id);
+      if (preview['expectedCash'] != null) {
+        expected = toDouble(preview['expectedCash']);
+      }
+    } catch (_) {}
+    if (!mounted) return;
     final countedCtrl = TextEditingController(
-      text: _expectedFor(session).toStringAsFixed(2),
+      text: expected.toStringAsFixed(2),
     );
     final notesCtrl = TextEditingController();
     final ok = await showModalBottomSheet<bool>(
@@ -259,44 +267,63 @@ class _CashPageState extends State<CashPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Corte de caja', style: PuestitoText.title2(ctx)),
-            const SizedBox(height: 6),
-            Text(
-              'Cuenta el efectivo físico y confirma el cierre.',
-              style: PuestitoText.subhead(ctx),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final counted = double.tryParse(countedCtrl.text.trim()) ?? 0;
+          final diff = counted - expected;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
-            const SizedBox(height: 16),
-            PuestitoFormField(
-              label: 'Efectivo contado (\$)',
-              hintText: '0.00',
-              controller: countedCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Corte de caja', style: PuestitoText.title2(ctx)),
+                const SizedBox(height: 6),
+                Text(
+                  'Efectivo esperado: \$${expected.toStringAsFixed(2)}',
+                  style: PuestitoText.subheadSemibold(ctx),
+                ),
+                const SizedBox(height: 14),
+                PuestitoFormField(
+                  label: 'Efectivo contado (\$)',
+                  hintText: '0.00',
+                  controller: countedCtrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (_) => setSheet(() {}),
+                ),
+                const SizedBox(height: 10),
+                PuestitoInfoBanner(
+                  icon: diff.abs() < 0.01
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.info_outline_rounded,
+                  text: diff.abs() < 0.01
+                      ? 'Arqueo cuadrado sin diferencia.'
+                      : 'Diferencia: ${diff >= 0 ? '+' : ''}\$${diff.toStringAsFixed(2)}',
+                  backgroundColor:
+                      diff.abs() < 0.01 ? p.fillOlivaTint : p.fillMostazaTint,
+                  iconColor: diff.abs() < 0.01 ? p.textOliva : p.textMostaza,
+                ),
+                const SizedBox(height: 12),
+                PuestitoFormField(
+                  label: 'Notas de cierre (opcional)',
+                  hintText: 'Observaciones del turno',
+                  controller: notesCtrl,
+                ),
+                const SizedBox(height: 20),
+                PuestitoPrimaryButton(
+                  label: 'Confirmar cierre de caja',
+                  onPressed: () => Navigator.pop(ctx, true),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            PuestitoFormField(
-              label: 'Notas de cierre (opcional)',
-              hintText: 'Observaciones del turno',
-              controller: notesCtrl,
-            ),
-            const SizedBox(height: 20),
-            PuestitoPrimaryButton(
-              label: 'Confirmar cierre de caja',
-              onPressed: () => Navigator.pop(ctx, true),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
     if (ok != true) return;

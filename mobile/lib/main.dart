@@ -48,13 +48,13 @@ void main() async {
     debugPrint('Channel bootstrap error: $e');
   }
 
-  runApp(BagistoApp(prefs: prefs));
+  runApp(PuestitoApp(prefs: prefs));
 }
 
-class BagistoApp extends StatelessWidget {
+class PuestitoApp extends StatelessWidget {
   final SharedPreferences prefs;
 
-  const BagistoApp({super.key, required this.prefs});
+  const PuestitoApp({super.key, required this.prefs});
 
   @override
   Widget build(BuildContext context) {

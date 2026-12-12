@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/recently_viewed/recently_viewed_products_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/puestito_tokens.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/wishlist/wishlist_cubit.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -149,7 +150,7 @@ class _ProductDetailView extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: isDark ? AppColors.neutral900 : AppColors.white,
+        backgroundColor: PuestitoPalette.of(context).bgCanvas,
         body: Column(
           children: [
             // ── AppBar ──

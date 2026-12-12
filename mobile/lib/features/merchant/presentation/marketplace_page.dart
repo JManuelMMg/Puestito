@@ -7,6 +7,8 @@ import '../../../../core/widgets/puestito_form_field.dart';
 import '../../../../core/widgets/puestito_ui.dart';
 import '../data/merchant_models.dart';
 import '../data/merchant_repository.dart';
+import 'market_map_page.dart';
+import 'stall_detail_page.dart';
 
 /// Marketplace para compradores — Figma `Puestito · Explorar mercados` (69:273),
 /// `Detalle de mercado` (72:3) y `Tu pedido` (71:2).
@@ -370,7 +372,21 @@ class _MarketplacePageState extends State<MarketplacePage> {
                         style: PuestitoText.callout(context),
                       ),
                       if (market != null) ...[
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            PuestitoChip(
+                              label: 'Mapa y cómo llegar',
+                              icon: Icons.map_outlined,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => MarketMapPage(market: market),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         PuestitoSearchField(
                           controller: _searchController,
                           hintText: 'Buscar productos en ${market.name}',
@@ -618,46 +634,59 @@ class _MarketplacePageState extends State<MarketplacePage> {
             children: [
               for (int i = 0; i < _stalls.length; i++) ...[
                 if (i > 0) Divider(height: 1, color: p.separator),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 12),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: p.fillTerracotaTint,
-                        child: Text(
-                          _stalls[i].name.isNotEmpty
-                              ? _stalls[i].name[0].toUpperCase()
-                              : 'P',
-                          style: PuestitoText.headline(
-                            context,
-                            color: p.brandTerracota,
+                InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => StallDetailPage(
+                        stall: _stalls[i],
+                        marketName: _selectedMarket?.name ?? 'Mercado',
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 22,
+                          backgroundColor: p.fillTerracotaTint,
+                          child: Text(
+                            _stalls[i].name.isNotEmpty
+                                ? _stalls[i].name[0].toUpperCase()
+                                : 'P',
+                            style: PuestitoText.headline(
+                              context,
+                              color: p.brandTerracota,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _stalls[i].name,
-                              style: PuestitoText.headline(context),
-                            ),
-                            Text(
-                              'Local ${_stalls[i].number}${_stalls[i].zone != null ? ' · ${_stalls[i].zone}' : ''}',
-                              style: PuestitoText.footnote(context),
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _stalls[i].name,
+                                style: PuestitoText.headline(context),
+                              ),
+                              Text(
+                                'Local ${_stalls[i].number}${_stalls[i].zone != null ? ' · ${_stalls[i].zone}' : ''}',
+                                style: PuestitoText.footnote(context),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (_stalls[i].rating != null)
-                        Text(
-                          '★ ${_stalls[i].rating!.toStringAsFixed(1)}',
-                          style: PuestitoText.footnoteSemibold(context),
-                        ),
-                    ],
+                        if (_stalls[i].rating != null)
+                          Text(
+                            '★ ${_stalls[i].rating!.toStringAsFixed(1)}',
+                            style: PuestitoText.footnoteSemibold(context),
+                          ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right_rounded,
+                            color: p.labelTertiary),
+                      ],
+                    ),
                   ),
                 ),
               ],
