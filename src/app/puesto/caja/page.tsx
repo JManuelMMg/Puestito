@@ -1,6 +1,6 @@
 "use client";
 
-import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
+import { CanelitoSticker, CanelitoToast } from "@/components/puestito/canelito-sticker";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Banknote, Landmark, MinusCircle, PlusCircle } from "lucide-react";
 import { Card, PageHeader, fmtMXN, inputCls, Spinner } from "@/components/puestito/ui";
@@ -67,6 +67,7 @@ export default function CajaPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
+  const [moveSaved, setMoveSaved] = useState(false);
 
   async function load(sid: string) {
     const res = await apiFetch(`/api/v1/cash/sessions?stallId=${sid}`);
@@ -125,6 +126,8 @@ export default function CajaPage() {
     const r = await post("/api/v1/cash/movements", { cashSessionId: openSession.id, type: move.type, amount: Number(move.amount), description: move.description || undefined });
     if (!r.ok) return setError(r.error ?? "No se pudo guardar");
     setMove(null);
+    setMoveSaved(true);
+    setTimeout(() => setMoveSaved(false), 2600);
   }
 
   async function startCut() {
@@ -279,6 +282,7 @@ export default function CajaPage() {
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <PageHeader title="Caja" subtitle="Abre en la mañana, anota gastos y haz tu corte al cerrar" />
+      <CanelitoToast show={moveSaved} sticker="movimiento-guardado" text="Movimiento guardado" />
 
       {stalls.length > 1 && (
         <select aria-label="Puesto" className={inputCls} value={stallId} onChange={(e) => { setStallId(e.target.value); void load(e.target.value); }}>
@@ -294,7 +298,7 @@ export default function CajaPage() {
       {!openSession ? (
         <>
           {history.length === 0 && (
-            <CanelitoTip title="Abre tu caja para llevar las cuentas claras" sticker="efectivo">
+            <CanelitoTip title="Abre tu caja para llevar las cuentas claras" sticker="apertura-de-caja">
               Dime con cuánto efectivo empiezas (el cambio que traes). Al final del día te ayudo a ver si cuadra.
             </CanelitoTip>
           )}

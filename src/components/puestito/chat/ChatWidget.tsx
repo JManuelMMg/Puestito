@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -731,7 +732,8 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
                 >
                   {m.role === "user" ? m.content : <BotText text={m.content} />}
                   {m.role === "assistant" && m.streaming && !m.content && (
-                    <span className="inline-flex gap-1 py-1">
+                    <span className="inline-flex items-center gap-1 py-1">
+                      <CanelitoSticker name="escribiendo-respuesta" size={48} motion="float" className="mr-1" />
                       {[0, 1, 2].map((d) => (
                         <span
                           key={d}

@@ -14,6 +14,13 @@ export const CANELITO_STICKERS = [
   "pagar-en-efectivo", "pago-aprobado", "pago-facil", "pago-recibido", "para-ti", "procesando-tarjeta",
   "regalo", "revisando", "salir", "sin-internet", "soporte", "soporte-1", "soporte-2", "todo-listo",
   "ubicacion", "ubicacion-2", "ver-menu",
+  // Segunda tanda (recortados sin la leyenda inferior del pliego original).
+  "agregado-al-carrito", "apertura-de-caja", "cerrar-sesion", "codi-cobro-cancelado", "codi-esperando-pago",
+  "codi-pago-expirado", "como-llegar", "cuenta-perfil", "escribiendo-respuesta", "formas-de-pago",
+  "iniciar-sesion", "inicio-comprador", "inventario-actualizado", "mis-pedidos", "movimiento-guardado",
+  "notificaciones", "pago-en-efectivo", "pago-por-voz", "pedido-aceptado", "pedidos-listos",
+  "permiso-de-microfono", "producto-agotado", "reportes-administracion", "resenas-del-puesto",
+  "seleccionar-mercado", "tu-pedido",
 ] as const;
 export type CanelitoStickerName = (typeof CANELITO_STICKERS)[number];
 
@@ -53,5 +60,22 @@ export function CanelitoSticker({
       className={`canelito-sticker select-none object-contain ${motion !== "none" ? `canelito-sticker--${motion}` : ""} ${className}`}
       style={{ width: size, height: size }}
     />
+  );
+}
+
+/**
+ * Aviso flotante breve con Canelito ("Movimiento guardado", "Agregado al carrito").
+ * El padre decide cuándo se muestra y lo oculta tras unos segundos; se anuncia a lectores de pantalla.
+ */
+export function CanelitoToast({ show, sticker, text }: { show: boolean; sticker: CanelitoStickerName; text: string }) {
+  return (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-[80] flex justify-center px-4">
+      {show && (
+        <div className="canelito-toast flex items-center gap-3 rounded-3xl border-2 border-[#E4D3B3] bg-[#FFFBF3] py-2 pl-2 pr-5 text-lg font-bold text-[#302D24] shadow-[0_12px_32px_rgba(48,45,36,0.18)]">
+          <CanelitoSticker name={sticker} size={64} motion="pop" />
+          {text}
+        </div>
+      )}
+    </div>
   );
 }

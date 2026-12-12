@@ -112,7 +112,7 @@ export default function PedidosPage() {
       </div>
 
       {loading ? <Spinner /> : filtered.length === 0 ? (
-        <CanelitoTip title="Sin pedidos por ahora" sticker="descansando" motion="nap">Cuando un cliente te aparte algo desde Puestito, te aviso aquí para que lo prepares y le digas que ya está listo.</CanelitoTip>
+        <CanelitoTip title="Sin pedidos por ahora" sticker={filter === "READY" ? "pedidos-listos" : "descansando"} motion={filter === "READY" ? "float" : "nap"}>Cuando un cliente te aparte algo desde Puestito, te aviso aquí para que lo prepares y le digas que ya está listo.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {filtered.map((o) => (

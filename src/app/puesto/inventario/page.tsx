@@ -1,5 +1,6 @@
 "use client";
 
+import { CanelitoToast } from "@/components/puestito/canelito-sticker";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -18,6 +19,7 @@ export default function InventarioPage() {
   const [loading, setLoading] = useState(true);
   const [moveFor, setMoveFor] = useState<string | null>(null);
   const [move, setMove] = useState({ type: "ENTRY", quantity: "", reason: "" });
+  const [saved, setSaved] = useState(false);
 
   async function load(sid?: string) {
     setLoading(true);
@@ -44,13 +46,20 @@ export default function InventarioPage() {
       body: JSON.stringify({ productId, type: move.type, quantity: Number(move.quantity), reason: move.reason || undefined }),
     });
     const j = await res.json();
-    if (j.ok) { setMoveFor(null); setMove({ type: "ENTRY", quantity: "", reason: "" }); load(stallId || undefined); }
+    if (j.ok) {
+      setMoveFor(null);
+      setMove({ type: "ENTRY", quantity: "", reason: "" });
+      load(stallId || undefined);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2600);
+    }
     else alert(j.error ?? "Error");
   }
 
   return (
     <div className="space-y-4">
       <PageHeader title="Inventario" subtitle="Existencias y movimientos de tu puesto" />
+      <CanelitoToast show={saved} sticker="inventario-actualizado" text="Inventario actualizado" />
 
       {stalls.length > 1 && (
         <select className={inputCls} value={stallId} onChange={(e) => { setStallId(e.target.value); load(e.target.value); }}>

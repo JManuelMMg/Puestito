@@ -116,7 +116,7 @@ export default function StoreCheckout() {
     return (
       <div className="max-w-2xl mx-auto py-10">
         <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8 text-center">
-          <CanelitoSticker name={paymentMethod === "CODI" ? "pagar-con-codi" : "todo-listo"} size={128} motion="pop" className="mx-auto mb-2" />
+          <CanelitoSticker name={paymentMethod === "CODI" ? "pagar-con-codi" : "tu-pedido"} size={128} motion="pop" className="mx-auto mb-2" />
           <h1 className="text-2xl font-bold text-[#302D24]">¡Pedido confirmado!</h1>
           <p className="text-[#6E675A] mt-2">
             {paymentMethod === "CODI"
@@ -263,7 +263,9 @@ export default function StoreCheckout() {
           </div>
 
           <div className="bg-white rounded-2xl border border-[#E4D8C3] p-5 space-y-3">
-            <h2 className="font-bold text-[#302D24]">Pago</h2>
+            <h2 className="flex items-center gap-2 font-bold text-[#302D24]">
+              <CanelitoSticker name="formas-de-pago" size={56} motion="none" /> Pago
+            </h2>
             <label className="flex items-start gap-3 rounded-xl border border-[#E4D8C3] p-3 cursor-pointer has-[:checked]:border-[#9A4A20] has-[:checked]:bg-[#F3E9D7]">
               <input
                 type="radio"

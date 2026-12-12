@@ -319,13 +319,13 @@ export default function CobrarRapidoPage() {
             <div className="w-full max-w-md space-y-3">
               {phase === "waiting" && (
                 <p role="status" className="flex items-center justify-center gap-2 text-lg font-semibold">
-                  <span className="pulso h-3 w-3 rounded-full bg-[#1E7A4C]" aria-hidden /> Esperando el pago… te avisamos con sonido
+                  <CanelitoSticker name="codi-esperando-pago" size={56} motion="float" /> Esperando el pago… te avisamos con sonido
                 </p>
               )}
               {phase === "expired" && (
                 <>
                   <p role="alert" className="flex items-center justify-center gap-2 rounded-2xl bg-[#FFF1D6] p-3 text-lg font-semibold text-[#5C3B00]">
-                    <CanelitoSticker name="espera" size={64} motion="float" /> Nadie pagó a tiempo. Genera otro QR.
+                    <CanelitoSticker name="codi-pago-expirado" size={64} motion="nap" /> Nadie pagó a tiempo. Genera otro QR.
                   </p>
                   <button
                     type="button"
@@ -365,7 +365,7 @@ export default function CobrarRapidoPage() {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-[#1E7A4C] px-5 text-center text-white">
         <span className="grid h-40 w-40 place-items-center rounded-full bg-[#F7F0E4] shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
-          <CanelitoSticker name="pagar-en-efectivo" size={128} motion="pop" priority />
+          <CanelitoSticker name="pago-en-efectivo" size={128} motion="pop" priority />
         </span>
         <p className="text-3xl font-extrabold">Cobro en efectivo listo</p>
         <p className="font-display text-[clamp(3.5rem,18vw,7rem)] font-extrabold leading-none tabular-nums">{fmtMXN(step.amount)}</p>

@@ -101,7 +101,7 @@ export default function PedidoPage({ params }: { params: Promise<{ id: string }>
           </div>
         ) : (
           <div className="rounded-3xl bg-[#F3E9D7] p-6 text-center">
-            <CanelitoSticker key={order.status} name={order.status === "CONFIRMED" ? "en-camino" : "espera"} size={112} motion="float" className="mx-auto" />
+            <CanelitoSticker key={order.status} name={order.status === "CONFIRMED" ? "pedido-aceptado" : "espera"} size={112} motion="float" className="mx-auto" />
             <p className="text-lg font-semibold text-[#3D392F]">Pedido {order.number}</p>
             {order.readyBy ? (
               <p className="mt-1 flex items-center justify-center gap-2 text-3xl font-extrabold text-[#302D24]">
