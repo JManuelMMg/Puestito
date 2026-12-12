@@ -14,10 +14,10 @@ function HourTooltip({ active, payload }: { active?: boolean; payload?: { payloa
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-xs shadow-md">
+    <div className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-base shadow-md">
       <p className="font-semibold text-[#302D24]">{p.hour}</p>
       <p className="tabular-nums text-[#302D24]">{fmt(p.total)}</p>
-      <p className="text-[#6E675A]">{p.count} {p.count === 1 ? "venta" : "ventas"}</p>
+      <p className="text-[#3D392F]">{p.count} {p.count === 1 ? "venta" : "ventas"}</p>
     </div>
   );
 }

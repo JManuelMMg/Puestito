@@ -89,7 +89,7 @@ export default function CajaPage() {
           {stalls.map((s) => <option key={s.id} value={s.id}>Puesto {s.number}</option>)}
         </select>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-base text-red-600">{error}</p>}
 
       {!openSession ? (
         <Card className="p-5 space-y-3">
@@ -104,9 +104,9 @@ export default function CajaPage() {
           <Card className="p-5 space-y-3">
             <div className="flex justify-between items-center">
               <h2 className="font-bold">Sesión abierta</h2>
-              <span className="text-xs text-stone-400">Desde {new Date(openSession.openedAt).toLocaleTimeString("es-MX")}</span>
+              <span className="text-base text-[#3D392F]">Desde {new Date(openSession.openedAt).toLocaleTimeString("es-MX")}</span>
             </div>
-            <p className="text-sm text-stone-500">Fondo inicial: <b>{fmtMXN(openSession.openingFloat)}</b></p>
+            <p className="text-base text-[#3D392F]">Fondo inicial: <b>{fmtMXN(openSession.openingFloat)}</b></p>
 
             <div className="grid grid-cols-2 gap-2">
               <select className={inputCls} value={move.type} onChange={(e) => setMove({ ...move, type: e.target.value })}>
@@ -136,13 +136,13 @@ export default function CajaPage() {
       {closing && (
         <Card className="p-5">
           <h2 className="font-bold mb-3">Último corte</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-            <div><p className="text-stone-400 text-xs">Ventas efectivo</p><p className="font-bold">{fmtMXN(closing.cashSales)}</p></div>
-            <div><p className="text-stone-400 text-xs">Ventas CoDi</p><p className="font-bold">{fmtMXN(closing.codiSales)}</p></div>
-            <div><p className="text-stone-400 text-xs">Mixtas</p><p className="font-bold">{fmtMXN(closing.mixedSales)}</p></div>
-            <div><p className="text-stone-400 text-xs">Reembolsos</p><p className="font-bold">{fmtMXN(closing.refunds)}</p></div>
-            <div><p className="text-stone-400 text-xs">Gastos</p><p className="font-bold">{fmtMXN(closing.expenses)}</p></div>
-            <div><p className="text-stone-400 text-xs">Diferencia</p><p className={`font-bold ${Number(closing.difference) === 0 ? "text-emerald-600" : "text-red-600"}`}>{fmtMXN(closing.difference)}</p></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-base">
+            <div><p className="text-[#3D392F] text-base">Ventas efectivo</p><p className="font-bold">{fmtMXN(closing.cashSales)}</p></div>
+            <div><p className="text-[#3D392F] text-base">Ventas CoDi</p><p className="font-bold">{fmtMXN(closing.codiSales)}</p></div>
+            <div><p className="text-[#3D392F] text-base">Mixtas</p><p className="font-bold">{fmtMXN(closing.mixedSales)}</p></div>
+            <div><p className="text-[#3D392F] text-base">Reembolsos</p><p className="font-bold">{fmtMXN(closing.refunds)}</p></div>
+            <div><p className="text-[#3D392F] text-base">Gastos</p><p className="font-bold">{fmtMXN(closing.expenses)}</p></div>
+            <div><p className="text-[#3D392F] text-base">Diferencia</p><p className={`font-bold ${Number(closing.difference) === 0 ? "text-emerald-600" : "text-red-600"}`}>{fmtMXN(closing.difference)}</p></div>
           </div>
         </Card>
       )}
@@ -152,7 +152,7 @@ export default function CajaPage() {
           <h2 className="font-bold px-5 py-4 border-b border-[#E4D8C3]">Historial de cortes</h2>
           <ul className="divide-y divide-[#EFE3C9]">
             {sessions.filter((s) => s.status === "CLOSED").slice(0, 10).map((s) => (
-              <li key={s.id} className="px-5 py-3 flex justify-between text-sm">
+              <li key={s.id} className="px-5 py-3 flex justify-between text-base">
                 <span>{new Date(s.openedAt).toLocaleDateString("es-MX")} → {s.closedAt ? new Date(s.closedAt).toLocaleDateString("es-MX") : ""}</span>
                 <span className="font-semibold">{s.closing ? fmtMXN(s.closing.expectedCash) : "—"} esperado</span>
               </li>

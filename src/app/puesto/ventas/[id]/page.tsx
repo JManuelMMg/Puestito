@@ -13,7 +13,7 @@ export default function VentaTicketPage({ params }: { params: Promise<{ id: stri
       <Link
         href="/puesto/ventas"
         aria-label="Volver a ventas"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B75D29] hover:underline print:hidden"
+        className="inline-flex items-center gap-1.5 text-base font-semibold text-[#B75D29] hover:underline print:hidden"
       >
         <ArrowLeft size={16} aria-hidden /> Ventas
       </Link>

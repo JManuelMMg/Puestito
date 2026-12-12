@@ -35,13 +35,13 @@ export default function DailySummary({ today, yesterday, hourly = [], topProduct
       <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="resumen-hoy" className="text-sm font-semibold text-[#6E675A]">Hoy vendiste</h2>
+            <h2 id="resumen-hoy" className="text-base font-semibold text-[#3D392F]">Hoy vendiste</h2>
             <p className="font-display mt-1 text-5xl font-extrabold tracking-[-0.04em] text-[#1f1d18] tabular-nums sm:text-6xl">
               {fmtMXN(total)}
             </p>
             {diff != null ? (
               <p
-                className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-bold ${
+                className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-base font-bold ${
                   diff >= 0 ? "bg-[#E6F3EC] text-[#1E7A4C]" : "bg-[#FBEAEA] text-[#A12626]"
                 }`}
               >
@@ -51,7 +51,7 @@ export default function DailySummary({ today, yesterday, hourly = [], topProduct
                 <span className="font-medium opacity-75">a esta hora</span>
               </p>
             ) : (
-              <p className="mt-2 text-sm text-[#6E675A]">Ayer a esta hora: {fmtMXN(base)}</p>
+              <p className="mt-2 text-base text-[#3D392F]">Ayer a esta hora: {fmtMXN(base)}</p>
             )}
           </div>
           <Badge tone={cashOpen ? "green" : "yellow"}>{cashOpen ? "Caja abierta" : "Caja cerrada"}</Badge>
@@ -65,39 +65,39 @@ export default function DailySummary({ today, yesterday, hourly = [], topProduct
             { label: "Ventas", value: String(today.count) },
           ].map((m) => (
             <div key={m.label} className="rounded-2xl bg-[#FBF6EC] px-3 py-2.5">
-              <dt className="text-xs font-medium text-[#6E675A]">{m.label}</dt>
+              <dt className="text-base font-medium text-[#3D392F]">{m.label}</dt>
               <dd className="text-lg font-bold text-[#1f1d18] tabular-nums">{m.value}</dd>
             </div>
           ))}
         </dl>
 
         {topProduct && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-[#302D24]">
+          <p className="mt-3 flex items-center gap-2 text-base text-[#302D24]">
             <Crown size={16} className="text-[#D99D48]" aria-hidden />
             Lo más vendido hoy: <span className="font-bold">{topProduct.name}</span>
-            <span className="text-[#6E675A]">({topProduct.count} {topProduct.count === 1 ? "venta" : "ventas"})</span>
+            <span className="text-[#3D392F]">({topProduct.count} {topProduct.count === 1 ? "venta" : "ventas"})</span>
           </p>
         )}
       </div>
 
       <div className="border-t border-[#EFE3C9] px-5 pb-5 pt-4 sm:px-6">
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#302D24]">Ventas por hora · últimas 12 h</h3>
+          <h3 className="text-base font-semibold text-[#302D24]">Ventas por hora · últimas 12 h</h3>
           <button
             type="button"
             onClick={() => setShowTable((v) => !v)}
             aria-pressed={showTable}
             aria-label={showTable ? "Ver como gráfica" : "Ver como tabla"}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-[#6E675A] hover:bg-[#F7F0E4]"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-base font-semibold text-[#3D392F] hover:bg-[#F7F0E4]"
           >
             {showTable ? <BarChart3 size={14} aria-hidden /> : <Table2 size={14} aria-hidden />}
             {showTable ? "Gráfica" : "Tabla"}
           </button>
         </div>
         {showTable ? (
-          <table className="w-full text-sm">
+          <table className="w-full text-base">
             <thead>
-              <tr className="text-left text-xs text-[#6E675A]">
+              <tr className="text-left text-base text-[#3D392F]">
                 <th className="py-1 font-medium">Hora</th>
                 <th className="py-1 text-right font-medium">Ventas</th>
                 <th className="py-1 text-right font-medium">Total</th>
@@ -118,7 +118,7 @@ export default function DailySummary({ today, yesterday, hourly = [], topProduct
             <HourlySalesChart data={hourly} />
           </div>
         ) : (
-          <p className="rounded-2xl bg-[#FBF6EC] px-4 py-6 text-center text-sm text-[#6E675A]">
+          <p className="rounded-2xl bg-[#FBF6EC] px-4 py-6 text-center text-base text-[#3D392F]">
             Aún no hay ventas en las últimas 12 horas.
           </p>
         )}

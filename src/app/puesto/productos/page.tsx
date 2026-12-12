@@ -95,7 +95,7 @@ export default function ProductosPage() {
             </Field>
             <Field label="Stock inicial"><input className={inputCls} type="number" min="0" step="0.001" value={form.initialStock} onChange={(e) => setForm({ ...form, initialStock: e.target.value })} /></Field>
             <Field label="SKU (opcional)"><input className={inputCls} value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></Field>
-            {error && <p className="sm:col-span-2 text-sm text-red-600">{error}</p>}
+            {error && <p className="sm:col-span-2 text-base text-red-600">{error}</p>}
             <Btn type="submit" className="sm:col-span-2" disabled={saving}>{saving ? "Guardando…" : "Guardar producto"}</Btn>
           </form>
         </Card>
@@ -108,26 +108,26 @@ export default function ProductosPage() {
           {products.map((p) => (
             <Card key={p.id} className="p-4">
               <div className="flex justify-between items-start">
-                <p className="font-semibold text-sm">{p.name}</p>
+                <p className="font-semibold text-base">{p.name}</p>
                 {p.isFavorite && <span title="Favorito">⭐</span>}
               </div>
               <p className="text-[#B75D29] font-bold mt-1">
                 {p.promoPrice != null && Number(p.promoPrice) > 0 && Number(p.promoPrice) < Number(p.price) ? (
                   <>
-                    <span className="text-stone-400 line-through font-normal text-xs mr-1">{fmtMXN(p.price)}</span>
+                    <span className="text-[#3D392F] line-through font-normal text-base mr-1">{fmtMXN(p.price)}</span>
                     {fmtMXN(p.promoPrice)}
                   </>
                 ) : (
                   fmtMXN(p.price)
                 )}{" "}
-                <span className="text-xs text-stone-400 font-normal">/ {p.unit.toLowerCase()}</span>
+                <span className="text-base text-[#3D392F] font-normal">/ {p.unit.toLowerCase()}</span>
               </p>
               {p.costPrice != null && Number(p.costPrice) > 0 && (
-                <p className="text-xs text-stone-400 mt-0.5">
+                <p className="text-base text-[#3D392F] mt-0.5">
                   Costo {fmtMXN(p.costPrice)} · margen {fmtMXN(Number(p.price) - Number(p.costPrice))}
                 </p>
               )}
-              <p className="text-xs text-stone-400 mt-1">
+              <p className="text-base text-[#3D392F] mt-1">
                 Stock: {p.inventory ? Number(p.inventory.quantity).toFixed(2) : "—"}
                 {p.sku && ` · SKU ${p.sku}`}
               </p>

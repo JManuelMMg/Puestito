@@ -72,7 +72,7 @@ export default function MerchantDashboard() {
           data.stalls.length > 1 ? (
             <select
               aria-label="Seleccionar puesto"
-              className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-sm text-[#302D24] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/30"
+              className="rounded-xl border border-[#E4D8C3] bg-white px-3 py-2 text-base text-[#302D24] focus:outline-none focus:ring-2 focus:ring-[#B75D29]/30"
               value={stallId}
               onChange={(e) => setStallId(e.target.value)}
             >
@@ -85,7 +85,7 @@ export default function MerchantDashboard() {
       />
 
       {data.stalls.length === 0 && (
-        <Card className="p-6 text-center text-[#6E675A]">
+        <Card className="p-6 text-center text-[#3D392F]">
           Aún no tienes un puesto asignado. Pide a tu administrador de mercado que te vincule.
         </Card>
       )}
@@ -112,7 +112,7 @@ export default function MerchantDashboard() {
                 </span>
                 <span>
                   <span className="block text-lg font-bold tracking-tight">Cobrar</span>
-                  <span className="block text-xs text-white/75">Nueva venta · catálogo o monto rápido</span>
+                  <span className="block text-base text-white/75">Nueva venta · catálogo o monto rápido</span>
                 </span>
               </span>
               <ArrowRight size={20} className="transition-transform duration-150 group-hover:translate-x-1" />
@@ -129,7 +129,7 @@ export default function MerchantDashboard() {
                 </span>
                 <span>
                   <span className="block text-lg font-bold tracking-tight">Solo cobrar</span>
-                  <span className="block text-xs opacity-70">Teclado grande y QR CoDi · Ctrl+Shift+C</span>
+                  <span className="block text-base opacity-70">Teclado grande y QR CoDi · Ctrl+Shift+C</span>
                 </span>
               </span>
               <ArrowRight size={20} aria-hidden />
@@ -143,7 +143,7 @@ export default function MerchantDashboard() {
                   className="puestito-touch puestito-focus flex flex-col items-center gap-1.5 rounded-2xl border border-[#E4D8C3] bg-white px-2 py-3.5 text-center transition-[border-color,box-shadow] duration-150 hover:border-[#B75D29]/40 hover:shadow-sm"
                 >
                   <span className="text-[#B75D29]">{a.icon}</span>
-                  <span className="text-xs font-semibold text-[#302D24]">{a.label}</span>
+                  <span className="text-base font-semibold text-[#302D24]">{a.label}</span>
                 </Link>
               ))}
             </div>
@@ -153,21 +153,21 @@ export default function MerchantDashboard() {
           <Card>
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFE3C9]">
               <h2 className="font-bold text-[#302D24]">Actividad reciente</h2>
-              <Link href="/puesto/ventas" className="text-xs font-semibold text-[#B75D29] hover:underline flex items-center gap-1">
+              <Link href="/puesto/ventas" className="text-base font-semibold text-[#B75D29] hover:underline flex items-center gap-1">
                 Ver todo <ArrowRight size={12} />
               </Link>
             </div>
             <ul className="divide-y divide-[#EFE3C9]">
               {data.recentSales.length === 0 && (
-                <li className="px-5 py-6 text-center text-sm text-[#6E675A]">Sin ventas todavía hoy.</li>
+                <li className="px-5 py-6 text-center text-base text-[#3D392F]">Sin ventas todavía hoy.</li>
               )}
               {data.recentSales.map((s) => (
                 <li key={s.id} className="flex items-center justify-between px-5 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#302D24] truncate">
-                      {s.number} <span className="text-[#6E675A] font-normal">· puesto {s.stall.number}</span>
+                    <p className="text-base font-medium text-[#302D24] truncate">
+                      {s.number} <span className="text-[#3D392F] font-normal">· puesto {s.stall.number}</span>
                     </p>
-                    <p className="text-xs text-[#6E675A]">
+                    <p className="text-base text-[#3D392F]">
                       {new Date(s.createdAt).toLocaleString("es-MX", { hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>

@@ -83,14 +83,14 @@ export default function ClientesPage() {
             <Field label="Nombre"><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
             <Field label="Teléfono / WhatsApp"><input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
             <Field label="Notas"><input className={inputCls} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
-            {error && <p className="sm:col-span-3 text-sm text-red-600">{error}</p>}
+            {error && <p className="sm:col-span-3 text-base text-red-600">{error}</p>}
             <div className="sm:col-span-3"><Btn type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar cliente"}</Btn></div>
           </form>
         </Card>
       )}
 
       <div className="relative">
-        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3D392F]" />
         <input
           className={`${inputCls} pl-10`}
           placeholder="Buscar por nombre o teléfono…"
@@ -109,13 +109,13 @@ export default function ClientesPage() {
                 <UserRound size={18} />
               </span>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm truncate">{c.name}</p>
-                <p className="text-xs text-stone-400 flex items-center gap-1">
+                <p className="font-semibold text-base truncate">{c.name}</p>
+                <p className="text-base text-[#3D392F] flex items-center gap-1">
                   {c.phone && <><Phone size={11} /> {c.phone}</>}
                   {c.notes && <span className="truncate">· {c.notes}</span>}
                 </p>
               </div>
-              <span className="text-xs text-stone-400">{c._count.sales} compra{c._count.sales === 1 ? "" : "s"}</span>
+              <span className="text-base text-[#3D392F]">{c._count.sales} compra{c._count.sales === 1 ? "" : "s"}</span>
             </div>
           ))}
         </Card>

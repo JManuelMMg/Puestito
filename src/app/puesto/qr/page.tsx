@@ -44,13 +44,13 @@ export default function QrPage() {
       <PageHeader title="QR CoDi del puesto" subtitle="Monto abierto: cada pago crea su propio registro" />
 
       {stalls.length > 1 && (
-        <select className="w-full rounded-xl border border-[#E4D8C3] bg-white px-3 py-2.5 text-sm" value={stallId} onChange={(e) => { setStallId(e.target.value); setQr(null); }}>
+        <select className="w-full rounded-xl border border-[#E4D8C3] bg-white px-3 py-2.5 text-base" value={stallId} onChange={(e) => { setStallId(e.target.value); setQr(null); }}>
           {stalls.map((s) => <option key={s.id} value={s.id}>Puesto {s.number} — {s.name}</option>)}
         </select>
       )}
 
       {loading && <Spinner label="Generando QR…" />}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-base text-red-600">{error}</p>}
 
       {qr?.qrString && (
         <Card className="p-6 text-center space-y-4">
@@ -58,7 +58,7 @@ export default function QrPage() {
           <div className="mx-auto w-64 h-64 bg-white p-4 rounded-2xl border border-[#E4D8C3]">
             <QRCode value={qr.qrString} size={240} />
           </div>
-          <p className="text-xs text-stone-400">
+          <p className="text-base text-[#3D392F]">
             ID Banxico: {qr.codiQrId} · {qr.status}
           </p>
           <Btn variant="ghost" className="w-full" onClick={generate}>Regenerar</Btn>
@@ -66,7 +66,7 @@ export default function QrPage() {
       )}
 
       {!qr && !loading && (
-        <Card className="p-6 text-center space-y-4 text-stone-500 text-sm">
+        <Card className="p-6 text-center space-y-4 text-[#3D392F] text-base">
           <p>
             Este QR permite recibir pagos CoDi de cualquier monto.
             Cada pago genera su propia transacción — no está ligado a una venta.

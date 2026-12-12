@@ -8,7 +8,7 @@ import { fmtMXN } from "@/components/puestito/ui";
 import { BrandLogo } from "@/components/puestito/BrandLogo";
 import { formatQty } from "@/lib/units";
 
-interface ReceiptData {
+export interface ReceiptData {
   saleId: string;
   number: string;
   status: string;
@@ -26,7 +26,7 @@ const METHOD: Record<string, string> = { CODI: "CoDi", CASH: "Efectivo", MIXED: 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString("es-MX", { timeZone: "America/Mexico_City", dateStyle: "medium", timeStyle: "short" });
 
-function receiptText(r: ReceiptData, verifyUrl: string | null): string {
+export function receiptText(r: ReceiptData, verifyUrl: string | null): string {
   return [
     `Puestito · Puesto ${r.stall.number} ${r.stall.name}`,
     r.market.name,
@@ -40,6 +40,28 @@ function receiptText(r: ReceiptData, verifyUrl: string | null): string {
     ...(verifyUrl ? ["", `Comprobante: ${verifyUrl}`] : []),
     "Gracias por su compra.",
   ].join("\n");
+}
+
+/** Enlace de WhatsApp con el ticket listo, para mandarlo en un solo toque al terminar de cobrar. */
+export function useWhatsAppReceiptHref(saleId: string | null): string | null {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (!saleId) return;
+    let alive = true;
+    apiFetch(`/api/v1/sales/${saleId}/receipt`)
+      .then((r) => r.json())
+      .then((j: { ok: boolean; data?: { receipt: ReceiptData; verifyPath: string | null } }) => {
+        if (!alive || !j.ok || !j.data) return;
+        const url = j.data.verifyPath ? `${window.location.origin}${j.data.verifyPath}` : null;
+        setHref(`https://wa.me/?text=${encodeURIComponent(receiptText(j.data.receipt, url))}`);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      setHref(null);
+    };
+  }, [saleId]);
+  return saleId ? href : null;
 }
 
 /**
@@ -101,7 +123,7 @@ export default function DigitalReceipt({
   const ticket = (
     <article className="ticket-print mx-auto w-full max-w-sm rounded-3xl bg-white p-6 text-[#1f1d18] shadow-[0_24px_60px_-30px_rgb(0_0_0/0.45)] print:max-w-none print:rounded-none print:p-0 print:shadow-none">
       {!r ? (
-        <div className="py-16 text-center text-sm text-stone-500" role="status">
+        <div className="py-16 text-center text-base text-[#3D392F]" role="status">
           {error || "Preparando ticket…"}
         </div>
       ) : (
@@ -110,26 +132,26 @@ export default function DigitalReceipt({
             <BrandLogo size={40} />
             <div className="min-w-0">
               <p className="truncate text-lg font-bold">Puesto {r.stall.number} · {r.stall.name}</p>
-              <p className="truncate text-sm text-black/60">{r.market.name}</p>
+              <p className="truncate text-base text-black/80">{r.market.name}</p>
             </div>
           </header>
 
-          <dl className="mt-4 grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-black/60">Folio</dt>
+          <dl className="mt-4 grid grid-cols-2 gap-y-1 text-base">
+            <dt className="text-black/80">Folio</dt>
             <dd className="text-right font-semibold tabular-nums">{r.number}</dd>
-            <dt className="text-black/60">Fecha</dt>
+            <dt className="text-black/80">Fecha</dt>
             <dd className="text-right tabular-nums">{fmtDate(r.paidAt ?? r.createdAt)}</dd>
-            <dt className="text-black/60">Pago</dt>
+            <dt className="text-black/80">Pago</dt>
             <dd className="text-right">
               {r.methods.length ? r.methods.map((m) => METHOD[m] ?? m).join(" + ") : "Pendiente"}
             </dd>
           </dl>
 
-          <ul className="mt-4 space-y-1.5 border-t border-dashed border-black/15 pt-4 text-sm">
+          <ul className="mt-4 space-y-1.5 border-t border-dashed border-black/15 pt-4 text-base">
             {r.items.map((i, idx) => (
               <li key={idx} className="flex justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="tabular-nums text-black/60">{formatQty(i.quantity, i.unit ?? undefined)} ×</span> {i.name}
+                  <span className="tabular-nums text-black/80">{formatQty(i.quantity, i.unit ?? undefined)} ×</span> {i.name}
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{fmtMXN(i.total)}</span>
               </li>
@@ -144,12 +166,12 @@ export default function DigitalReceipt({
           {verifyUrl && (
             <div className="mt-5 flex items-center gap-4 rounded-2xl bg-black/[0.03] p-3">
               <QRCode value={verifyUrl} size={88} aria-label="QR para validar este comprobante" />
-              <p className="text-xs leading-relaxed text-black/60">
+              <p className="text-base leading-relaxed text-black/80">
                 Escanea para validar este comprobante en Puestito.
               </p>
             </div>
           )}
-          <p className="mt-4 text-center text-xs text-black/50">Gracias por su compra</p>
+          <p className="mt-4 text-center text-base text-black/50">Gracias por su compra</p>
         </>
       )}
     </article>
@@ -162,7 +184,7 @@ export default function DigitalReceipt({
         target="_blank"
         rel="noreferrer"
         aria-label="Compartir ticket por WhatsApp"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E7A4C] px-3 text-sm font-bold text-white hover:bg-[#17603C]"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E7A4C] px-3 text-base font-bold text-white hover:bg-[#17603C]"
       >
         <Share2 size={17} aria-hidden /> WhatsApp
       </a>
@@ -171,7 +193,7 @@ export default function DigitalReceipt({
         target="_blank"
         rel="noreferrer"
         aria-label="Compartir ticket por Telegram"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1F6FA8] px-3 text-sm font-bold text-white hover:bg-[#185A89]"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1F6FA8] px-3 text-base font-bold text-white hover:bg-[#185A89]"
       >
         <Send size={17} aria-hidden /> Telegram
       </a>
@@ -179,7 +201,7 @@ export default function DigitalReceipt({
         type="button"
         onClick={copy}
         aria-label="Copiar el texto del ticket"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-black/15 bg-white px-3 text-sm font-bold text-[#1f1d18] hover:bg-black/5"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-black/15 bg-white px-3 text-base font-bold text-[#1f1d18] hover:bg-black/5"
       >
         <Copy size={17} aria-hidden /> {copied ? "Copiado ✓" : "Copiar texto"}
       </button>
@@ -187,11 +209,11 @@ export default function DigitalReceipt({
         type="button"
         onClick={() => window.print()}
         aria-label="Imprimir el ticket"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-black/15 bg-white px-3 text-sm font-bold text-[#1f1d18] hover:bg-black/5"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-black/15 bg-white px-3 text-base font-bold text-[#1f1d18] hover:bg-black/5"
       >
         <Printer size={17} aria-hidden /> Imprimir
       </button>
-      {error && data && <p role="alert" className="col-span-2 text-center text-sm text-[#A12626]">{error}</p>}
+      {error && data && <p role="alert" className="col-span-2 text-center text-base text-[#A12626]">{error}</p>}
     </div>
   );
 

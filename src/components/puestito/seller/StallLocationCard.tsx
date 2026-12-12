@@ -115,7 +115,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
     return (
       <Card className="p-5">
         <h2 className="font-bold flex items-center gap-2"><MapPin size={18} className="text-[#B75D29]" /> Ubicación de tu puesto</h2>
-        <p className="mt-2 text-sm text-stone-500">{loadError}</p>
+        <p className="mt-2 text-base text-[#3D392F]">{loadError}</p>
       </Card>
     );
   }
@@ -126,7 +126,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
         <h2 className="font-bold flex items-center gap-2">
           <MapPin size={18} className="text-[#B75D29]" /> Ubicación de tu puesto
         </h2>
-        <p className="mt-1 text-sm text-stone-500">
+        <p className="mt-1 text-base text-[#3D392F]">
           {point
             ? "Arrastra tu pin o toca el mapa hasta que quede justo en tu puesto."
             : "Toca el mapa donde está tu puesto, o usa tu ubicación si estás ahí ahora."}{" "}
@@ -148,7 +148,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
           />
         )}
         {data && !market && (
-          <p className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white/95 px-3 py-2 text-xs text-stone-600 shadow">
+          <p className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white/95 px-3 py-2 text-base text-stone-600 shadow">
             Tu mercado aún no tiene ubicación registrada. Pide al administrador que la agregue para poder marcar tu puesto.
           </p>
         )}
@@ -179,7 +179,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
       </div>
 
       {outside && (
-        <p role="alert" className="rounded-xl bg-[#FCE8EC] px-3 py-2 text-sm text-[#b4233c]">
+        <p role="alert" className="rounded-xl bg-[#FCE8EC] px-3 py-2 text-base text-[#b4233c]">
           Ese punto queda a {outsideBy} m del mercado. Tu puesto debe quedar dentro del círculo punteado.
         </p>
       )}
@@ -205,7 +205,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
         <Btn onClick={save} disabled={!point || outside || !dirty || status.kind === "saving"}>
           {status.kind === "saving" ? "Guardando…" : status.kind === "saved" && !dirty ? "Guardado ✓" : "Guardar ubicación"}
         </Btn>
-        {status.kind === "error" && <p role="alert" className="text-sm text-[#b4233c]">{status.message}</p>}
+        {status.kind === "error" && <p role="alert" className="text-base text-[#b4233c]">{status.message}</p>}
       </div>
     </Card>
   );

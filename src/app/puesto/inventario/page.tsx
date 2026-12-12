@@ -67,13 +67,13 @@ export default function InventarioPage() {
               <div key={i.id} className="px-4 py-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-semibold text-sm">{i.product.name}</p>
-                    <p className="text-xs text-stone-400">{fmtMXN(i.product.price)} · mín: {i.product.stockMin ?? "—"}</p>
+                    <p className="font-semibold text-base">{i.product.name}</p>
+                    <p className="text-base text-[#3D392F]">{fmtMXN(i.product.price)} · mín: {i.product.stockMin ?? "—"}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className={`font-bold ${low ? "text-red-600" : ""}`}>{Number(i.quantity).toFixed(2)} {i.product.unit.toLowerCase()}</span>
-                    {low && <span className="text-xs bg-red-100 text-red-700 rounded-full px-2 py-0.5">Bajo</span>}
-                    <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setMoveFor(moveFor === i.id ? null : i.id)}>Mov.</Btn>
+                    {low && <span className="text-base bg-red-100 text-red-700 rounded-full px-2 py-0.5">Bajo</span>}
+                    <Btn variant="ghost" className="!px-3 !py-1.5 text-base" onClick={() => setMoveFor(moveFor === i.id ? null : i.id)}>Mov.</Btn>
                   </div>
                 </div>
                 {moveFor === i.id && (

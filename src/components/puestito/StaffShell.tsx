@@ -13,6 +13,8 @@ import {
 import { signOut } from "next-auth/react";
 import { ChatWidget } from "@/components/puestito/chat/ChatWidget";
 import PaymentConfirmation from "@/components/puestito/payment-confirmation";
+import OfflineStatus from "@/components/puestito/offline-status";
+import PinLock from "@/components/puestito/pin-lock";
 import { RoleBadge } from "@/components/ui/role-badge";
 
 /** Vista de cobro sin distracciones: sin menús ni asistente. */
@@ -105,11 +107,13 @@ export function StaffShell({
     );
   }
 
-  if (mode === "merchant" && pathname === QUICK_CHARGE_PATH) {
+  // Pantallas a pantalla completa, sin menú: cobro rápido y primer cobro de práctica.
+  if (mode === "merchant" && (pathname === QUICK_CHARGE_PATH || pathname === "/puesto/primer-cobro")) {
     return (
       <>
         {children}
         <PaymentConfirmation />
+        <PinLock />
       </>
     );
   }
@@ -130,7 +134,7 @@ export function StaffShell({
             onClick={() => setOpen(false)}
             aria-current={active ? "page" : undefined}
             className={clsx(
-              "puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-[background-color,color] duration-150",
+              "puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold transition-[background-color,color] duration-150",
               active
                 ? "bg-[#F3E9D7] text-[#302D24]"
                 : "text-[#6E675A] hover:bg-[#F7F0E4] hover:text-[#302D24]",
@@ -146,7 +150,7 @@ export function StaffShell({
       <div className="my-2 border-t border-[#E4D8C3]" />
       <button
         onClick={() => signOut({ callbackUrl: "/puesto/login" })}
-        className="puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#D94B4B] hover:bg-[#FBEAEA] transition-[background-color] duration-150"
+        className="puestito-touch puestito-focus flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold text-[#D94B4B] hover:bg-[#FBEAEA] transition-[background-color] duration-150"
       >
         <LogOut size={20} strokeWidth={1.8} />
         Cerrar sesión
@@ -172,7 +176,7 @@ export function StaffShell({
           {session?.puestito?.role ? (
             <RoleBadge role={session.puestito.role} className="mt-0.5" />
           ) : (
-            <p className="text-xs text-[#6E675A] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
+            <p className="text-base text-[#3D392F] capitalize">{mode === "admin" ? "Administrador" : "Comerciante"}</p>
           )}
         </div>
       </aside>
@@ -219,11 +223,13 @@ export function StaffShell({
       )}
 
       <main className={clsx("px-4 py-6 md:ml-60 md:px-8", mode === "merchant" && "pb-28")}>
+        {mode === "merchant" && <OfflineStatus />}
         {children}
       </main>
 
       <ChatWidget context={mode === "admin" ? "admin" : "seller"} />
       {mode === "merchant" && <PaymentConfirmation />}
+      {mode === "merchant" && <PinLock />}
 
       {/* Bottom nav merchant (mobile) — COBRAR elevado al centro */}
       {mode === "merchant" && (
@@ -234,18 +240,19 @@ export function StaffShell({
         >
           {MOBILE_TABS.map((item) => {
             if (item.href === "/__cobrar__") {
-              const active = pathname === "/puesto/cobrar";
+              const active = pathname === QUICK_CHARGE_PATH;
               return (
-                <div key={item.href} className="flex justify-center -mt-7">
+                <div key={item.href} className="flex justify-center -mt-8">
                   <Link
-                    href="/puesto/cobrar"
+                    href={QUICK_CHARGE_PATH}
                     aria-label="Cobrar"
                     className={clsx(
-                      "puestito-touch puestito-focus grid h-14 w-14 place-items-center rounded-2xl text-white shadow-[0_8px_20px_rgba(23,34,28,0.28)] transition-[transform,background-color] duration-150 active:scale-95",
+                      "puestito-touch puestito-focus flex h-[4.5rem] w-[4.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl text-base font-extrabold text-white shadow-[0_8px_20px_rgba(23,34,28,0.28)] transition-[transform,background-color] duration-150 active:scale-95 motion-reduce:active:scale-100",
                       active ? "bg-[#302D24]" : "bg-[#B75D29]",
                     )}
                   >
                     {item.icon}
+                    Cobrar
                   </Link>
                 </div>
               );
@@ -257,8 +264,8 @@ export function StaffShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "puestito-touch puestito-focus flex flex-col items-center justify-center gap-0.5 pt-2.5 pb-2 text-[10px] font-semibold transition-colors duration-150",
-                  active ? "text-[#B75D29]" : "text-[#6E675A]",
+                  "puestito-touch puestito-focus flex min-h-16 flex-col items-center justify-center gap-0.5 pt-2 pb-2 text-base font-bold leading-tight transition-colors duration-150",
+                  active ? "text-[#B75D29]" : "text-[#302D24]",
                 )}
               >
                 {item.icon}

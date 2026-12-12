@@ -102,7 +102,7 @@ export default function PedidosPage() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${filter === f ? "bg-[#B75D29] text-white" : "bg-white border border-[#E4D8C3]"}`}
+            className={`rounded-full px-3 py-1.5 text-base font-semibold whitespace-nowrap ${filter === f ? "bg-[#B75D29] text-white" : "bg-white border border-[#E4D8C3]"}`}
           >
             {f === "" ? "Todos" : STATUS_META[f]?.label ?? f}
           </button>
@@ -117,8 +117,8 @@ export default function PedidosPage() {
             <div key={o.id}>
               <button className="w-full flex items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(open === o.id ? null : o.id)}>
                 <div>
-                  <p className="font-semibold text-sm">{o.number} <span className="text-stone-400 font-normal">· P{o.stall.number}</span></p>
-                  <p className="text-xs text-stone-400">
+                  <p className="font-semibold text-base">{o.number} <span className="text-[#3D392F] font-normal">· P{o.stall.number}</span></p>
+                  <p className="text-base text-[#3D392F]">
                     {new Date(o.createdAt).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}
                     {o.customerName ? ` · ${o.customerName}` : ""}
                   </p>
@@ -130,7 +130,7 @@ export default function PedidosPage() {
               </button>
               {open === o.id && (
                 <div className="px-4 pb-4">
-                  <ul className="text-sm space-y-1 mb-2">
+                  <ul className="text-base space-y-1 mb-2">
                     {o.items.map((i) => (
                       <li key={i.id} className="flex justify-between text-stone-600">
                         <span>{Number(i.quantity)} × {i.name}</span><span>{fmtMXN(i.total)}</span>
@@ -138,7 +138,7 @@ export default function PedidosPage() {
                     ))}
                   </ul>
                   {(o.customerPhone || o.notes) && (
-                    <p className="text-xs text-stone-500 mb-2">
+                    <p className="text-base text-[#3D392F] mb-2">
                       {o.customerPhone && <>Tel: {o.customerPhone} </>}
                       {o.notes && <>· Nota: {o.notes}</>}
                     </p>
@@ -149,7 +149,7 @@ export default function PedidosPage() {
                         <Btn
                           key={a.to}
                           variant={a.variant}
-                          className="!py-2 !px-3 text-xs"
+                          className="!py-2 !px-3 text-base"
                           disabled={busy === o.id + a.to}
                           onClick={() => changeStatus(o.id, a.to)}
                         >
