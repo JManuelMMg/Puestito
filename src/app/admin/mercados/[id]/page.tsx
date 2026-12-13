@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
-import { Megaphone, Trash2, MapPin } from "lucide-react";
+import { Megaphone, Trash2, MapPin, Map as MapIcon } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
+import MarketPlanEditor from "@/components/puestito/admin/plan/MarketPlanEditor";
 
 interface Stall {
   id: string; number: string; name: string; status: string;
@@ -25,6 +26,8 @@ const STALL_TONES: Record<string, "green" | "yellow" | "red" | "neutral" | "blue
 
 export default function MercadoDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const search = useSearchParams();
+  const [showPlan, setShowPlan] = useState(search.get("plano") === "1");
   const [market, setMarket] = useState<Market | null>(null);
   const [stalls, setStalls] = useState<Stall[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,6 +129,17 @@ export default function MercadoDetailPage() {
         subtitle={`${market.organization.name} · ${market.address ?? "Sin dirección"}`}
         action={<Badge tone={market.status === "ACTIVE" ? "green" : "yellow"}>{market.status}</Badge>}
       />
+
+      {/* Plano: ubicar el mercado y delimitar cada puesto sobre el satélite */}
+      <div className="flex justify-between items-center">
+        <h2 className="font-bold flex items-center gap-2"><MapIcon size={18} className="text-[#B75D29]" /> Plano del mercado</h2>
+        <Btn variant="ghost" onClick={() => setShowPlan((v) => !v)}>{showPlan ? "Cerrar plano" : "Abrir plano"}</Btn>
+      </div>
+      {showPlan ? (
+        <MarketPlanEditor marketId={market.id} marketName={market.name} address={market.address} />
+      ) : (
+        <p className="text-sm text-stone-500 -mt-2">Marca dónde está el mercado, dibuja el contorno de la plaza y delimita cada puesto con sus medidas reales.</p>
+      )}
 
       <div className="flex justify-between items-center">
         <h2 className="font-bold">Puestos ({stalls.length})</h2>

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Circle, MapContainer, Marker, TileLayer, ZoomControl, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { Circle, MapContainer, Marker, Polygon, TileLayer, ZoomControl, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import MapTypeToggle, { type MapView } from "@/components/puestito/marketplace/MapTypeToggle";
 
 export type LatLng = { lat: number; lng: number };
 export type Neighbor = { id: string; number: string; name: string; lat: number; lng: number };
+/** Espacio de un puesto dibujado en el plano del mercado. */
+export type PlanSpace = { number: string; polygon: LatLng[]; taken: boolean };
 
 export interface StallLocationMapProps {
   stallNumber: string;
@@ -19,6 +21,9 @@ export interface StallLocationMapProps {
   maxDistance: number;
   /** Si cambia, el mapa se centra en `value` (por ejemplo, tras usar el GPS). */
   recenterKey: number;
+  /** Plano del mercado (opcional): contorno de la plaza y espacios de los puestos. */
+  boundary?: LatLng[] | null;
+  spaces?: PlanSpace[];
 }
 
 const marketIcon = L.divIcon({
@@ -73,6 +78,8 @@ export default function StallLocationMapInner({
   onChange,
   maxDistance,
   recenterKey,
+  boundary,
+  spaces = [],
 }: StallLocationMapProps) {
   const [view, setView] = useState<MapView>("satellite");
   const center = useMemo<[number, number]>(() => {
@@ -111,6 +118,39 @@ export default function StallLocationMapInner({
             maxZoom={20}
           />
         )}
+
+        {boundary && boundary.length >= 3 && (
+          <Polygon
+            positions={boundary.map((p) => [p.lat, p.lng])}
+            pathOptions={{ color: "#302D24", weight: 2, dashArray: "4 6", fillOpacity: 0.03 }}
+            interactive={false}
+          />
+        )}
+        {spaces.map((sp) => {
+          const own = sp.number === stallNumber.trim().toUpperCase();
+          return (
+            <Polygon
+              key={sp.number}
+              positions={sp.polygon.map((p) => [p.lat, p.lng])}
+              pathOptions={
+                own
+                  ? { color: "#B75D29", weight: 3, fillColor: "#B75D29", fillOpacity: 0.35 }
+                  : { color: sp.taken ? "#7A7466" : "#D99D48", weight: 1.5, fillOpacity: sp.taken ? 0.18 : 0.08 }
+              }
+              eventHandlers={{
+                click: (e) => onChange({ lat: e.latlng.lat, lng: e.latlng.lng }),
+              }}
+            >
+              {/* El pin propio ya lleva el número: el resto muestra el suyo al pasar o tocar. */}
+              {!own && (
+                <Tooltip direction="top">
+                  Puesto {sp.number}
+                  {sp.taken ? " · ocupado" : " · libre"}
+                </Tooltip>
+              )}
+            </Polygon>
+          );
+        })}
 
         <TapToPlace onChange={onChange} />
         <Recenter value={value} recenterKey={recenterKey} />

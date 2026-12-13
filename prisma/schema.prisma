@@ -257,6 +257,8 @@ model Market {
   latitude     Decimal?     @db.Decimal(10, 7)
   longitude    Decimal?     @db.Decimal(10, 7)
   imageUrl     String?
+  /// Contorno de la plaza en el mapa: [{lat,lng}, …] (lo dibuja la administración).
+  boundary     Json?
   hours        Json?        // { mon: {open,close}, ... }
   status       MarketStatus @default(ACTIVE)
   settings     Json?        // configuración comercial
@@ -267,6 +269,7 @@ model Market {
   categories  MarketCategory[]
   locations   MarketLocation[]
   stalls      Stall[]
+  stallSpaces StallSpace[]
   sales       Sale[]
   orders      MarketplaceOrder[]
   announcements MarketAnnouncement[]
@@ -303,6 +306,22 @@ model MarketCategory {
   createdAt   DateTime @default(now())
 
   @@unique([marketId, slug])
+}
+
+/// Espacio físico de un puesto dibujado sobre el plano del mercado (polígono sobre el satélite).
+/// Se une al puesto por número: el vendedor que se registra con el número "12" ocupa el espacio "12".
+model StallSpace {
+  id        String   @id @default(cuid())
+  marketId  String
+  market    Market   @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  number    String   // mismo formato que Stall.number (mayúsculas)
+  zone      String?  // pasillo / sección
+  polygon   Json     // [{lat,lng}, …] en orden, sin repetir el primero
+  areaM2    Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([marketId, number])
 }
 
 model MarketLocation {

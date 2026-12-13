@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
 import { apiFetch } from "@/lib/fetch";
 
@@ -20,6 +21,7 @@ export default function MercadosPage() {
   const [orgForm, setOrgForm] = useState({ name: "", slug: "" });
   const [marketForm, setMarketForm] = useState({ organizationId: "", name: "", address: "" });
   const [error, setError] = useState("");
+  const router = useRouter();
 
   async function load() {
     const [o, m] = await Promise.all([
@@ -52,7 +54,9 @@ export default function MercadosPage() {
     });
     const j = await res.json();
     if (!j.ok) { setError(j.error ?? "Error"); return; }
-    setShowMarket(false); setMarketForm({ organizationId: "", name: "", address: "" }); load();
+    setShowMarket(false); setMarketForm({ organizationId: "", name: "", address: "" });
+    // Recién creado: directo al plano para ubicarlo y delimitar sus puestos.
+    router.push(`/admin/mercados/${j.data.market.id}?plano=1`);
   }
 
   return (

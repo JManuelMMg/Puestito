@@ -8,6 +8,7 @@ import { checkLoginAttempts, recordFailedAttempt } from "@/lib/rate-limit";
 import { PASSWORD_HASH_COST, weakPasswordReason } from "@/lib/login-guard";
 import { requireSameOrigin } from "@/lib/security";
 import { audit } from "@/lib/audit";
+import { distanceMeters, MAX_STALL_DISTANCE_M, polygonCenter, type LatLngPoint } from "@/lib/geo";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,9 @@ const schema = z.object({
   marketId: z.string().min(1).max(40),
   stallNumber: z.string().trim().min(1).max(12).regex(/^[\p{L}\p{N} -]+$/u),
   phone: z.string().trim().regex(/^\+?[0-9 ]{10,16}$/).optional(),
+  // Ubicación del puesto marcada en el registro (opcional; van juntas).
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(100),
 });
@@ -51,8 +55,30 @@ export async function POST(req: NextRequest) {
 }
 
 async function register(data: z.infer<typeof schema>, ip: string) {
-  const market = await prisma.market.findFirst({ where: { id: data.marketId, status: "ACTIVE" }, select: { id: true, organizationId: true } });
+  const market = await prisma.market.findFirst({
+    where: { id: data.marketId, status: "ACTIVE" },
+    select: { id: true, organizationId: true, latitude: true, longitude: true },
+  });
   if (!market) return fail("Ese mercado no está disponible", 404);
+
+  // Ubicación: la que marcó el vendedor (debe quedar dentro del mercado) o, si su número
+  // ya está dibujado en el plano del mercado, el centro de ese espacio.
+  let pin: LatLngPoint | null = null;
+  if ((data.latitude == null) !== (data.longitude == null)) return fail("La ubicación del puesto está incompleta.", 422);
+  if (data.latitude != null && data.longitude != null) {
+    pin = { lat: data.latitude, lng: data.longitude };
+    if (market.latitude != null && market.longitude != null) {
+      const d = distanceMeters({ lat: Number(market.latitude), lng: Number(market.longitude) }, pin);
+      if (d > MAX_STALL_DISTANCE_M) return fail(`La ubicación que marcaste queda a ${Math.round(d)} m del mercado. Ponla dentro del mercado.`, 422);
+    }
+  } else {
+    const space = await prisma.stallSpace.findUnique({
+      where: { marketId_number: { marketId: market.id, number: data.stallNumber.toUpperCase() } },
+      select: { polygon: true },
+    });
+    const poly = Array.isArray(space?.polygon) ? (space.polygon as LatLngPoint[]) : null;
+    if (poly && poly.length >= 3) pin = polygonCenter(poly);
+  }
 
   const email = data.email.toLowerCase();
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true, createdAt: true } });
@@ -79,7 +105,13 @@ async function register(data: z.infer<typeof schema>, ip: string) {
         select: { id: true },
       });
       const stall = await tx.stall.create({
-        data: { marketId: market.id, number: data.stallNumber.toUpperCase(), name: data.stallName, status: "PENDING" },
+        data: {
+          marketId: market.id,
+          number: data.stallNumber.toUpperCase(),
+          name: data.stallName,
+          status: "PENDING",
+          ...(pin ? { latitude: pin.lat, longitude: pin.lng } : {}),
+        },
         select: { id: true },
       });
       await tx.userRole.create({ data: { userId: user.id, role: "MERCHANT" } });

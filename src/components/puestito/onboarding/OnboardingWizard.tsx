@@ -7,10 +7,11 @@ import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { track } from "@/lib/analytics";
+import LocationStep, { decodePoint, encodePoint } from "./LocationStep";
 
-interface Market { id: string; name: string; address: string | null }
+interface Market { id: string; name: string; address: string | null; lat: number | null; lng: number | null }
 
-type Field = "name" | "stallName" | "marketId" | "stallNumber" | "phone" | "email" | "password";
+type Field = "name" | "stallName" | "marketId" | "stallNumber" | "location" | "phone" | "email" | "password";
 
 interface StepDef {
   field: Field;
@@ -27,6 +28,7 @@ const STEPS: StepDef[] = [
   { field: "stallName", question: "¿Cómo se llama tu puesto?", hint: "Por ejemplo: Frutas Doña Mary.", input: "text", autoComplete: "organization", validate: (v) => (v.trim().length >= 2 ? null : "Escribe el nombre de tu puesto") },
   { field: "marketId", question: "¿En qué mercado estás?", hint: "Toca tu mercado.", validate: (v) => (v ? null : "Elige tu mercado") },
   { field: "stallNumber", question: "¿Qué número es tu puesto?", hint: "El que está en tu local o tu credencial del mercado.", input: "text", validate: (v) => (/^[\p{L}\p{N} -]{1,12}$/u.test(v.trim()) ? null : "Escribe el número de tu puesto") },
+  { field: "location", question: "¿Dónde está tu puesto?", hint: "Así los clientes llegan directo a ti. Te pediremos permiso de ubicación.", optional: true, validate: () => null },
   { field: "phone", question: "¿Tu WhatsApp?", hint: "Opcional. Solo para avisarte de pedidos.", input: "tel", autoComplete: "tel", optional: true, validate: (v) => (!v.trim() || /^\+?[0-9 ]{10,16}$/.test(v.trim()) ? null : "Escribe 10 números") },
   { field: "email", question: "¿Tu correo?", hint: "Con él entras a tu cuenta.", input: "email", autoComplete: "email", validate: (v) => (/^\S+@\S+\.\S+$/.test(v.trim()) ? null : "Revisa tu correo") },
   { field: "password", question: "Crea tu contraseña", hint: "Mínimo 8 letras o números. Luego puedes poner un PIN para abrir más rápido.", input: "password", autoComplete: "new-password", validate: (v) => (v.length >= 8 ? null : "Usa al menos 8 caracteres") },
@@ -61,7 +63,7 @@ function clearDraft() {
 export default function OnboardingWizard({ markets }: { markets: Market[] }) {
   const router = useRouter();
   const [i, setI] = useState(0);
-  const [values, setValues] = useState<Record<Field, string>>({ name: "", stallName: "", marketId: "", stallNumber: "", phone: "", email: "", password: "" });
+  const [values, setValues] = useState<Record<Field, string>>({ name: "", stallName: "", marketId: "", stallNumber: "", location: "", phone: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPass, setShowPass] = useState(false);
@@ -97,7 +99,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
 
   function startOver() {
     clearDraft();
-    setValues({ name: "", stallName: "", marketId: "", stallNumber: "", phone: "", email: "", password: "" });
+    setValues({ name: "", stallName: "", marketId: "", stallNumber: "", location: "", phone: "", email: "", password: "" });
     setI(0);
     setResumed(false);
     setError("");
@@ -133,6 +135,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       stallName: values.stallName.trim(),
       marketId: values.marketId,
       stallNumber: values.stallNumber.trim(),
+      ...(decodePoint(values.location) ? { latitude: decodePoint(values.location)!.lat, longitude: decodePoint(values.location)!.lng } : {}),
       phone: values.phone.trim() || undefined,
       email: values.email.trim(),
       password: values.password,
@@ -167,6 +170,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       setError(msg);
       track("onboarding_failed", { status: res?.status ?? 0, reason: failure ?? "server" });
       if (res?.status === 409 && /número/.test(msg)) setI(STEPS.findIndex((s) => s.field === "stallNumber"));
+      if (res?.status === 422 && /ubicación|mercado/.test(msg)) setI(STEPS.findIndex((s) => s.field === "location"));
       if (res?.status === 409 && /correo/.test(msg)) setI(STEPS.findIndex((s) => s.field === "email"));
       return;
     }
@@ -235,7 +239,23 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
             void next();
           }}
         >
-          {step.field === "marketId" ? (
+          {step.field === "location" ? (
+            (() => {
+              const m = markets.find((x) => x.id === values.marketId);
+              return m ? (
+                <LocationStep
+                  marketId={m.id}
+                  marketName={m.name}
+                  market={m.lat != null && m.lng != null ? { lat: m.lat, lng: m.lng } : null}
+                  stallNumber={values.stallNumber}
+                  value={decodePoint(values.location)}
+                  onChange={(p) => set(encodePoint(p))}
+                />
+              ) : (
+                <p className="rounded-2xl bg-white p-4 text-lg">Primero elige tu mercado.</p>
+              );
+            })()
+          ) : step.field === "marketId" ? (
             <div className="space-y-2" role="radiogroup" aria-label="Mercados">
               {markets.length === 0 && <p className="rounded-2xl bg-white p-4 text-lg">Aún no hay mercados registrados. Pide a tu administración que dé de alta tu mercado.</p>}
               {markets.map((m) => (
@@ -298,8 +318,8 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
                 {!busy && <ArrowRight size={22} aria-hidden />}
               </button>
             )}
-            {step.optional && (
-              <button type="button" onClick={() => void next("")} className="min-h-14 w-full rounded-2xl text-lg font-semibold underline underline-offset-4">
+            {step.optional && !(step.field === "location" && values.location) && (
+              <button type="button" onClick={() => { if (step.field === "location") set(""); void next(""); }} className="min-h-14 w-full rounded-2xl text-lg font-semibold underline underline-offset-4">
                 Saltar este paso
               </button>
             )}
