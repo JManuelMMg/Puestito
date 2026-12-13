@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
+import { readJson, networkFail } from "@/lib/fetch";
 
 interface Account { clabeLast4: string | null; codiStatus: "PENDING" | "PROCESSING" | "ACTIVE" | "ERROR" | "DISABLED" }
 
@@ -18,7 +19,7 @@ export function CodiStatusCard({ stallId, showWhenReady = false }: { stallId: st
     if (!stallId) return;
     let alive = true;
     fetch(`/api/v1/stalls/${stallId}/bank-account`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j: { ok: boolean; data?: { accounts: Account[]; stallStatus: string | null } }) => {
         if (alive && j.ok && j.data) setState(j.data);
       })

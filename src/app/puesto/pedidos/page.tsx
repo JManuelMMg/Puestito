@@ -3,7 +3,7 @@
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useCallback, useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, fmtMXN, Badge, Btn } from "@/components/puestito/ui";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface OrderItem {
   id: string;
@@ -62,7 +62,7 @@ export default function PedidosPage() {
 
   const load = useCallback(() => {
     apiFetch("/api/v1/orders")
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => { if (j.ok) setOrders(j.data.orders); })
       .finally(() => setLoading(false));
   }, []);

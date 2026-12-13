@@ -18,6 +18,9 @@ export default function NotFound() {
             Ir al inicio
           </Link>
         </div>
+        <p className="mt-5 text-sm text-[#6B6457]">
+          ¿Necesitas ayuda? <Link href="/ayuda" className="font-semibold text-[#B75D29] underline underline-offset-2">Escríbenos</Link>
+        </p>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, PageHeader, Stat, Spinner, EmptyState, Badge, fmtMXN } from "@/components/puestito/ui";
+import { readJson, networkFail } from "@/lib/fetch";
 
 export default function AdminDashboard() {
   const [orgs, setOrgs] = useState<{ id: string; name: string; slug: string; _count: { markets: number } }[]>([]);
@@ -12,9 +13,9 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/v1/organizations").then((r) => r.json()),
-      fetch("/api/v1/markets").then((r) => r.json()),
-      fetch("/api/v1/analytics").then((r) => r.json()),
+      fetch("/api/v1/organizations").then(readJson, networkFail),
+      fetch("/api/v1/markets").then(readJson, networkFail),
+      fetch("/api/v1/analytics").then(readJson, networkFail),
     ]).then(([o, m, a]) => {
       if (o.ok) setOrgs(o.data.organizations);
       if (m.ok) setMarkets(m.data.markets);

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface Org { id: string; name: string; slug: string }
 interface Market {
@@ -25,8 +25,8 @@ export default function MercadosPage() {
 
   async function load() {
     const [o, m] = await Promise.all([
-      apiFetch("/api/v1/organizations").then((r) => r.json()),
-      apiFetch("/api/v1/markets").then((r) => r.json()),
+      apiFetch("/api/v1/organizations").then(readJson, networkFail),
+      apiFetch("/api/v1/markets").then(readJson, networkFail),
     ]);
     if (o.ok) setOrgs(o.data.organizations);
     if (m.ok) setMarkets(m.data.markets);

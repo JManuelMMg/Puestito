@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { table } from "@/lib/db-table";
 import { ok, parseBody, requirePermissionFromRequest } from "@/lib/api";
 import { verifyCsrf } from "@/lib/security";
 import { Prisma, SaleStatus } from "@prisma/client";
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
         const rows = await prisma.$queryRaw<{ hour: number; total: Prisma.Decimal }[]>`
           SELECT EXTRACT(HOUR FROM "createdAt" AT TIME ZONE 'America/Mexico_City')::int AS hour,
                  SUM("total")::numeric AS total
-          FROM "Sale"
+          FROM ${table("Sale")}
           WHERE "status" IN ('PAID','PARTIALLY_REFUNDED')
             ${data.stallId ? Prisma.sql`AND "stallId" = ${data.stallId}` : Prisma.empty}
             ${data.marketId ? Prisma.sql`AND "marketId" = ${data.marketId}` : Prisma.empty}

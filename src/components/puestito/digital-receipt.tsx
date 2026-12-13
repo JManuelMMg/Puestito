@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { Copy, Printer, Send, Share2, X } from "lucide-react";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 import { fmtMXN } from "@/components/puestito/ui";
 import { BrandLogo } from "@/components/puestito/BrandLogo";
 import { formatQty } from "@/lib/units";
@@ -49,7 +49,7 @@ export function useWhatsAppReceiptHref(saleId: string | null): string | null {
     if (!saleId) return;
     let alive = true;
     apiFetch(`/api/v1/sales/${saleId}/receipt`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j: { ok: boolean; data?: { receipt: ReceiptData; verifyPath: string | null } }) => {
         if (!alive || !j.ok || !j.data) return;
         const url = j.data.verifyPath ? `${window.location.origin}${j.data.verifyPath}` : null;
@@ -84,7 +84,7 @@ export default function DigitalReceipt({
   useEffect(() => {
     let alive = true;
     apiFetch(`/api/v1/sales/${saleId}/receipt`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (!alive) return;
         if (j.ok) setData(j.data);

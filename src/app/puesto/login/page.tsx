@@ -30,7 +30,7 @@ export default function PuestitoLoginPage() {
       setLoading(false);
       return;
     }
-    const session = await fetch("/api/auth/session").then((r) => r.json());
+    const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
     const roles: string[] = session?.puestito?.roles ?? [];
     router.push(roles.some((r) => ADMIN_ROLES.includes(r)) ? "/admin" : "/puesto");
     router.refresh();

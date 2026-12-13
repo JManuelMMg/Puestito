@@ -4,7 +4,7 @@ import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { Search, UserRound, Phone } from "lucide-react";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface Customer {
   id: string; name: string; phone: string | null; notes: string | null; createdAt: string;
@@ -33,7 +33,7 @@ export default function ClientesPage() {
 
   useEffect(() => {
     apiFetch("/api/v1/dashboard")
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (j.ok) {
           setStalls(j.data.stalls);

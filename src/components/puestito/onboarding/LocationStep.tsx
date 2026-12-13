@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Crosshair, MapPin } from "lucide-react";
 import { distanceMeters, MAX_STALL_DISTANCE_M, polygonCenter } from "@/lib/geo";
 import type { LatLng, PlanSpace } from "@/components/puestito/seller/StallLocationMapInner";
+import { readJson, networkFail } from "@/lib/fetch";
 
 const StallLocationMapInner = dynamic(() => import("@/components/puestito/seller/StallLocationMapInner"), {
   ssr: false,
@@ -36,7 +37,7 @@ export default function LocationStep({ marketId, marketName, market, stallNumber
   useEffect(() => {
     let alive = true;
     fetch(`/api/v1/markets/${marketId}/plan`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => alive && j.ok && setPlan({ boundary: j.data.market.boundary, spaces: j.data.spaces }))
       .catch(() => {
         /* sin plano: se marca solo con el pin */

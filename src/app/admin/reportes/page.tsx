@@ -3,6 +3,7 @@
 import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, EmptyState, fmtMXN } from "@/components/puestito/ui";
+import { readJson, networkFail } from "@/lib/fetch";
 
 interface Closing {
   id: string; createdAt: string;
@@ -18,7 +19,7 @@ export default function ReportesPage() {
   useEffect(() => {
     // Reutilizamos el endpoint de sesiones cerradas vía cash/sessions
     fetch("/api/v1/cash/sessions?status=CLOSED")
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (j.ok) {
           setSessions(

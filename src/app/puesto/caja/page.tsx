@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Banknote, Landmark, MinusCircle, PlusCircle } from "lucide-react";
 import { Card, PageHeader, fmtMXN, inputCls, Spinner } from "@/components/puestito/ui";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface Session {
   id: string;
@@ -82,7 +82,7 @@ export default function CajaPage() {
 
   useEffect(() => {
     apiFetch("/api/v1/dashboard")
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (!j.ok || !j.data.stalls.length) {
           setSessions([]);

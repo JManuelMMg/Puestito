@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Crosshair, MapPin, RotateCcw } from "lucide-react";
 import { Card, Btn, inputCls, Field } from "@/components/puestito/ui";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 import { distanceMeters } from "@/lib/geo";
 import type { LatLng, Neighbor } from "./StallLocationMapInner";
 
@@ -36,7 +36,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
   useEffect(() => {
     let alive = true;
     apiFetch(`/api/v1/stalls/${stallId}/location`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (!alive) return;
         if (!j.ok) return setLoadError(j.error ?? "No se pudo cargar la ubicación");

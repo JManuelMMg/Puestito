@@ -62,6 +62,14 @@ export default function AccountClient() {
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // /cuenta?tab=pedidos (o direcciones) abre directo esa pestaña: lo usan el checkout y el seguimiento.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- leer la pestaña de la URL una vez al montar
+    if (t === "pedidos" || t === "orders") setTab("orders");
+    else if (t === "direcciones" || t === "addresses") setTab("addresses");
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const [p, o, a] = await Promise.all([

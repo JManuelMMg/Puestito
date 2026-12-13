@@ -22,6 +22,13 @@ const FOOTER_LINKS = [
       { label: "Iniciar sesión", href: "/ingresar" },
     ],
   },
+  {
+    title: "Ayuda",
+    links: [
+      { label: "Preguntas frecuentes", href: "/ayuda" },
+      { label: "Contáctanos", href: "/ayuda#contacto" },
+    ],
+  },
 ];
 
 export default function Footer() {

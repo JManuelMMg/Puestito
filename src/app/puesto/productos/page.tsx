@@ -3,7 +3,7 @@
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, fmtMXN, inputCls, Field } from "@/components/puestito/ui";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface Product {
   id: string; name: string; price: string; promoPrice: string | null; costPrice: string | null; sku: string | null; unit: string;
@@ -33,7 +33,7 @@ export default function ProductosPage() {
   }
 
   useEffect(() => {
-    apiFetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
+    apiFetch("/api/v1/dashboard").then(readJson, networkFail).then((j) => {
       if (j.ok) {
         setStalls(j.data.stalls);
         if (j.data.stalls.length === 1) {

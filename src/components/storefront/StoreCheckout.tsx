@@ -158,7 +158,7 @@ export default function StoreCheckout() {
                 </Link>
                 {idx === 0 && (
                   <Link
-                    href="/account/orders"
+                    href="/cuenta?tab=pedidos"
                     className="mt-3 inline-block text-sm text-[#9A4A20] hover:underline"
                   >
                     Ver mis pedidos

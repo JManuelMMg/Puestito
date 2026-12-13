@@ -7,7 +7,7 @@ import { speak, phrases } from "@/modules/voice/client";
 import { notifyPaymentConfirmed } from "@/lib/payment-alert";
 import DigitalReceipt from "@/components/puestito/digital-receipt";
 import { Zap, ReceiptText, CheckCircle2, Banknote, QrCode, Layers, Clock3, CreditCard, Star, TrendingUp } from "lucide-react";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 import { cachedGet, isOffline, saveOfflineCashSale } from "@/lib/offline-sales-client";
 import { track } from "@/lib/analytics";
 import { formatQty, isWeighed, lineTotal, unitShort } from "@/lib/units";
@@ -98,11 +98,11 @@ export default function CobrarPage() {
       if (value) setProducts(value);
     });
     apiFetch(`/api/v1/customers?stallId=${stallId}`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => j.ok && setCustomers(j.data.customers))
       .catch(() => {});
     apiFetch(`/api/v1/products/top?stallId=${stallId}&days=7&limit=5`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => j.ok && setTopIds((j.data.top as { productId: string }[]).map((t) => t.productId)))
       .catch(() => setTopIds([]));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hidratación desde localStorage al cambiar de puesto
@@ -382,7 +382,7 @@ export default function CobrarPage() {
     if (qrJson.ok) setQr(qrJson.data.qr);
 
     pollRef.current = setInterval(async () => {
-      const s = await apiFetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then((r) => r.json());
+      const s = await apiFetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then(readJson, networkFail);
       if (s.ok && s.data.isPaid) {
         if (pollRef.current) clearInterval(pollRef.current);
         setReceipt(buildReceipt(sale, quick)); setTicketOpen(true);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Spinner, EmptyState, fmtMXN } from "@/components/puestito/ui";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { readJson, networkFail } from "@/lib/fetch";
 
 interface Analytics {
   totals: { revenue: string; salesCount: number; avgTicket: string };
@@ -19,7 +20,7 @@ export default function AnalyticsPage() {
   useEffect(() => {
     const from = new Date(Date.now() - days * 86400_000).toISOString();
     fetch(`/api/v1/analytics?from=${from}`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => j.ok && setData(j.data));
   }, [days]);
 

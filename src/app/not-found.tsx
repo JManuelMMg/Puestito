@@ -1,32 +1,41 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Store } from "lucide-react";
+import { Store, Home } from "lucide-react";
 import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 
+export const metadata: Metadata = {
+  title: "Página no encontrada · Puestito",
+  robots: { index: false },
+};
+
+/** 404 para cualquier dirección fuera de la tienda (panel del vendedor, admin, enlaces viejos). */
 export default function NotFound() {
   return (
-    <div className="min-h-[70vh] flex items-center justify-center bg-[#F7F0E4] px-4">
-      <div className="text-center max-w-sm">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#F7F0E4] px-4">
+      <div className="max-w-sm text-center">
         <CanelitoSticker name="buscando" size={128} motion="float" className="mx-auto mb-3" />
-        <p className="text-5xl font-extrabold tracking-tight text-[#B75D29] tnum">404</p>
-        <h1 className="mt-2 text-xl font-bold text-[#302D24]">Esta página no existe</h1>
-        <p className="mt-2 text-sm text-[#6E675A] leading-relaxed">
-          La dirección que buscas no está en ningún puesto. Por favor verifique que este conectado a internet o puede que el enlace
-          esté roto o que la página se haya movido.
+        <p className="tnum text-5xl font-extrabold tracking-tight text-[#B75D29]">404</p>
+        <h1 className="mt-2 text-2xl font-extrabold text-[#302D24]">Esta página no existe</h1>
+        <p className="mt-2 text-base leading-relaxed text-[#3D392F]">
+          Canelito buscó en todos los pasillos y no la encontró. Puede que el enlace esté incompleto o que la página se haya movido.
         </p>
-        <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
+        <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
           <Link
             href="/mercados"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B75D29] px-5 py-3 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(22,134,83,0.3)] hover:bg-[#302D24] transition-colors"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#B75D29] px-5 text-base font-bold text-white transition-colors hover:bg-[#8A4219]"
           >
-            <Store size={16} /> Explorar mercados
+            <Store size={18} aria-hidden /> Explorar mercados
           </Link>
           <Link
-            href="/puesto"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E4D8C3] bg-white px-5 py-3 text-sm font-semibold text-[#302D24] hover:bg-[#F3E9D7] transition-colors"
+            href="/"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[#302D24]/20 bg-white px-5 text-base font-bold text-[#302D24] transition-colors hover:bg-[#F3E9D7]"
           >
-            <ArrowLeft size={16} /> Ir a mi puesto
+            <Home size={18} aria-hidden /> Ir al inicio
           </Link>
         </div>
+        <p className="mt-5 text-sm text-[#6B6457]">
+          ¿Vendes en Puestito? <Link href="/puesto" className="font-semibold text-[#B75D29] underline underline-offset-2">Entra a tu puesto</Link> · <Link href="/ayuda" className="font-semibold text-[#B75D29] underline underline-offset-2">Ayuda</Link>
+        </p>
       </div>
     </div>
   );

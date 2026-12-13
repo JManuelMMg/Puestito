@@ -53,3 +53,22 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   }
   return res;
 }
+
+/** Respuesta de error uniforme cuando la API no devolvió JSON (500 vacío, 502 de la red, sin internet). */
+export type ApiJson = { ok: boolean; data?: any; error?: string };
+
+/**
+ * Lee el JSON de una respuesta sin reventar: si el cuerpo viene vacío o es HTML,
+ * devuelve `{ ok: false, error }` en vez de lanzar. Uso: `.then(readJson, networkFail)`.
+ */
+export function readJson(r: Response): Promise<ApiJson> {
+  return r.json().catch(() => ({
+    ok: false,
+    error: r.status >= 500 ? "El servidor tuvo un problema. Intenta de nuevo en un momento." : `Error ${r.status}`,
+  }));
+}
+
+/** Para el segundo argumento de `.then`: la petición ni siquiera llegó (sin señal, servidor caído). */
+export function networkFail(): ApiJson {
+  return { ok: false, error: "No hay conexión. Revisa tu internet e intenta de nuevo." };
+}

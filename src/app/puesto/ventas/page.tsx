@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import { Card, PageHeader, Spinner, fmtMXN, Badge } from "@/components/puestito/ui";
+import { readJson, networkFail } from "@/lib/fetch";
 
 interface Sale {
   id: string; number: string; status: string; total: string; createdAt: string;
@@ -21,7 +22,7 @@ export default function VentasPage() {
 
   useEffect(() => {
     fetch("/api/v1/sales?take=100")
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => { if (j.ok) setSales(j.data.sales); })
       .finally(() => setLoading(false));
   }, []);

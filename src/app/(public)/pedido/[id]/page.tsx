@@ -67,7 +67,7 @@ export default function PedidoPage({ params }: { params: Promise<{ id: string }>
       <div className="mx-auto max-w-lg px-4 py-10 text-center">
         <p className="text-lg text-[#3D392F]" role="status">{error || "Buscando tu pedido…"}</p>
         {error && (
-          <Link href="/account/orders" className="mt-4 inline-block text-base font-bold text-[#8A4219] underline">
+          <Link href="/cuenta?tab=pedidos" className="mt-4 inline-block text-base font-bold text-[#8A4219] underline">
             Ver mis pedidos
           </Link>
         )}

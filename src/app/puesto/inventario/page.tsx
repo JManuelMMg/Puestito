@@ -5,7 +5,7 @@ import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, inputCls, fmtMXN } from "@/components/puestito/ui";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface InvItem {
   id: string; quantity: string;
@@ -32,7 +32,7 @@ export default function InventarioPage() {
   }
 
   useEffect(() => {
-    apiFetch("/api/v1/dashboard").then((r) => r.json()).then((j) => {
+    apiFetch("/api/v1/dashboard").then(readJson, networkFail).then((j) => {
       if (j.ok) {
         setStalls(j.data.stalls);
         if (j.data.stalls.length === 1) { setStallId(j.data.stalls[0].id); load(j.data.stalls[0].id); }

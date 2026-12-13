@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { Printer } from "lucide-react";
 import { Card, PageHeader, Btn, Spinner } from "@/components/puestito/ui";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 
 interface PermQr { id: string; qrString: string | null; codiQrId: string | null; status: string }
 
@@ -18,7 +18,7 @@ export default function QrPage() {
 
   useEffect(() => {
     apiFetch("/api/v1/dashboard")
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (j.ok) {
           setStalls(j.data.stalls);

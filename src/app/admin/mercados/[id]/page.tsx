@@ -5,15 +5,18 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
 import { Megaphone, Trash2, MapPin, Map as MapIcon } from "lucide-react";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 import MarketPlanEditor from "@/components/puestito/admin/plan/MarketPlanEditor";
 
 interface Stall {
   id: string; number: string; name: string; status: string;
   zone: string | null; latitude: string | null; longitude: string | null; promotion: string | null;
   category: { name: string } | null;
-  merchant: { user: { name: string; email: string } | null } | null;
-  bankAccounts: { codiStatus: string; clabeLast4: string }[];
+  merchant: {
+    user: { name: string; email: string } | null;
+    /** Las cuentas viven en el comerciante, no en el puesto. */
+    bankAccounts?: { codiStatus: string; clabeLast4: string; isDefault: boolean }[];
+  } | null;
   _count: { products: number; sales: number };
 }
 interface Market { id: string; name: string; address: string | null; status: string; organization: { name: string } }
@@ -43,12 +46,12 @@ export default function MercadoDetailPage() {
 
   async function load() {
     const [m, s] = await Promise.all([
-      apiFetch(`/api/v1/markets/${id}`).then((r) => r.json()),
-      apiFetch(`/api/v1/markets/${id}/stalls`).then((r) => r.json()),
+      apiFetch(`/api/v1/markets/${id}`).then(readJson, networkFail),
+      apiFetch(`/api/v1/markets/${id}/stalls`).then(readJson, networkFail),
     ]);
     if (m.ok) setMarket(m.data.market);
     if (s.ok) setStalls(s.data.stalls);
-    const a = await apiFetch(`/api/v1/markets/${id}/announcements`).then((r) => r.json());
+    const a = await apiFetch(`/api/v1/markets/${id}/announcements`).then(readJson, networkFail);
     if (a.ok) setAnnouncements(a.data.announcements);
     setLoading(false);
   }
@@ -171,7 +174,11 @@ export default function MercadoDetailPage() {
               </div>
               <div className="text-xs text-stone-400">
                 {s._count.products} productos · {s._count.sales} ventas
-                {s.bankAccounts[0] && ` · CLABE ••••${s.bankAccounts[0].clabeLast4}`}
+                {(() => {
+                  const accts = s.merchant?.bankAccounts ?? [];
+                  const acct = accts.find((b) => b.isDefault) ?? accts[0];
+                  return acct ? ` · CLABE ••••${acct.clabeLast4}` : " · Sin CLABE";
+                })()}
               </div>
               <Badge tone={STALL_TONES[s.status] ?? "neutral"}>{s.status}</Badge>
               <Btn variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => (editStall === s.id ? setEditStall(null) : startEdit(s))}>

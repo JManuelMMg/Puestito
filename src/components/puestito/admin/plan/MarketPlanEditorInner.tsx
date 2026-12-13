@@ -25,7 +25,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { apiFetch } from "@/lib/fetch";
+import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 import {
   pointInPolygon,
   polygonAreaM2,
@@ -104,7 +104,7 @@ function Editor({ marketId, marketName, address }: MarketPlanEditorProps) {
   useEffect(() => {
     let alive = true;
     apiFetch(`/api/v1/markets/${marketId}/plan`)
-      .then((r) => r.json())
+      .then(readJson, networkFail)
       .then((j) => {
         if (!alive) return;
         if (!j.ok) return setLoadError(j.error ?? "No se pudo cargar el plano");
