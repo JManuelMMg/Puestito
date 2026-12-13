@@ -7,6 +7,10 @@
  */
 
 import { speak as browserSpeak } from "@/modules/voice/client";
+import { youthfulVoice } from "@/modules/voice/pitch-shift";
+
+/** Tono de la voz de respaldo del navegador (0–2): más alto para que Canelito suene joven. */
+const BROWSER_YOUTH_PITCH = 1.5;
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
@@ -422,7 +426,7 @@ export function speakAssistant(text: string, opts: { rate?: number } = {}): Prom
 
     const fallback = () => {
       if (settled) return;
-      browserSpeak(clean, { lang: "es-MX", rate }, finish);
+      browserSpeak(clean, { lang: "es-MX", rate, pitch: BROWSER_YOUTH_PITCH }, finish);
     };
 
     fetch("/api/v1/tts", {
@@ -432,7 +436,8 @@ export function speakAssistant(text: string, opts: { rate?: number } = {}): Prom
     })
       .then(async (res) => {
         if (!res.ok) throw new Error(`tts ${res.status}`);
-        const blob = await res.blob();
+        // Canelito es un cachorro: la voz del servicio es de adulto, la subimos de tono sin acelerarla.
+        const blob = await youthfulVoice(await res.blob());
         if (settled) return; // se interrumpió mientras llegaba el audio
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);

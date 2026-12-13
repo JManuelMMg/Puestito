@@ -318,6 +318,8 @@ model StallSpace {
   zone      String?  // pasillo / sección
   polygon   Json     // [{lat,lng}, …] en orden, sin repetir el primero
   areaM2    Float
+  /// ADMIN: medido por la administración (el vendedor no lo cambia). SELLER: trazado por el vendedor.
+  drawnBy   String   @default("ADMIN")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

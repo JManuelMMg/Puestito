@@ -9,6 +9,7 @@ import { PASSWORD_HASH_COST, weakPasswordReason } from "@/lib/login-guard";
 import { requireSameOrigin } from "@/lib/security";
 import { audit } from "@/lib/audit";
 import { distanceMeters, MAX_STALL_DISTANCE_M, polygonCenter, type LatLngPoint } from "@/lib/geo";
+import { checkSellerSpace, SELLER_SPACE_LIMITS, spaceNumber } from "@/lib/stall-space";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,12 @@ const schema = z.object({
   // Ubicación del puesto marcada en el registro (opcional; van juntas).
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  // Contorno del puesto trazado por el vendedor (opcional). Solo se usa si su número no está ya en el plano.
+  space: z
+    .array(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }))
+    .min(3)
+    .max(SELLER_SPACE_LIMITS.maxVertices)
+    .optional(),
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(100),
 });
@@ -57,7 +64,7 @@ export async function POST(req: NextRequest) {
 async function register(data: z.infer<typeof schema>, ip: string) {
   const market = await prisma.market.findFirst({
     where: { id: data.marketId, status: "ACTIVE" },
-    select: { id: true, organizationId: true, latitude: true, longitude: true },
+    select: { id: true, organizationId: true, latitude: true, longitude: true, boundary: true },
   });
   if (!market) return fail("Ese mercado no está disponible", 404);
 
@@ -78,6 +85,27 @@ async function register(data: z.infer<typeof schema>, ip: string) {
     });
     const poly = Array.isArray(space?.polygon) ? (space.polygon as LatLngPoint[]) : null;
     if (poly && poly.length >= 3) pin = polygonCenter(poly);
+  }
+
+  // Trazo del puesto: se guarda solo si su número aún no está en el plano del mercado.
+  let newSpace: { polygon: LatLngPoint[]; areaM2: number } | null = null;
+  if (data.space) {
+    const number = spaceNumber(data.stallNumber);
+    const spaces = await prisma.stallSpace.findMany({ where: { marketId: market.id }, select: { number: true, polygon: true } });
+    if (!spaces.some((sp) => sp.number === number)) {
+      const boundary = Array.isArray(market.boundary) ? (market.boundary as LatLngPoint[]) : [];
+      const check = checkSellerSpace({
+        polygon: data.space,
+        market: {
+          center: market.latitude != null && market.longitude != null ? { lat: Number(market.latitude), lng: Number(market.longitude) } : null,
+          boundary: boundary.length >= 3 ? boundary : null,
+        },
+        others: spaces.map((sp) => ({ number: sp.number, polygon: Array.isArray(sp.polygon) ? (sp.polygon as LatLngPoint[]) : [] })),
+      });
+      if (!check.ok) return fail(check.error, 422);
+      newSpace = { polygon: data.space, areaM2: check.areaM2 };
+      pin = check.center;
+    }
   }
 
   const email = data.email.toLowerCase();
@@ -117,6 +145,11 @@ async function register(data: z.infer<typeof schema>, ip: string) {
       await tx.userRole.create({ data: { userId: user.id, role: "MERCHANT" } });
       await tx.stallMember.create({ data: { stallId: stall.id, userId: user.id, role: "MERCHANT" } });
       await tx.merchant.create({ data: { stallId: stall.id, userId: user.id, phone: data.phone?.replace(/\s/g, "") } });
+      if (newSpace) {
+        await tx.stallSpace.create({
+          data: { marketId: market.id, number: spaceNumber(data.stallNumber), polygon: newSpace.polygon, areaM2: newSpace.areaM2, drawnBy: "SELLER" },
+        });
+      }
       return { userId: user.id, stallId: stall.id };
     }, { maxWait: 10_000, timeout: 20_000 }); // Neon puede tardar en despertar: sin esto la transacción vence a los 5 s.
     await audit({ actorId: created.userId, marketId: market.id, organizationId: market.organizationId, action: "onboarding.stall_created", entityType: "Stall", entityId: created.stallId });

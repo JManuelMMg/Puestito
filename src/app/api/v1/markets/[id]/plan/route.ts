@@ -73,6 +73,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         width: Math.round(d.width * 10) / 10,
         length: Math.round(d.length * 10) / 10,
         taken: !!stall,
+        drawnBy: s.drawnBy,
         stall: stall && (privileged || stall.status === "ACTIVE") ? { id: stall.id, name: stall.name, status: stall.status } : null,
       };
     }),
@@ -150,6 +151,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     where: { marketId: id, number: { in: [...seen] } },
     select: { id: true, number: true, latitude: true, longitude: true },
   });
+  // Un espacio que trazó el vendedor y la administración no movió sigue siendo "del vendedor"
+  // (él lo puede ajustar). Si la administración lo cambió, queda como medido por ella.
+  const previous = await prisma.stallSpace.findMany({ where: { marketId: id }, select: { number: true, polygon: true, drawnBy: true } });
+  const sellerDrawn = new Map(previous.filter((p) => p.drawnBy === "SELLER").map((p) => [p.number, JSON.stringify(p.polygon)]));
+  const drawnByOf = (r: { number: string; polygon: unknown }) =>
+    sellerDrawn.get(r.number) === JSON.stringify(r.polygon) ? "SELLER" : "ADMIN";
+
   const pinUpdates = stalls.flatMap((st) => {
     const space = rows.find((r) => r.number === st.number)!;
     const cur = st.latitude != null && st.longitude != null ? { lat: Number(st.latitude), lng: Number(st.longitude) } : null;
@@ -170,7 +178,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }),
       prisma.stallSpace.deleteMany({ where: { marketId: id } }),
       prisma.stallSpace.createMany({
-        data: rows.map((r) => ({ marketId: id, number: r.number, zone: r.zone, polygon: r.polygon, areaM2: r.areaM2 })),
+        data: rows.map((r) => ({ marketId: id, number: r.number, zone: r.zone, polygon: r.polygon, areaM2: r.areaM2, drawnBy: drawnByOf(r) })),
       }),
       ...pinUpdates,
     ],

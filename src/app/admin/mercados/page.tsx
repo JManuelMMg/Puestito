@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, PageHeader, Btn, Spinner, inputCls, Field, Badge, EmptyState } from "@/components/puestito/ui";
 import { apiFetch, readJson, networkFail } from "@/lib/fetch";
+import MarketBoundaryPicker, { type MarketPlace } from "@/components/puestito/admin/plan/MarketBoundaryPicker";
 
 interface Org { id: string; name: string; slug: string }
 interface Market {
@@ -20,6 +21,8 @@ export default function MercadosPage() {
   const [showMarket, setShowMarket] = useState(false);
   const [orgForm, setOrgForm] = useState({ name: "", slug: "" });
   const [marketForm, setMarketForm] = useState({ organizationId: "", name: "", address: "" });
+  const [place, setPlace] = useState<MarketPlace>({ center: null, boundary: null });
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
 
@@ -47,16 +50,31 @@ export default function MercadosPage() {
   }
 
   async function createMarket(e: React.FormEvent) {
-    e.preventDefault(); setError("");
-    const res = await apiFetch("/api/v1/markets", {
+    e.preventDefault(); setError(""); setCreating(true);
+    const j = await apiFetch("/api/v1/markets", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...marketForm, address: marketForm.address || undefined }),
-    });
-    const j = await res.json();
-    if (!j.ok) { setError(j.error ?? "Error"); return; }
+      body: JSON.stringify({
+        ...marketForm,
+        address: marketForm.address || undefined,
+        latitude: place.center?.lat,
+        longitude: place.center?.lng,
+      }),
+    }).then(readJson, networkFail);
+    if (!j.ok) { setError(j.error ?? "No se pudo crear el mercado."); setCreating(false); return; }
+    const id: string = j.data.market.id;
+    // El contorno se guarda en el plano del mercado; si falla, se puede dibujar después en el plano.
+    let planNote = "";
+    if (place.center && place.boundary) {
+      const pj = await apiFetch(`/api/v1/markets/${id}/plan`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ center: place.center, boundary: place.boundary, spaces: [] }),
+      }).then(readJson, networkFail);
+      if (!pj.ok) planNote = "&contorno=pendiente";
+    }
     setShowMarket(false); setMarketForm({ organizationId: "", name: "", address: "" });
-    // Recién creado: directo al plano para ubicarlo y delimitar sus puestos.
-    router.push(`/admin/mercados/${j.data.market.id}?plano=1`);
+    setPlace({ center: null, boundary: null }); setCreating(false);
+    // Recién creado: directo al plano para delimitar sus puestos.
+    router.push(`/admin/mercados/${id}?plano=1${planNote}`);
   }
 
   return (
@@ -86,16 +104,33 @@ export default function MercadosPage() {
 
       {showMarket && (
         <Card className="p-4">
-          <form onSubmit={createMarket} className="grid sm:grid-cols-3 gap-3">
-            <Field label="Organización">
-              <select className={inputCls} value={marketForm.organizationId} onChange={(e) => setMarketForm({ ...marketForm, organizationId: e.target.value })} required>
-                <option value="">Selecciona…</option>
-                {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Nombre del mercado"><input className={inputCls} value={marketForm.name} onChange={(e) => setMarketForm({ ...marketForm, name: e.target.value })} required /></Field>
-            <Field label="Dirección"><input className={inputCls} value={marketForm.address} onChange={(e) => setMarketForm({ ...marketForm, address: e.target.value })} /></Field>
-            <div className="sm:col-span-3"><Btn type="submit">Crear mercado</Btn></div>
+          <form onSubmit={createMarket} className="space-y-4">
+            <div className="grid sm:grid-cols-3 gap-3">
+              <Field label="Organización">
+                <select className={inputCls} value={marketForm.organizationId} onChange={(e) => setMarketForm({ ...marketForm, organizationId: e.target.value })} required>
+                  <option value="">Selecciona…</option>
+                  {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              </Field>
+              <Field label="Nombre del mercado"><input className={inputCls} value={marketForm.name} onChange={(e) => setMarketForm({ ...marketForm, name: e.target.value })} required /></Field>
+              <Field label="Dirección"><input className={inputCls} value={marketForm.address} onChange={(e) => setMarketForm({ ...marketForm, address: e.target.value })} /></Field>
+            </div>
+            <MarketBoundaryPicker
+              value={place}
+              onChange={setPlace}
+              searchHint={[marketForm.name, marketForm.address].filter(Boolean).join(", ")}
+              marketName={marketForm.name}
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Btn type="submit" disabled={creating}>{creating ? "Creando…" : "Crear mercado"}</Btn>
+              <span className="text-sm text-stone-500">
+                {place.boundary
+                  ? "Se guardará con su ubicación y contorno. Después dibujas los puestos."
+                  : place.center
+                    ? "Se guardará con su ubicación; el contorno lo puedes dibujar después."
+                    : "Puedes crearlo sin ubicación y ubicarlo después en el plano."}
+              </span>
+            </div>
           </form>
         </Card>
       )}

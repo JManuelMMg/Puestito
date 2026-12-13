@@ -7,7 +7,7 @@ import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { track } from "@/lib/analytics";
-import LocationStep, { decodePoint, encodePoint } from "./LocationStep";
+import LocationStep, { decodePoint, decodeShape, encodePoint } from "./LocationStep";
 
 interface Market { id: string; name: string; address: string | null; lat: number | null; lng: number | null }
 
@@ -136,6 +136,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       marketId: values.marketId,
       stallNumber: values.stallNumber.trim(),
       ...(decodePoint(values.location) ? { latitude: decodePoint(values.location)!.lat, longitude: decodePoint(values.location)!.lng } : {}),
+      ...(decodeShape(values.location) ? { space: decodeShape(values.location)! } : {}),
       phone: values.phone.trim() || undefined,
       email: values.email.trim(),
       password: values.password,
@@ -249,7 +250,9 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
                   market={m.lat != null && m.lng != null ? { lat: m.lat, lng: m.lng } : null}
                   stallNumber={values.stallNumber}
                   value={decodePoint(values.location)}
-                  onChange={(p) => set(encodePoint(p))}
+                  onChange={(p) => set(encodePoint(p, decodeShape(values.location)))}
+                  shape={decodeShape(values.location)}
+                  onShapeChange={(s, p) => set(encodePoint(p, s))}
                 />
               ) : (
                 <p className="rounded-2xl bg-white p-4 text-lg">Primero elige tu mercado.</p>

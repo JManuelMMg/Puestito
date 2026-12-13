@@ -140,3 +140,52 @@ export const PLAN_LIMITS = {
   /** Ningún vértice puede quedar más lejos que esto del centro del mercado. */
   maxRadiusM: 2000,
 } as const;
+
+/**
+ * Reduce un contorno a `maxVertices` puntos (Douglas-Peucker en metros), quitando el
+ * punto de cierre repetido. Sube la tolerancia hasta que cabe: los contornos de mapas
+ * abiertos a veces traen cientos de puntos y el plano acepta pocos.
+ */
+export function simplifyPolygon(poly: LatLngPoint[], maxVertices: number = PLAN_LIMITS.maxVertices): LatLngPoint[] {
+  let ring = poly.slice();
+  if (ring.length > 1) {
+    const a = ring[0], b = ring[ring.length - 1];
+    if (a.lat === b.lat && a.lng === b.lng) ring = ring.slice(0, -1);
+  }
+  if (ring.length <= maxVertices) return ring;
+  const origin = ring[0];
+  const pts = ring.map((p) => toMeters(p, origin));
+
+  const dp = (tol: number): number[] => {
+    // Se abre el anillo en el punto más lejano al primero para simplificar dos cadenas.
+    let far = 0, farD = -1;
+    pts.forEach((p, i) => { const d = Math.hypot(p.x - pts[0].x, p.y - pts[0].y); if (d > farD) { farD = d; far = i; } });
+    const keep = new Set<number>([0, far]);
+    const chain = (from: number, to: number) => {
+      const idx: number[] = [];
+      for (let i = from; i !== to; i = (i + 1) % pts.length) idx.push(i);
+      idx.push(to);
+      const stack: [number, number][] = [[0, idx.length - 1]];
+      while (stack.length) {
+        const [s, e] = stack.pop()!;
+        const A = pts[idx[s]], B = pts[idx[e]];
+        const len = Math.hypot(B.x - A.x, B.y - A.y) || 1e-9;
+        let best = -1, bestD = 0;
+        for (let k = s + 1; k < e; k++) {
+          const P = pts[idx[k]];
+          const d = Math.abs((B.x - A.x) * (A.y - P.y) - (A.x - P.x) * (B.y - A.y)) / len;
+          if (d > bestD) { bestD = d; best = k; }
+        }
+        if (best >= 0 && bestD > tol) { keep.add(idx[best]); stack.push([s, best], [best, e]); }
+      }
+    };
+    chain(0, far);
+    chain(far, 0);
+    return [...keep].sort((x, y) => x - y);
+  };
+
+  let tol = 0.25;
+  let idx = dp(tol);
+  while (idx.length > maxVertices && tol < 500) { tol *= 1.6; idx = dp(tol); }
+  return idx.slice(0, maxVertices).map((i) => ring[i]);
+}

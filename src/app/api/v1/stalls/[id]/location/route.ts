@@ -5,7 +5,8 @@ import { ok, fail, parseBody, requirePrincipalFromRequest } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { hasPermission } from "@/lib/authz";
 import { requireSameOrigin, verifyCsrf } from "@/lib/security";
-import { distanceMeters, MAX_STALL_DISTANCE_M } from "@/lib/geo";
+import { distanceMeters, MAX_STALL_DISTANCE_M, polygonDimensions, type LatLngPoint } from "@/lib/geo";
+import { spaceNumber } from "@/lib/stall-space";
 import type { PuestitoPrincipal } from "@/lib/authz";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       zone: true,
       latitude: true,
       longitude: true,
-      market: { select: { id: true, name: true, latitude: true, longitude: true } },
+      market: { select: { id: true, name: true, latitude: true, longitude: true, boundary: true } },
     },
   });
   if (!stall) return fail("Puesto no encontrado", 404);
@@ -51,6 +52,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     select: { id: true, number: true, name: true, zone: true, latitude: true, longitude: true },
     orderBy: { number: "asc" },
   });
+
+  // Plano del mercado: el contorno y los espacios trazados (por la administración o por cada vendedor).
+  const spaces = await prisma.stallSpace.findMany({
+    where: { marketId: stall.market.id },
+    select: { number: true, polygon: true, areaM2: true, drawnBy: true },
+  });
+  const takenNumbers = new Set([stall.number, ...others.map((o) => o.number)].map(spaceNumber));
+  const ownNumber = spaceNumber(stall.number);
+  const own = spaces.find((sp) => sp.number === ownNumber);
+  const ownPoly = (own?.polygon as LatLngPoint[] | undefined) ?? null;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
 
   const zones = [...new Set([stall.zone, ...others.map((o) => o.zone)].filter((z): z is string => !!z))].sort();
 
@@ -62,6 +74,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       .map((o) => ({ id: o.id, number: o.number, name: o.name, lat: num(o.latitude)!, lng: num(o.longitude)! })),
     zones,
     maxDistance: MAX_STALL_DISTANCE_M,
+    plan: {
+      boundary: Array.isArray(stall.market.boundary) ? (stall.market.boundary as LatLngPoint[]) : null,
+      spaces: spaces
+        .filter((sp) => sp.number !== ownNumber)
+        .map((sp) => ({ number: sp.number, polygon: sp.polygon as LatLngPoint[], taken: takenNumbers.has(sp.number) })),
+    },
+    space:
+      own && ownPoly
+        ? (() => {
+            const d = polygonDimensions(ownPoly);
+            return { polygon: ownPoly, areaM2: r1(own.areaM2), width: r1(d.width), length: r1(d.length), drawnBy: own.drawnBy };
+          })()
+        : null,
   });
 }
 

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Crosshair, MapPin } from "lucide-react";
-import { distanceMeters, MAX_STALL_DISTANCE_M, polygonCenter } from "@/lib/geo";
+import { distanceMeters, MAX_STALL_DISTANCE_M, movePolygon, polygonCenter } from "@/lib/geo";
+import StallShapeControls from "@/components/puestito/seller/StallShapeControls";
 import type { LatLng, PlanSpace } from "@/components/puestito/seller/StallLocationMapInner";
 import { readJson, networkFail } from "@/lib/fetch";
 
@@ -21,13 +22,17 @@ export interface LocationStepProps {
   stallNumber: string;
   value: LatLng | null;
   onChange: (p: LatLng | null) => void;
+  /** Contorno que traza el propio vendedor (si su número no está ya en el plano). */
+  shape: LatLng[] | null;
+  onShapeChange: (shape: LatLng[] | null, pin: LatLng | null) => void;
 }
 
 /**
  * Paso del registro: el vendedor marca dónde está su puesto. Pide permiso de ubicación
  * (GPS) y, si el mercado ya tiene su plano dibujado, ubica solo el espacio de su número.
  */
-export default function LocationStep({ marketId, marketName, market, stallNumber, value, onChange }: LocationStepProps) {
+export default function LocationStep({ marketId, marketName, market, stallNumber, value, onChange, shape, onShapeChange }: LocationStepProps) {
+  const [draft, setDraft] = useState<LatLng[] | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -113,12 +118,18 @@ export default function LocationStep({ marketId, marketName, market, stallNumber
           value={value}
           onChange={(p) => {
             setNotice(null);
-            onChange(p);
+            // Con el trazo hecho, mover el pin lleva el puesto completo.
+            if (shape && !ownSpace) onShapeChange(movePolygon(shape, p), p);
+            else onChange(p);
           }}
           maxDistance={MAX_STALL_DISTANCE_M}
           recenterKey={recenterKey}
           boundary={plan?.boundary}
           spaces={plan?.spaces}
+          shape={ownSpace ? null : shape}
+          onShapeChange={(s) => onShapeChange(s, polygonCenter(s))}
+          draft={draft}
+          onDraftPoint={(q) => setDraft((d) => (d && d.length < 12 ? [...d, q] : d))}
         />
       </div>
 
@@ -132,6 +143,16 @@ export default function LocationStep({ marketId, marketName, market, stallNumber
               ? "¡Listo! Puedes arrastrar el pin si quieres afinarlo."
               : "Toca el mapa donde está tu puesto, o usa tu ubicación si estás ahí."}
       </p>
+      {!ownSpace && (
+        <StallShapeControls
+          large
+          pin={value}
+          shape={shape}
+          onShape={(s) => onShapeChange(s, s && s.length >= 3 ? polygonCenter(s) : value)}
+          draft={draft}
+          onDraft={setDraft}
+        />
+      )}
       {notice && (
         <p role="status" className="rounded-2xl bg-[#FFF4E0] px-4 py-3 text-base font-semibold text-[#6B4A12]">
           {notice}
@@ -141,11 +162,25 @@ export default function LocationStep({ marketId, marketName, market, stallNumber
   );
 }
 
-/** Lo que el paso guarda en el borrador del registro: "lat,lng" o vacío. */
-export function encodePoint(p: LatLng | null): string {
-  return p ? `${p.lat.toFixed(7)},${p.lng.toFixed(7)}` : "";
+/**
+ * Lo que el paso guarda en el borrador del registro: "lat,lng", o vacío; si el vendedor
+ * trazó su puesto, sigue "|lat,lng;lat,lng;…" con las esquinas.
+ */
+const pt = (p: LatLng) => `${p.lat.toFixed(7)},${p.lng.toFixed(7)}`;
+export function encodePoint(p: LatLng | null, shape: LatLng[] | null = null): string {
+  if (!p) return "";
+  return shape && shape.length >= 3 ? `${pt(p)}|${shape.map(pt).join(";")}` : pt(p);
+}
+function parsePt(v: string): LatLng | null {
+  const [lat, lng] = v.split(",").map(Number);
+  return v && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 }
 export function decodePoint(v: string): LatLng | null {
-  const [lat, lng] = v.split(",").map(Number);
-  return Number.isFinite(lat) && Number.isFinite(lng) && v ? { lat, lng } : null;
+  return parsePt(v.split("|")[0] ?? "");
+}
+export function decodeShape(v: string): LatLng[] | null {
+  const part = v.split("|")[1];
+  if (!part) return null;
+  const pts = part.split(";").map(parsePt);
+  return pts.length >= 3 && pts.every(Boolean) ? (pts as LatLng[]) : null;
 }

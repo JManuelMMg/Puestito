@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Circle, MapContainer, Marker, Polygon, TileLayer, ZoomControl, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Circle, MapContainer, Marker, Polygon, Polyline, TileLayer, ZoomControl, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import MapTypeToggle, { type MapView } from "@/components/puestito/marketplace/MapTypeToggle";
@@ -24,6 +24,15 @@ export interface StallLocationMapProps {
   /** Plano del mercado (opcional): contorno de la plaza y espacios de los puestos. */
   boundary?: LatLng[] | null;
   spaces?: PlanSpace[];
+  /** Contorno del propio puesto (trazado por el vendedor o medido por la administración). */
+  shape?: LatLng[] | null;
+  /** Medido por la administración: se muestra pero no se edita. */
+  shapeLocked?: boolean;
+  /** Al arrastrar una esquina del contorno. */
+  onShapeChange?: (shape: LatLng[]) => void;
+  /** Trazo por esquinas en curso: mientras exista, tocar el mapa agrega una esquina. */
+  draft?: LatLng[] | null;
+  onDraftPoint?: (p: LatLng) => void;
 }
 
 const marketIcon = L.divIcon({
@@ -55,6 +64,40 @@ function ownIcon(n: string) {
   });
 }
 
+const vertexIcon = L.divIcon({
+  className: "",
+  html: `<div style="width:18px;height:18px;border-radius:9px;background:#fff;border:3px solid #B75D29;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>`,
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+});
+// Con el puesto trazado, el pin grande lo taparía: queda una manija chica con el número para moverlo.
+function moveIcon(n: string) {
+  return L.divIcon({
+    className: "",
+    html: `<div style="min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#B75D29;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font:800 12px/1 Inter,sans-serif;cursor:move">${n}</div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
+}
+
+/** Al aparecer un trazo nuevo, acerca el mapa para que se vea y se pueda ajustar. */
+function FitShape({ shape }: { shape: LatLng[] | null | undefined }) {
+  const map = useMap();
+  const had = useRef(!!shape);
+  useEffect(() => {
+    const has = !!shape && shape.length >= 3;
+    if (shape && has && !had.current) map.fitBounds(L.latLngBounds(shape.map((p) => [p.lat, p.lng])), { maxZoom: 21, padding: [60, 60] });
+    had.current = has;
+  }, [shape, map]);
+  return null;
+}
+const draftIcon = L.divIcon({
+  className: "",
+  html: `<div style="width:14px;height:14px;border-radius:7px;background:#B75D29;border:2px solid #fff"></div>`,
+  iconSize: [14, 14],
+  iconAnchor: [7, 7],
+});
+
 function TapToPlace({ onChange }: { onChange: (p: LatLng) => void }) {
   useMapEvents({ click: (e) => onChange({ lat: e.latlng.lat, lng: e.latlng.lng }) });
   return null;
@@ -80,18 +123,29 @@ export default function StallLocationMapInner({
   recenterKey,
   boundary,
   spaces = [],
+  shape,
+  shapeLocked,
+  onShapeChange,
+  draft,
+  onDraftPoint,
 }: StallLocationMapProps) {
+  // Trazando esquinas: tocar el mapa agrega una esquina en vez de mover el pin.
+  const tap: (p: LatLng) => void = draft && onDraftPoint !== undefined ? onDraftPoint : onChange;
+  const drawing = tap !== onChange;
+  const ownNumber = stallNumber.trim().toUpperCase();
   const [view, setView] = useState<MapView>("satellite");
   const center = useMemo<[number, number]>(() => {
     const c = value ?? market;
     return c ? [c.lat, c.lng] : [19.4326, -99.1332];
   }, []); // solo el centro inicial
-  const icon = useMemo(() => ownIcon(stallNumber), [stallNumber]);
+  // La manija chica solo cuando el vendedor puede mover su trazo; si lo midió la administración, pin normal.
+  const hasShape = !!shape && shape.length >= 3 && !shapeLocked;
+  const icon = useMemo(() => (hasShape ? moveIcon(stallNumber) : ownIcon(stallNumber)), [stallNumber, hasShape]);
 
   return (
     <div className="relative h-full w-full">
       <MapTypeToggle value={view} onChange={setView} />
-      <MapContainer center={center} zoom={value ? 19 : 18} maxZoom={20} scrollWheelZoom zoomControl={false} className="h-full w-full">
+      <MapContainer center={center} zoom={value ? 19 : 18} maxZoom={21} scrollWheelZoom zoomControl={false} className="h-full w-full">
         <ZoomControl position="bottomright" />
         {view === "satellite" ? (
           <>
@@ -100,13 +154,13 @@ export default function StallLocationMapInner({
               attribution="Imágenes &copy; Esri, Maxar, Earthstar Geographics"
               url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
               maxNativeZoom={19}
-              maxZoom={20}
+              maxZoom={21}
             />
             <TileLayer
               key="sat-labels"
               url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
               maxNativeZoom={19}
-              maxZoom={20}
+              maxZoom={21}
             />
           </>
         ) : (
@@ -115,7 +169,7 @@ export default function StallLocationMapInner({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
             url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
             maxNativeZoom={19}
-            maxZoom={20}
+            maxZoom={21}
           />
         )}
 
@@ -127,7 +181,8 @@ export default function StallLocationMapInner({
           />
         )}
         {spaces.map((sp) => {
-          const own = sp.number === stallNumber.trim().toUpperCase();
+          const own = sp.number === ownNumber;
+          if (own && shape) return null; // el contorno propio se dibuja abajo, editable
           return (
             <Polygon
               key={sp.number}
@@ -138,7 +193,7 @@ export default function StallLocationMapInner({
                   : { color: sp.taken ? "#7A7466" : "#D99D48", weight: 1.5, fillOpacity: sp.taken ? 0.18 : 0.08 }
               }
               eventHandlers={{
-                click: (e) => onChange({ lat: e.latlng.lat, lng: e.latlng.lng }),
+                click: (e) => tap({ lat: e.latlng.lat, lng: e.latlng.lng }),
               }}
             >
               {/* El pin propio ya lleva el número: el resto muestra el suyo al pasar o tocar. */}
@@ -152,7 +207,44 @@ export default function StallLocationMapInner({
           );
         })}
 
-        <TapToPlace onChange={onChange} />
+        {shape && shape.length >= 3 && (
+          <Polygon
+            positions={shape.map((p) => [p.lat, p.lng])}
+            pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#B75D29", fillOpacity: 0.4 }}
+            eventHandlers={{ click: (e) => tap({ lat: e.latlng.lat, lng: e.latlng.lng }) }}
+          />
+        )}
+        {shape && !shapeLocked && !drawing && onShapeChange &&
+          shape.map((v, i) => (
+            <Marker
+              key={`v${i}`}
+              position={[v.lat, v.lng]}
+              icon={vertexIcon}
+              draggable
+              zIndexOffset={900}
+              eventHandlers={{
+                drag: (e) => {
+                  const q = (e.target as L.Marker).getLatLng();
+                  onShapeChange(shape.map((x, j) => (j === i ? { lat: q.lat, lng: q.lng } : x)));
+                },
+              }}
+            />
+          ))}
+        {drawing && draft && draft.length > 0 && (
+          <>
+            <Polyline
+              positions={(draft.length >= 3 ? [...draft, draft[0]] : draft).map((p) => [p.lat, p.lng])}
+              pathOptions={{ color: "#FFFFFF", weight: 3, dashArray: draft.length >= 3 ? undefined : "6 6" }}
+              interactive={false}
+            />
+            {draft.map((v, i) => (
+              <Marker key={`d${i}`} position={[v.lat, v.lng]} icon={draftIcon} interactive={false} />
+            ))}
+          </>
+        )}
+
+        <TapToPlace onChange={tap} />
+        <FitShape shape={shape} />
         <Recenter value={value} recenterKey={recenterKey} />
 
         {market && (
@@ -177,7 +269,7 @@ export default function StallLocationMapInner({
           </Marker>
         ))}
 
-        {value && (
+        {value && !drawing && (
           <Marker
             position={[value.lat, value.lng]}
             icon={icon}

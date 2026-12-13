@@ -5,8 +5,9 @@ import dynamic from "next/dynamic";
 import { Crosshair, MapPin, RotateCcw } from "lucide-react";
 import { Card, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { apiFetch, readJson, networkFail } from "@/lib/fetch";
-import { distanceMeters } from "@/lib/geo";
-import type { LatLng, Neighbor } from "./StallLocationMapInner";
+import { distanceMeters, movePolygon, polygonCenter } from "@/lib/geo";
+import type { LatLng, Neighbor, PlanSpace } from "./StallLocationMapInner";
+import StallShapeControls from "./StallShapeControls";
 
 const StallLocationMapInner = dynamic(() => import("./StallLocationMapInner"), {
   ssr: false,
@@ -19,7 +20,11 @@ type Data = {
   neighbors: Neighbor[];
   zones: string[];
   maxDistance: number;
+  plan: { boundary: LatLng[] | null; spaces: PlanSpace[] };
+  space: { polygon: LatLng[]; areaM2: number; width: number; length: number; drawnBy: "ADMIN" | "SELLER" } | null;
 };
+
+const sameShape = (a: LatLng[] | null, b: LatLng[] | null) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
 
@@ -32,6 +37,8 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
   const [recenterKey, setRecenterKey] = useState(0);
   const [locating, setLocating] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [shape, setShape] = useState<LatLng[] | null>(null);
+  const [draft, setDraft] = useState<LatLng[] | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -44,6 +51,7 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
         setData(d);
         setZone(d.stall.zone ?? "");
         if (d.stall.lat != null && d.stall.lng != null) setPoint({ lat: d.stall.lat, lng: d.stall.lng });
+        setShape(d.space?.polygon ?? null);
       })
       .catch(() => alive && setLoadError("No se pudo cargar la ubicación"));
     return () => {
@@ -57,14 +65,26 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
   const outside = outsideBy != null;
   const savedPoint =
     data && data.stall.lat != null && data.stall.lng != null ? { lat: data.stall.lat, lng: data.stall.lng } : null;
+  const locked = data?.space?.drawnBy === "ADMIN";
+  const savedShape = data?.space?.polygon ?? null;
+  const shapeDirty = !locked && !sameShape(shape, savedShape);
   const dirty =
     data != null &&
-    (zone.trim() !== (data.stall.zone ?? "") ||
+    (shapeDirty ||
+      zone.trim() !== (data.stall.zone ?? "") ||
       point?.lat !== (data.stall.lat ?? undefined) ||
       point?.lng !== (data.stall.lng ?? undefined));
 
   function place(p: LatLng) {
+    // Con el trazo hecho, mover el pin lleva el puesto completo a su nuevo lugar.
+    if (shape && !locked) setShape(movePolygon(shape, p));
     setPoint(p);
+    setStatus({ kind: "idle" });
+  }
+
+  function editShape(next: LatLng[] | null) {
+    setShape(next);
+    if (next && next.length >= 3) setPoint(polygonCenter(next));
     setStatus({ kind: "idle" });
   }
 
@@ -107,7 +127,30 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
       setStatus({ kind: "error", message: j?.error ?? "No se pudo guardar. Intenta de nuevo." });
       return;
     }
-    setData((d) => (d ? { ...d, stall: { ...d.stall, zone: j.data.stall.zone, lat: j.data.stall.lat, lng: j.data.stall.lng } } : d));
+    let stallAfter = { zone: j.data.stall.zone, lat: j.data.stall.lat, lng: j.data.stall.lng };
+    let spaceAfter = data?.space ?? null;
+
+    if (shapeDirty) {
+      const rs = await apiFetch(`/api/v1/stalls/${stallId}/space`, {
+        method: shape ? "PUT" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        ...(shape ? { body: JSON.stringify({ polygon: shape }) } : {}),
+      }).catch(() => null);
+      const js = rs ? await rs.json().catch(() => null) : null;
+      if (!js?.ok) {
+        setData((d) => (d ? { ...d, stall: { ...d.stall, ...stallAfter } } : d));
+        setStatus({ kind: "error", message: js?.error ?? "Se guardó tu ubicación, pero no el trazo. Intenta de nuevo." });
+        return;
+      }
+      if (shape) {
+        spaceAfter = js.data.space;
+        stallAfter = { ...stallAfter, lat: js.data.pin.lat, lng: js.data.pin.lng };
+        setPoint(js.data.pin);
+      } else {
+        spaceAfter = null;
+      }
+    }
+    setData((d) => (d ? { ...d, stall: { ...d.stall, ...stallAfter }, space: spaceAfter } : d));
     setStatus({ kind: "saved" });
   }
 
@@ -145,6 +188,13 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
             onChange={place}
             maxDistance={data.maxDistance}
             recenterKey={recenterKey}
+            boundary={data.plan.boundary}
+            spaces={data.plan.spaces}
+            shape={shape}
+            shapeLocked={locked}
+            onShapeChange={editShape}
+            draft={draft}
+            onDraftPoint={(q) => setDraft((d) => (d && d.length < 12 ? [...d, q] : d))}
           />
         )}
         {data && !market && (
@@ -168,6 +218,8 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
             variant="ghost"
             onClick={() => {
               setPoint(savedPoint);
+              setShape(savedShape);
+              setDraft(null);
               setZone(data?.stall.zone ?? "");
               setRecenterKey((k) => k + 1);
               setStatus({ kind: "idle" });
@@ -182,6 +234,10 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
         <p role="alert" className="rounded-xl bg-[#FCE8EC] px-3 py-2 text-base text-[#b4233c]">
           Ese punto queda a {outsideBy} m del mercado. Tu puesto debe quedar dentro del círculo punteado.
         </p>
+      )}
+
+      {data && (
+        <StallShapeControls pin={point} shape={shape} onShape={editShape} draft={draft} onDraft={setDraft} locked={locked} />
       )}
 
       <Field label="Pasillo o sección">
@@ -202,8 +258,8 @@ export default function StallLocationCard({ stallId }: { stallId: string }) {
       </Field>
 
       <div className="flex items-center gap-3">
-        <Btn onClick={save} disabled={!point || outside || !dirty || status.kind === "saving"}>
-          {status.kind === "saving" ? "Guardando…" : status.kind === "saved" && !dirty ? "Guardado ✓" : "Guardar ubicación"}
+        <Btn onClick={save} disabled={!point || outside || !dirty || !!draft || status.kind === "saving"}>
+          {status.kind === "saving" ? "Guardando…" : status.kind === "saved" && !dirty ? "Guardado ✓" : shapeDirty ? "Guardar ubicación y trazo" : "Guardar ubicación"}
         </Btn>
         {status.kind === "error" && <p role="alert" className="text-base text-[#b4233c]">{status.message}</p>}
       </div>

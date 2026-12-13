@@ -138,6 +138,11 @@ export default function MercadoDetailPage() {
         <h2 className="font-bold flex items-center gap-2"><MapIcon size={18} className="text-[#B75D29]" /> Plano del mercado</h2>
         <Btn variant="ghost" onClick={() => setShowPlan((v) => !v)}>{showPlan ? "Cerrar plano" : "Abrir plano"}</Btn>
       </div>
+      {search.get("contorno") === "pendiente" && (
+        <p role="status" className="rounded-xl bg-[#FFF4E5] px-3 py-2 text-sm text-[#7A4B00]">
+          El mercado se creó, pero su contorno no se pudo guardar. Dibújalo otra vez en el plano con «Contorno».
+        </p>
+      )}
       {showPlan ? (
         <MarketPlanEditor marketId={market.id} marketName={market.name} address={market.address} />
       ) : (
