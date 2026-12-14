@@ -20,10 +20,10 @@ interface CustomDatePickerProps {
 }
 
 const MONTHS = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
-const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const DAYS = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
 
 function parseDate(val: string): Date | null {
     if (!val) return null;
@@ -215,7 +215,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                                     type="button"
                                     onClick={() => setOpenDropdown(d => d === "month" ? null : "month")}
                                     className="flex items-center gap-1 font-outfit font-semibold text-15 text-gray-900 dark:text-white rounded-md px-2 py-1 cursor-pointer outline-none hover:bg-neutral-100 dark:hover:bg-zinc-700 transition-colors"
-                                    aria-label="Select month"
+                                    aria-label="Elegir mes"
                                 >
                                     {MONTHS[viewMonth]}
                                     <ChevronDownIcon className="w-3.5 h-3.5 text-gray-400" />
@@ -242,7 +242,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                                     type="button"
                                     onClick={() => setOpenDropdown(d => d === "year" ? null : "year")}
                                     className="flex items-center gap-1 font-outfit font-semibold text-15 text-gray-900 dark:text-white rounded-md px-2 py-1 cursor-pointer outline-none hover:bg-neutral-100 dark:hover:bg-zinc-700 transition-colors"
-                                    aria-label="Select year"
+                                    aria-label="Elegir año"
                                 >
                                     {viewYear}
                                     <ChevronDownIcon className="w-3.5 h-3.5 text-gray-400" />

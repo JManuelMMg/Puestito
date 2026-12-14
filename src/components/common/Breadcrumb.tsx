@@ -11,7 +11,7 @@ interface BreadcrumbProps {
 
 export default function Breadcrumb({ items }: BreadcrumbProps) {
   return (
-    <nav aria-label="Breadcrumb" className="hidden md:flex items-center font-outfit">
+    <nav aria-label="Ruta de navegación" className="hidden md:flex items-center font-outfit">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (

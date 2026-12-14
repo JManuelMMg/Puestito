@@ -11,7 +11,7 @@ const MobileSearch = () => {
       <Suspense fallback={null}>
         <button
           onClick={() => setSearch(!search)}
-          aria-label="Open cart"
+          aria-label="Abrir mi pedido"
           className="size-9 lg:size-11 flex cursor-pointer items-center justify-center rounded-sm border border-solid border-neutral-200 dark:border-neutral-700 min-[769px]:hidden"
         >
           <svg

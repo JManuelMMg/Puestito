@@ -3,6 +3,8 @@ import Link from "next/link";
 import { fmtMXN } from "@/lib/format";
 import type { StorefrontProduct } from "@/lib/storefront/serialize";
 import { Star } from "lucide-react";
+import { unitShort } from "@/lib/units";
+import { presentationLabel } from "@/lib/product-templates";
 
 export default function ProductCard({ product }: { product: StorefrontProduct }) {
   const onPromo = product.promoPrice != null;
@@ -33,6 +35,9 @@ export default function ProductCard({ product }: { product: StorefrontProduct })
         <p className="text-sm font-medium text-[#302D24] line-clamp-2 min-h-[2.5rem]">
           {product.name}
         </p>
+        {presentationLabel(product) && (
+          <p className="text-xs font-semibold text-[#5C564A] truncate">{presentationLabel(product)}</p>
+        )}
         {product.stall && (
           <p className="text-xs text-[#6E675A] truncate">
             Puesto {product.stall.number} · {product.stall.name}
@@ -49,7 +54,7 @@ export default function ProductCard({ product }: { product: StorefrontProduct })
           {onPromo && (
             <span className="text-xs text-[#A79B85] line-through">{fmtMXN(product.price)}</span>
           )}
-          <span className="text-xs text-[#A79B85]">/ {product.unit.toLowerCase()}</span>
+          <span className="text-xs text-[#A79B85]">/ {unitShort(product.unit)}</span>
         </div>
       </div>
     </Link>

@@ -4,15 +4,19 @@ import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, fmtMXN, inputCls, Field } from "@/components/puestito/ui";
 import { apiFetch, readJson, networkFail } from "@/lib/fetch";
+import { unitShort } from "@/lib/units";
+import TemplateBasket from "@/components/puestito/seller/TemplateBasket";
+import { presentationLabel } from "@/lib/product-templates";
+import { LayoutGrid } from "lucide-react";
 
 interface Product {
-  id: string; name: string; price: string; promoPrice: string | null; costPrice: string | null; sku: string | null; unit: string;
+  id: string; name: string; price: string; promoPrice: string | null; costPrice: string | null; sku: string | null; unit: string; content: string | null; packSize: number | null;
   status: string; imageUrl: string | null; isFavorite: boolean;
   inventory: { quantity: string } | null;
   stall: { number: string; name: string };
 }
 
-const EMPTY = { name: "", price: "", promoPrice: "", costPrice: "", unit: "PIECE", initialStock: "", sku: "" };
+const EMPTY = { name: "", price: "", promoPrice: "", costPrice: "", unit: "PIECE", initialStock: "", sku: "", content: "", packSize: "" };
 
 export default function ProductosPage() {
   const [stallId, setStallId] = useState("");
@@ -23,6 +27,8 @@ export default function ProductosPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [notice, setNotice] = useState("");
 
   async function load(sid: string) {
     setLoading(true);
@@ -55,6 +61,8 @@ export default function ProductosPage() {
         promoPrice: form.promoPrice ? Number(form.promoPrice) : null,
         costPrice: form.costPrice ? Number(form.costPrice) : undefined,
         unit: form.unit, sku: form.sku || undefined,
+        content: form.content.trim() || undefined,
+        packSize: form.packSize ? Math.floor(Number(form.packSize)) : null,
         initialStock: form.initialStock ? Number(form.initialStock) : 0,
       }),
     });
@@ -70,8 +78,32 @@ export default function ProductosPage() {
       <PageHeader
         title="Productos"
         subtitle="Catálogo de tu puesto"
-        action={<Btn onClick={() => setShowForm(!showForm)}>{showForm ? "Cancelar" : "+ Agregar"}</Btn>}
+        action={
+          <div className="flex gap-2">
+            <Btn variant="accent" onClick={() => { setShowTemplates(!showTemplates); setShowForm(false); }} disabled={!stallId}>
+              <LayoutGrid size={16} aria-hidden /> {showTemplates ? "Cerrar" : "Plantillas"}
+            </Btn>
+            <Btn onClick={() => { setShowForm(!showForm); setShowTemplates(false); }}>{showForm ? "Cancelar" : "+ Agregar"}</Btn>
+          </div>
+        }
       />
+
+      {notice && (
+        <p role="status" className="rounded-2xl bg-[#E8F3EC] px-4 py-3 text-base font-semibold text-[#14532D] motion-safe:animate-[fadeUp_.3s_ease-out]">
+          {notice}
+        </p>
+      )}
+
+      {showTemplates && stallId && (
+        <Card className="p-4">
+          <TemplateBasket
+            stallId={stallId}
+            existingNames={products.map((p) => p.name)}
+            onClose={() => setShowTemplates(false)}
+            onCreated={(msg) => { setNotice(msg); setShowTemplates(false); load(stallId); }}
+          />
+        </Card>
+      )}
 
       {stalls.length > 1 && (
         <select className={inputCls} value={stallId} onChange={(e) => { setStallId(e.target.value); load(e.target.value); }}>
@@ -94,6 +126,8 @@ export default function ProductosPage() {
                 <option value="DOZEN">Docena</option>
               </select>
             </Field>
+            <Field label="Contenido (opcional)"><input className={inputCls} value={form.content} maxLength={40} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="Ej. 600 ml, 1 kg, 170 g" /></Field>
+            <Field label="Piezas por paquete o caja (opcional)"><input className={inputCls} type="number" min="1" step="1" inputMode="numeric" value={form.packSize} onChange={(e) => setForm({ ...form, packSize: e.target.value })} placeholder="Ej. 12" /></Field>
             <Field label="Stock inicial"><input className={inputCls} type="number" min="0" step="0.001" value={form.initialStock} onChange={(e) => setForm({ ...form, initialStock: e.target.value })} /></Field>
             <Field label="SKU (opcional)"><input className={inputCls} value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></Field>
             {error && <p className="sm:col-span-2 text-base text-red-600">{error}</p>}
@@ -109,7 +143,10 @@ export default function ProductosPage() {
           {products.map((p) => (
             <Card key={p.id} className="p-4">
               <div className="flex justify-between items-start">
-                <p className="font-semibold text-base">{p.name}</p>
+                <div className="min-w-0">
+                  <p className="font-semibold text-base">{p.name}</p>
+                  {presentationLabel(p) && <p className="text-sm text-[#5C564A]">{presentationLabel(p)}</p>}
+                </div>
                 {p.isFavorite && <span title="Favorito">⭐</span>}
               </div>
               <p className="text-[#B75D29] font-bold mt-1">
@@ -121,7 +158,7 @@ export default function ProductosPage() {
                 ) : (
                   fmtMXN(p.price)
                 )}{" "}
-                <span className="text-base text-[#3D392F] font-normal">/ {p.unit.toLowerCase()}</span>
+                <span className="text-base text-[#3D392F] font-normal">/ {unitShort(p.unit)}</span>
               </p>
               {p.costPrice != null && Number(p.costPrice) > 0 && (
                 <p className="text-base text-[#3D392F] mt-0.5">

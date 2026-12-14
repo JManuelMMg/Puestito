@@ -127,6 +127,8 @@ export function serializeProduct(p: {
   price: Prisma.Decimal;
   promoPrice: Prisma.Decimal | null;
   unit: string;
+  content?: string | null;
+  packSize?: number | null;
   status: string;
   stall?: {
     id: string;
@@ -151,6 +153,8 @@ export function serializeProduct(p: {
     promoPrice: p.promoPrice != null ? Number(p.promoPrice) : null,
     unitPrice: Number(effectivePrice(p)),
     unit: p.unit,
+    content: p.content ?? null,
+    packSize: p.packSize ?? null,
     status: p.status,
     inStock: stock == null ? true : stock.greaterThan(0),
     stock: stock != null ? Number(stock) : null,

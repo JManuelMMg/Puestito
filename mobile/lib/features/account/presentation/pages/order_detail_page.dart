@@ -1413,18 +1413,18 @@ class _ItemCard extends StatelessWidget {
         return _formatOptionValue(value['value']);
       }
 
-      final pieces = <String>[];
+      final Piezas = <String>[];
       value.forEach((key, entryValue) {
         if ('$key' == '__typename') return;
         final entryFormatted = _formatOptionValue(entryValue);
         if (entryFormatted.isEmpty) return;
         if (entryValue is Map || entryValue is List) {
-          pieces.add(entryFormatted);
+          Piezas.add(entryFormatted);
         } else {
-          pieces.add('${_normalizeOptionLabel('$key')}: $entryFormatted');
+          Piezas.add('${_normalizeOptionLabel('$key')}: $entryFormatted');
         }
       });
-      return pieces.join(', ');
+      return Piezas.join(', ');
     }
 
     return value.toString();

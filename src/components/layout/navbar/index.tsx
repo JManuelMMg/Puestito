@@ -19,7 +19,7 @@ export default function Navbar() {
               <Link
                 className="flex h-9 w-full scale-95 items-center md:h-9 md:w-auto lg:h-10"
                 href="/"
-                aria-label="Go to homepage"
+                aria-label="Ir al inicio"
               >
                 <LogoIcon />
               </Link>

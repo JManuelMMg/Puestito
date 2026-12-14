@@ -100,14 +100,14 @@ export default function Lightbox({
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label="Image viewer"
+          aria-label="Visor de imágenes"
           ref={dialogRef}
           tabIndex={-1}
         >
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close image viewer"
+            aria-label="Cerrar visor de imágenes"
             className="absolute end-4 top-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
           >
             <XMarkIcon className="h-6 w-6" />
@@ -121,7 +121,7 @@ export default function Lightbox({
               <button
                 type="button"
                 onClick={goPrev}
-                aria-label="Previous image"
+                aria-label="Imagen anterior"
                 className="absolute start-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:start-4"
               >
                 <ChevronLeftIcon className="h-6 w-6 rtl:rotate-180" />
@@ -149,7 +149,7 @@ export default function Lightbox({
               <button
                 type="button"
                 onClick={goNext}
-                aria-label="Next image"
+                aria-label="Imagen siguiente"
                 className="absolute end-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:end-4"
               >
                 <ChevronRightIcon className="h-6 w-6 rtl:rotate-180" />

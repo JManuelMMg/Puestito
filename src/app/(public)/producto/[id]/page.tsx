@@ -8,6 +8,7 @@ import ProductCard from "@/components/storefront/ProductCard";
 import { listProducts } from "@/lib/storefront/queries";
 import { ArrowLeft, MapPin, Star } from "lucide-react";
 import AddToCartButton from "@/components/storefront/AddToCartButton";
+import { unitLabel } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -83,8 +84,26 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
             {sp.promoPrice != null && (
               <span className="text-lg text-[#A79B85] line-through">{fmtMXN(sp.price)}</span>
             )}
-            <span className="text-sm text-[#A79B85]">por {sp.unit.toLowerCase()}</span>
+            <span className="text-sm text-[#A79B85]">por {unitLabel(sp.unit).toLowerCase()}</span>
           </div>
+          {(sp.content || (sp.packSize ?? 0) > 1) && (
+            <dl className="mt-3 grid grid-cols-2 gap-2">
+              {sp.content && (
+                <div className="rounded-xl bg-[#F3E9D7] px-3 py-2">
+                  <dt className="text-xs uppercase tracking-wide text-[#6E675A]">Contenido</dt>
+                  <dd className="text-base font-bold text-[#302D24]">{sp.content}</dd>
+                </div>
+              )}
+              {(sp.packSize ?? 0) > 1 && ["PACKAGE", "BOX", "DOZEN"].includes(sp.unit) && (
+                <div className="rounded-xl bg-[#F3E9D7] px-3 py-2">
+                  <dt className="text-xs uppercase tracking-wide text-[#6E675A]">Trae</dt>
+                  <dd className="text-base font-bold text-[#302D24]">
+                    {sp.packSize} piezas · {fmtMXN(sp.unitPrice / (sp.packSize ?? 1))} c/u
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
 
           {sp.stall && (
             <div className="mt-4 rounded-2xl border border-[#E4D8C3] p-4">

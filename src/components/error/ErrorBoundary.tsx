@@ -37,18 +37,17 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex min-h-[400px] flex-col items-center justify-center p-8 text-center">
           <div className="mb-4 text-6xl">⚠️</div>
           <h2 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">
-            Something went wrong
+            Algo salió mal
           </h2>
           <p className="mb-6 text-gray-600 dark:text-gray-400">
-            We&apos;re sorry, but something unexpected happened. Please try
-            refreshing the page.
+            Ocurrió un error inesperado. Recarga la página o inténtalo de nuevo.
           </p>
           <div className="flex gap-4">
             <button
               onClick={() => window.location.reload()}
               className="rounded-lg bg-primary px-4 py-2 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              Refresh Page
+              Recargar página
             </button>
             <button
               onClick={() =>
@@ -56,7 +55,7 @@ export class ErrorBoundary extends Component<Props, State> {
               }
               className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
             >
-              Try Again
+              Intentar de nuevo
             </button>
           </div>
           {process.env.NODE_ENV === "development" && this.state.error && (

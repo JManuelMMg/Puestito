@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, Spinner, inputCls, fmtMXN } from "@/components/puestito/ui";
 import { apiFetch, readJson, networkFail } from "@/lib/fetch";
+import { unitShort } from "@/lib/units";
 
 interface InvItem {
   id: string; quantity: string;
@@ -92,7 +93,7 @@ export default function InventarioPage() {
                     <p className="text-base text-[#3D392F]">{fmtMXN(i.product.price)} · mín: {i.product.stockMin ?? "—"}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`font-bold ${low ? "text-red-600" : ""}`}>{Number(i.quantity).toFixed(2)} {i.product.unit.toLowerCase()}</span>
+                    <span className={`font-bold ${low ? "text-red-600" : ""}`}>{Number(i.quantity).toFixed(2)} {unitShort(i.product.unit)}</span>
                     {low && <span className="text-base bg-red-100 text-red-700 rounded-full px-2 py-0.5">Bajo</span>}
                     <Btn variant="ghost" className="!px-3 !py-1.5 text-base" onClick={() => { setMoveError(""); setMoveFor(moveFor === i.id ? null : i.id); }}>Mov.</Btn>
                   </div>

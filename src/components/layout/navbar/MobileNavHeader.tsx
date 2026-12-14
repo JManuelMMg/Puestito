@@ -30,7 +30,7 @@ export default function MobileNavHeader({
                 <button
                   onClick={onBack}
                   className="p-1 -ml-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-full transition-colors flex items-center justify-center w-8"
-                  aria-label="Go back"
+                  aria-label="Regresar"
                 >
                   {variant === "close" ? (
                     <X size={24} className="text-black dark:text-white" />
@@ -42,7 +42,7 @@ export default function MobileNavHeader({
                 <Link
                   href={backUrl}
                   className="p-1 -ml-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-full transition-colors flex items-center justify-center w-8"
-                  aria-label="Go back"
+                  aria-label="Regresar"
                 >
                   <ArrowLeft size={24} className="text-black dark:text-white" />
                 </Link>

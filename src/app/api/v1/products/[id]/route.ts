@@ -16,6 +16,8 @@ const patchSchema = z.object({
   promoPrice: z.number().min(0).nullable().optional(),
   costPrice: z.number().min(0).nullable().optional(),
   unit: z.nativeEnum(Unit).optional(),
+  content: z.string().trim().max(40).nullable().optional(),
+  packSize: z.number().int().min(1).max(1000).nullable().optional(),
   categoryId: z.string().nullable().optional(),
   imageUrl: z.string().url().nullable().optional().or(z.literal("")),
   status: z.nativeEnum(ProductStatus).optional(),

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ok, fail } from "@/lib/api";
 import { getPrincipalFromRequest } from "@/lib/api";
 import { guestTokenFrom } from "@/lib/store/shared";
+import { latestOrderQr, reconcileOrderQr, serializeOrderQr, type OrderCodi } from "@/lib/store/order-codi";
 
 export const dynamic = "force-dynamic";
 
@@ -69,5 +70,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const found = await findOwnOrder(req, id);
   if ("error" in found) return found.error;
-  return ok({ order: serialize(found.order) });
+  let order = found.order;
+
+  // Pedido con CoDi sin pagar: se manda el QR vigente para pagar desde aquí.
+  let codi: OrderCodi | null = null;
+  const payable =
+    order.paymentMethod === "CODI" &&
+    order.paymentStatus !== "PAID" &&
+    order.paymentStatus !== "REFUNDED" &&
+    order.status !== "CANCELLED" &&
+    order.status !== "REJECTED";
+  if (payable) {
+    const qr = await latestOrderQr(order.id);
+    if (qr) {
+      if (await reconcileOrderQr(qr.id, qr.createdAt)) {
+        const refreshed = await findOwnOrder(req, id);
+        if ("order" in refreshed && refreshed.order) order = refreshed.order;
+      }
+      if (order.paymentStatus !== "PAID") codi = serializeOrderQr(qr, Number(order.total));
+    }
+  }
+  return ok({ order: serialize(order), codi, canPayWithCodi: payable && order.paymentStatus !== "PAID" });
 }

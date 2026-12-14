@@ -3,6 +3,7 @@
 import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import CodiPayCard from "@/components/storefront/CodiPayCard";
 import { getGuestToken } from "@/lib/storefront/cart-client";
 import { fmtMXN } from "@/lib/format";
 
@@ -66,6 +67,9 @@ export default function StoreCheckout() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ orders: CreatedOrder[]; payments: Payment[] } | null>(null);
+  const [paidIds, setPaidIds] = useState<string[]>([]);
+  /** Momento en que se crearon los QR (para la cuenta regresiva). */
+  const [qrCreatedAt, setQrCreatedAt] = useState(0);
 
   const [paymentMethod, setPaymentMethod] = useState<"PAY_AT_STALL" | "CODI">("PAY_AT_STALL");
   const [name, setName] = useState("");
@@ -100,7 +104,9 @@ export default function StoreCheckout() {
         notes: notes || undefined,
         idempotencyKey: crypto.randomUUID(),
       });
+      setQrCreatedAt(Date.now());
       setResult(data);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error al confirmar el pedido");
     } finally {
@@ -113,46 +119,69 @@ export default function StoreCheckout() {
   }
 
   if (result) {
+    const isCodi = paymentMethod === "CODI";
+    const pendingCount = result.orders.filter((o) => o.paymentStatus !== "PAID" && !paidIds.includes(o.id)).length;
+    const allPaid = isCodi && pendingCount === 0;
     return (
-      <div className="max-w-2xl mx-auto py-10">
-        <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8 text-center">
-          <CanelitoSticker name={paymentMethod === "CODI" ? "pagar-con-codi" : "tu-pedido"} size={128} motion="pop" className="mx-auto mb-2" />
-          <h1 className="text-2xl font-bold text-[#302D24]">¡Pedido confirmado!</h1>
-          <p className="text-[#6E675A] mt-2">
-            {paymentMethod === "CODI"
-              ? "Escanea el QR para pagar con CoDi. El pedido se confirma cuando el pago se acredita."
-              : "Paga en el puesto al recoger tu pedido."}
+      <div className="max-w-2xl mx-auto py-10 px-1">
+        <div className="bg-white rounded-3xl border border-[#E4D8C3] p-8 text-center motion-safe:animate-[fadeUp_.35s_ease-out]">
+          <CanelitoSticker name={allPaid ? "celebracion" : isCodi ? "pagar-con-codi" : "tu-pedido"} size={128} motion="pop" className="mx-auto mb-2" />
+          <h1 className="text-2xl font-bold text-[#302D24]">
+            {allPaid ? "¡Pagado! Ya lo están preparando" : isCodi ? "Pedido apartado: falta pagar" : "¡Pedido confirmado!"}
+          </h1>
+          <p className="text-base text-[#5C564A] mt-2">
+            {allPaid
+              ? "Te avisamos en “Seguir mi pedido” cuando esté listo para recoger."
+              : isCodi
+                ? result.orders.length > 1
+                  ? `Tu compra es de ${result.orders.length} puestos: paga un QR por cada uno.`
+                  : "Escanea el QR con la app de tu banco. Se confirma solo en cuanto pagas."
+                : "Paga en el puesto al recoger tu pedido."}
           </p>
         </div>
 
         <div className="mt-6 space-y-4">
           {result.orders.map((o, idx) => {
             const pay = result.payments.find((p) => p.orderId === o.id);
+            const paid = o.paymentStatus === "PAID" || paidIds.includes(o.id);
+            const initial = pay?.qr
+              ? {
+                  qrId: pay.qr.id,
+                  qrString: pay.qr.qrString,
+                  amount: pay.qr.amount,
+                  expiresAt: pay.qr.expiresIn > 0 ? new Date(qrCreatedAt + pay.qr.expiresIn * 1000).toISOString() : null,
+                  expired: false,
+                }
+              : null;
             return (
-              <div key={o.id} className="bg-white rounded-2xl border border-[#E4D8C3] p-5">
-                <div className="flex items-center justify-between">
+              <div
+                key={o.id}
+                className="bg-white rounded-2xl border border-[#E4D8C3] p-5 motion-safe:animate-[fadeUp_.35s_ease-out_both]"
+                style={{ animationDelay: `${80 + idx * 80}ms` }}
+              >
+                <div className="flex items-center justify-between gap-3">
                   <p className="font-bold text-[#302D24]">Pedido {o.number}</p>
-                  <span className="text-sm text-[#6E675A]">
-                    {o.paymentStatus === "PAID" ? "Pagado" : o.paymentMethod === "CODI" ? "Pago pendiente" : "Pago en puesto"}
+                  <span
+                    className={`rounded-full px-3 py-1 text-sm font-semibold transition-colors ${paid ? "bg-[#E8F3EC] text-[#14532D]" : isCodi ? "bg-[#FDF3DC] text-[#8A5A12]" : "bg-[#F3E9D7] text-[#5C564A]"}`}
+                  >
+                    {paid ? "Pagado" : isCodi ? "Pago pendiente" : "Pago en puesto"}
                   </span>
                 </div>
                 <p className="text-sm text-[#6E675A] mt-1">
                   {o.items.length} producto(s) · {fmtMXN(o.total)}
                 </p>
-                {pay?.qr?.qrString && (
-                  <div className="mt-4 flex flex-col items-center">
-                    {/* QR renderizado como imagen vía API pública de qrserver no es deseable;
-                        mostramos el payload para escaneo manual o imagen si hay URL. */}
-                    <QrImage qrString={pay.qr.qrString} />
-                    <p className="text-xs text-[#A79B85] mt-2">
-                      Monto: {fmtMXN(pay.qr.amount)} · expira en {Math.round(pay.qr.expiresIn / 60)} min
-                    </p>
-                  </div>
+                {isCodi && (
+                  <CodiPayCard
+                    orderId={o.id}
+                    orderNumber={o.number}
+                    initial={initial}
+                    paid={paid}
+                    onPaid={() => setPaidIds((ids) => (ids.includes(o.id) ? ids : [...ids, o.id]))}
+                  />
                 )}
-                {o.id === result.orders[result.orders.length - 1]?.id && result.orders.length > 1 && null}
                 <Link
                   href={`/pedido/${o.id}`}
-                  className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-[#302D24] px-4 text-base font-bold text-white"
+                  className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-[#302D24] px-4 text-base font-bold text-white transition-transform active:scale-[0.98]"
                 >
                   Seguir mi pedido: te avisamos cuando esté listo
                 </Link>
@@ -303,19 +332,6 @@ export default function StoreCheckout() {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** QR como imagen SVG generado localmente (sin servicios externos). */
-function QrImage({ qrString }: { qrString: string }) {
-  // El qrString de PEY es un payload EMVCo; para mostrarlo usamos una imagen
-  // generada por el navegador con una librería ligera si existe, o texto.
-  // Por ahora renderizamos un bloque con el payload para escaneo manual.
-  return (
-    <div className="rounded-xl border border-dashed border-[#D8CBB2] p-4 max-w-xs text-center">
-      <p className="text-xs text-[#6E675A] break-all font-mono">{qrString.slice(0, 80)}…</p>
-      <p className="text-xs text-[#A79B85] mt-2">Escanea con tu app CoDi desde el detalle del pedido.</p>
     </div>
   );
 }

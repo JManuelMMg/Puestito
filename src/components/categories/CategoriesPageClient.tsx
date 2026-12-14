@@ -12,7 +12,7 @@ interface CategoriesPageClientProps {
 }
 
 const RightArrow = () => (
-  <Image src={IMAGES.arrowRight} alt="Arrow Right" width={24} height={24} className="w-6 h-6 invert dark:invert-0 shrink-0" />
+  <Image src={IMAGES.arrowRight} alt="" aria-hidden="true" width={24} height={24} className="w-6 h-6 invert dark:invert-0 shrink-0" />
 );
 
 export default function CategoriesPageClient({ categories }: CategoriesPageClientProps) {

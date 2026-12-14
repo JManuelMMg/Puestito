@@ -439,6 +439,10 @@ model Product {
   promoPrice  Decimal?      @db.Decimal(12, 2) // precio de promoción (< price)
   costPrice   Decimal?      @db.Decimal(12, 2) // costo de compra → margen estimado
   unit        Unit          @default(PIECE)
+  /// Contenido de cada pieza tal como viene en la etiqueta: "600 ml", "1 kg", "170 g".
+  content     String?       @db.VarChar(40)
+  /// Piezas que trae cada paquete o caja (p. ej. 12 latas). Null si se vende suelto.
+  packSize    Int?
   status      ProductStatus @default(ACTIVE)
   isFavorite  Boolean       @default(false)
   trackStock  Boolean       @default(true)

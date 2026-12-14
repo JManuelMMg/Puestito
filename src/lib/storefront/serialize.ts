@@ -11,6 +11,9 @@ export type StorefrontProduct = {
   promoPrice: number | null;
   unitPrice: number;
   unit: string;
+  /** Contenido de cada pieza ("600 ml") y piezas por paquete, si el vendedor los capturó. */
+  content: string | null;
+  packSize: number | null;
   inStock: boolean;
   stock: number | null;
   stall: { id: string; number: string; name: string; market: { id: string; name: string } | null } | null;
@@ -39,6 +42,8 @@ export function toStorefrontProduct(p: StoreProduct & { ratingAvg?: number | nul
     promoPrice: promo,
     unitPrice: promo ?? num(p.price),
     unit: p.unit,
+    content: p.content ?? null,
+    packSize: p.packSize ?? null,
     inStock: stock == null ? true : stock > 0,
     stock,
     stall: p.stall

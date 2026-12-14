@@ -41,7 +41,7 @@ export default function AccountBreadcrumbs() {
   });
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-[5px] font-outfit mb-2.5 h-[26px]">
+    <nav aria-label="Ruta de navegación" className="flex items-center gap-[5px] font-outfit mb-2.5 h-[26px]">
       <Link
         href="/"
         className="text-black dark:text-white transition-colors font-medium text-base leading-[26px] capitalize"

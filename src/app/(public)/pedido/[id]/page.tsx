@@ -5,12 +5,15 @@ import Link from "next/link";
 import { Clock, MapPin } from "lucide-react";
 import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { getGuestToken } from "@/lib/storefront/cart-client";
+import CodiPayCard, { type CodiInfo } from "@/components/storefront/CodiPayCard";
 
 interface TrackedOrder {
   id: string;
   number: string;
   status: "PENDING" | "CONFIRMED" | "READY" | "COMPLETED" | "CANCELLED" | "REJECTED";
   total: number;
+  paymentMethod: string | null;
+  paymentStatus: string;
   readyBy: string | null;
   readyAt: string | null;
   stall: { id: string; number: string; name: string; market: { id: string; name: string } };
@@ -32,13 +35,18 @@ export default function PedidoPage({ params }: { params: Promise<{ id: string }>
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [error, setError] = useState("");
   const lastStatus = useRef<string | null>(null);
+  const [pay, setPay] = useState<{ codi: CodiInfo | null; canPay: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     async function load() {
       try {
         const res = await fetch(`/api/v1/store/orders/${id}`, { headers: { "x-guest-token": getGuestToken() }, credentials: "include", cache: "no-store" });
-        const j = (await res.json()) as { ok: boolean; data?: { order: TrackedOrder }; error?: string };
+        const j = (await res.json()) as {
+          ok: boolean;
+          data?: { order: TrackedOrder; codi?: CodiInfo | null; canPayWithCodi?: boolean };
+          error?: string;
+        };
         if (!alive) return;
         if (!j.ok || !j.data) return setError(res.status === 404 || res.status === 401 ? "No encontramos este pedido en este teléfono." : (j.error ?? "No se pudo cargar"));
         const o = j.data.order;
@@ -49,6 +57,9 @@ export default function PedidoPage({ params }: { params: Promise<{ id: string }>
         }
         lastStatus.current = o.status;
         setOrder(o);
+        // La tarjeta de pago maneja su propio estado; solo se arma con la primera respuesta.
+        const data = j.data;
+        setPay((p) => p ?? { codi: data.codi ?? null, canPay: Boolean(data.canPayWithCodi) });
         setError("");
       } catch {
         if (alive) setError("Sin señal. Seguimos intentando…");
@@ -114,6 +125,18 @@ export default function PedidoPage({ params }: { params: Promise<{ id: string }>
           </div>
         )}
       </div>
+
+      {!stopped && order.paymentMethod === "CODI" && pay && (pay.canPay || order.paymentStatus === "PAID") && (
+        <div className="rounded-2xl border-2 border-[#E4D3B3] bg-white p-4">
+          <p className="text-lg font-bold text-[#302D24]">{order.paymentStatus === "PAID" ? "Pago" : "Falta pagar tu pedido"}</p>
+          <CodiPayCard
+            orderId={order.id}
+            orderNumber={order.number}
+            initial={pay.codi}
+            paid={order.paymentStatus === "PAID"}
+          />
+        </div>
+      )}
 
       {!stopped && (
         <ol className="space-y-2" aria-label="Avance del pedido">

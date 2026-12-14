@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Search, ShoppingBasket, Store, MessageCircle, MapPin } from "lucide-react";
+import { unitLabel } from "@/lib/units";
 
 export type Soy = "comprador" | "vendedor";
 
@@ -147,7 +148,7 @@ export default function HomeExperience({ initial, tags, categories, marketCount 
                   <span className="font-display mt-0.5 block text-[26px] font-extrabold leading-none tracking-tight">
                     {money(t.price)}
                   </span>
-                  <span className="block text-[11px] text-[#302D24]/70">por {t.unit}</span>
+                  <span className="block text-[11px] text-[#302D24]/70">por {unitLabel(t.unit).toLowerCase()}</span>
                 </span>
               </Link>
             );

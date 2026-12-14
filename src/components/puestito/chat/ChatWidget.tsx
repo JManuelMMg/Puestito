@@ -246,6 +246,25 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [speechSupported, setSpeechSupported] = useState(false);
+  // El saludo flotante tapaba precios y botones en celular: sale una vez por visita y se va solo.
+  const [showGreeting, setShowGreeting] = useState(false);
+  useEffect(() => {
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    const show = setTimeout(() => {
+      try {
+        if (sessionStorage.getItem("canelito-greeted")) return;
+        sessionStorage.setItem("canelito-greeted", "1");
+      } catch {
+        /* sin sessionStorage: se muestra igual */
+      }
+      setShowGreeting(true);
+      hide = setTimeout(() => setShowGreeting(false), 6000);
+    }, 1200);
+    return () => {
+      clearTimeout(show);
+      if (hide) clearTimeout(hide);
+    };
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -583,9 +602,10 @@ export function ChatWidget({ context, marketId }: { context: ChatContext; market
       {!open && !liveOpen && (
         <div className={`fixed right-4 z-50 flex flex-col items-end gap-2 md:bottom-6 ${compact ? "bottom-24" : "bottom-20"}`}>
           {/* En el panel del vendedor el saludo tapaba cifras y botones: ahí solo queda el botón. */}
-          {!compact && <div
+          {!compact && showGreeting && <div
             role="status"
-            className="max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#4A3B2A] shadow-lg shadow-[#4A3B2A]/10 dark:border-white/10 dark:bg-[#3A352C] dark:text-[#EFE3C9]"
+            onClick={() => setShowGreeting(false)}
+            className="motion-safe:animate-[fadeUp_.3s_ease-out] max-w-[min(76vw,250px)] rounded-2xl rounded-br-md border border-[#E7D8D1] bg-white px-3.5 py-2 text-xs font-semibold leading-snug text-[#4A3B2A] shadow-lg shadow-[#4A3B2A]/10 dark:border-white/10 dark:bg-[#3A352C] dark:text-[#EFE3C9]"
           >
             ¡Hola! Soy Canelito, tu chatbot de Puestito 🐾
           </div>}
