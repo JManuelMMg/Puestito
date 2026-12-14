@@ -11,6 +11,7 @@ import {
 import { computeCheckout } from "@/lib/store/checkout";
 import { beginIdempotent, completeIdempotent } from "@/lib/idempotency";
 import { createStallQr } from "@/modules/payments/pey/qr";
+import { CODI_QR_TTL_SECONDS } from "@/lib/codi-ttl";
 import { randomBytes } from "crypto";
 import { clientIp, consumeRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
@@ -170,7 +171,7 @@ export async function POST(req: NextRequest) {
           amount: Number(order.total),
           concept: `PEDIDO ${order.number}`.slice(0, 40),
           numRef: String(Math.floor(Math.random() * 9_000_000) + 1_000_000).slice(0, 7),
-          expiration: 900,
+          expiration: CODI_QR_TTL_SECONDS,
           generatedById: principal?.userId,
         });
         await prisma.marketplaceOrder.update({

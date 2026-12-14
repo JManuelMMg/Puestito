@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QRCode } from "react-qr-code";
-import { CheckCircle2, Clock3, Download, RefreshCw, Smartphone } from "lucide-react";
+import { CheckCircle2, Clock3, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
 import { getGuestToken } from "@/lib/storefront/cart-client";
 import { fmtMXN } from "@/lib/format";
 
@@ -48,7 +48,6 @@ export default function CodiPayCard({
   );
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState("");
-  const qrBoxId = useId();
   const onPaidRef = useRef(onPaid);
   useEffect(() => {
     onPaidRef.current = onPaid;
@@ -117,31 +116,6 @@ export default function CodiPayCard({
     }
   }, [orderId, codi]);
 
-  /** Guarda el QR como imagen para subirlo en la app del banco (si se compra desde el mismo celular). */
-  function downloadQr() {
-    const svg = document.getElementById(qrBoxId)?.querySelector("svg");
-    if (!svg) return;
-    const data = new XMLSerializer().serializeToString(svg);
-    const img = new Image();
-    img.onload = () => {
-      const size = 720;
-      const pad = 48;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, size, size);
-      ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `codi-${orderNumber}.png`;
-      a.click();
-    };
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data)}`;
-  }
-
   if (phase === "paid") {
     return (
       <div className="mt-4 flex flex-col items-center gap-2 rounded-2xl bg-[#E8F3EC] p-6 text-center motion-safe:animate-[popIn_.4s_cubic-bezier(0.16,1,0.3,1)]" role="status" aria-live="polite">
@@ -187,7 +161,6 @@ export default function CodiPayCard({
 
       <div className="relative mx-auto mt-4 w-fit">
         <div
-          id={qrBoxId}
           className={`rounded-2xl border border-[#E4D8C3] bg-white p-3 shadow-sm transition-[filter,opacity] duration-300 motion-safe:animate-[popIn_.35s_cubic-bezier(0.16,1,0.3,1)] ${phase !== "waiting" ? "opacity-30 blur-[2px]" : ""}`}
         >
           {codi?.qrString ? (
@@ -218,14 +191,15 @@ export default function CodiPayCard({
           </p>
           <ol className="mt-3 space-y-1.5 text-sm text-[#5C564A]">
             <li><b>1.</b> Abre la app de tu banco y entra a CoDi o “Pagar con QR”.</li>
-            <li><b>2.</b> Escanea el código. Si compras desde este celular, guárdalo y súbelo desde tu galería.</li>
+            <li><b>2.</b> Escanea el código. Si compras desde este mismo celular, toma captura y súbela en tu banco; bórrala al terminar.</li>
             <li><b>3.</b> Confirma el pago: esta pantalla se actualiza sola.</li>
           </ol>
-          {codi?.qrString && (
-            <button onClick={downloadQr} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#302D24] text-base font-bold text-[#302D24] transition-colors hover:bg-[#302D24] hover:text-white">
-              <Download size={18} aria-hidden /> Guardar QR en mi galería
-            </button>
-          )}
+          <div className="mt-4 flex gap-3 rounded-xl border-2 border-[#D99D48] bg-[#FDF3DC] p-3 text-left">
+            <ShieldCheck size={22} className="mt-0.5 shrink-0 text-[#9A4A20]" aria-hidden />
+            <p className="text-sm text-[#3D392F]">
+              <b>Antes de confirmar, revisa en tu banco</b> que el concepto diga <b>PEDIDO {orderNumber}</b> y el monto sea <b>{fmtMXN(codi?.amount ?? 0)}</b>. Si no coincide, no pagues y avísale al puesto.
+            </p>
+          </div>
         </>
       ) : phase === "expired" ? (
         <div className="mt-4 text-center">

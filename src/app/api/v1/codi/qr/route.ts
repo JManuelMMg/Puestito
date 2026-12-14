@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, fail, parseBody, requirePermissionFromRequest, canAccessStall } from "@/lib/api";
 import { createStallQr, getOrCreatePermanentQr } from "@/modules/payments/pey/qr";
+import { CODI_QR_TTL_SECONDS } from "@/lib/codi-ttl";
 import { PeyError } from "@/modules/payments/pey/client";
 import { prisma } from "@/lib/prisma";
 import { verifyCsrf } from "@/lib/security";
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
       amount: data.amount,
       concept,
       numRef,
-      expiration: data.expiration ?? 600,
+      expiration: CODI_QR_TTL_SECONDS,
       generatedById: auth.principal.userId,
     });
     return ok({ qr: serializeQr(qr) });

@@ -1,5 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { PeyClient, PeyError, PeyQrCreateInput } from "./client";
+import { CODI_QR_TTL_SECONDS } from "@/lib/codi-ttl";
+
+/** El QR fijo del puesto no caduca (va impreso); todo QR de cobro con monto vive 6 minutos. */
+function qrTtl(input: { isPermanent?: boolean }) {
+  return input.isPermanent ? 0 : CODI_QR_TTL_SECONDS;
+}
 
 /**
  * Genera QRs CoDi y los persiste en `pey_qrs`.
@@ -51,7 +57,7 @@ export async function createStallQr(input: {
   const qrInput: PeyQrCreateInput = {
     amount: input.amount,
     concept: input.concept.slice(0, 40),
-    expiration: input.expiration ?? 600,
+    expiration: qrTtl(input),
     numRef: input.numRef,
     generateImage: false, // el cliente genera la imagen desde qrString
     bankAccountId,
@@ -76,7 +82,7 @@ export async function createStallQr(input: {
       numRef: input.numRef,
       amount: input.amount,
       concept: input.concept.slice(0, 40),
-      expiration: input.expiration ?? 600,
+      expiration: qrTtl(input),
       isPermanent: input.isPermanent ?? false,
       status: "ACTIVE",
       generatedById: input.generatedById,

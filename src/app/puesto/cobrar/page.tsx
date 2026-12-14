@@ -1,5 +1,6 @@
 "use client";
 
+import { CODI_QR_TTL_SECONDS } from "@/lib/codi-ttl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { Card, Btn, PageHeader, fmtMXN, inputCls, EmptyState } from "@/components/puestito/ui";
@@ -23,9 +24,9 @@ interface CartItem { product: Product; qty: number }
 interface Customer { id: string; name: string; phone: string | null }
 
 interface SaleResult { saleId: string; number: string; status: string; total: string }
-interface QrInfo { id: string; qrString: string | null; amount: string | null; status: string }
-/** El QR dinámico vence a los 10 min en PEY; se deja de esperar un poco después. */
-const CODI_TIMEOUT_MS = 11 * 60_000;
+interface QrInfo { id: string; qrString: string | null; amount: string | null; status: string; concept?: string | null }
+/** El QR de cobro vence a los 6 min; se deja de esperar 30 s después por si el pago llega al último segundo. */
+const CODI_TIMEOUT_MS = (CODI_QR_TTL_SECONDS + 30) * 1000;
 interface Receipt {
   number: string; total: string; method: string;
   items: { name: string; qty: number; price: number; unit?: string }[];
@@ -498,6 +499,11 @@ export default function CobrarPage() {
                   <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#B75D29] border-t-transparent" />
                 </div>
               ) : null}
+              {qrPhase === "waiting" && qr.qrString && qr.concept && (
+                <p className="mx-auto max-w-xs rounded-xl bg-[#FDF3DC] px-3 py-2 text-sm text-[#3D392F]">
+                  Dile a tu cliente que revise en su banco que diga <b>{qr.concept}</b> antes de confirmar.
+                </p>
+              )}
               {error && <p className="text-base text-[#D94B4B] bg-[#FBEAEA] rounded-xl px-3 py-2" role="alert">{error}</p>}
               {qrPhase === "failed" || qrPhase === "expired" ? (
                 <div className="space-y-2">

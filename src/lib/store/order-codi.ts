@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { createStallQr } from "@/modules/payments/pey/qr";
+import { CODI_QR_TTL_SECONDS } from "@/lib/codi-ttl";
 import { reconcileQr } from "@/modules/payments/pey/reconcile";
 
 /** Lo que el comprador necesita para pagar un pedido con CoDi. */
@@ -66,7 +67,7 @@ export async function createOrderQr(order: { id: string; number: string; stallId
     amount: Number(order.total),
     concept: `PEDIDO ${order.number}`.slice(0, 40),
     numRef: String(Math.floor(Math.random() * 9_000_000) + 1_000_000).slice(0, 7),
-    expiration: 900,
+    expiration: CODI_QR_TTL_SECONDS,
     generatedById: userId,
   });
   await prisma.marketplaceOrder.update({
