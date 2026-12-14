@@ -24,6 +24,8 @@ interface Customer { id: string; name: string; phone: string | null }
 
 interface SaleResult { saleId: string; number: string; status: string; total: string }
 interface QrInfo { id: string; qrString: string | null; amount: string | null; status: string }
+/** El QR dinámico vence a los 10 min en PEY; se deja de esperar un poco después. */
+const CODI_TIMEOUT_MS = 11 * 60_000;
 interface Receipt {
   number: string; total: string; method: string;
   items: { name: string; qty: number; price: number; unit?: string }[];
@@ -66,6 +68,8 @@ export default function CobrarPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SaleResult | null>(null);
   const [qr, setQr] = useState<QrInfo | null>(null);
+  const [qrPhase, setQrPhase] = useState<"creating" | "waiting" | "failed" | "expired" | "paid">("creating");
+  const codiRef = useRef<{ sale: SaleResult; quick: number | null; amount: number } | null>(null);
   const [error, setError] = useState("");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState("");
@@ -262,7 +266,7 @@ export default function CobrarPage() {
   }
 
   function reset() {
-    setCart([]); setResult(null); setQr(null); setCashAmount(""); setMethod("CASH"); setError("");
+    setCart([]); setResult(null); setQr(null); setQrPhase("creating"); codiRef.current = null; setCashAmount(""); setMethod("CASH"); setError("");
     setQuickAmount(null); setCustomAmount(""); setReceipt(null); setTicketOpen(false); setCustomerId("");
     setStripeSaleId(null); setStripePaymentStatus(""); setStripePending(false); setStripeCancelNotice(false);
     if (pollRef.current) clearInterval(pollRef.current);
@@ -370,24 +374,67 @@ export default function CobrarPage() {
     }
 
     // CoDi: generar QR dinámico ligado a la venta y esperar webhook
-    const qrRes = await apiFetch("/api/v1/codi/qr", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        stallId, saleId: sale.saleId,
-        amount: method === "MIXED" ? amountDue - Number(cashAmount || 0) : amountDue,
-      }),
-    });
-    const qrJson = await qrRes.json();
-    if (qrJson.ok) setQr(qrJson.data.qr);
+    const codiAmount = method === "MIXED" ? amountDue - Number(cashAmount || 0) : amountDue;
+    codiRef.current = { sale, quick, amount: codiAmount };
+    await startCodi(sale, quick, codiAmount);
+  }
 
+  /** Genera el QR CoDi de una venta y espera la confirmación de PEY. Se puede reintentar. */
+  async function startCodi(sale: SaleResult, quick: number | null, codiAmount: number) {
+    if (pollRef.current) clearInterval(pollRef.current);
+    setError("");
+    setQrPhase("creating");
+    setQr({ id: "", qrString: null, amount: String(codiAmount), status: "CREATING" });
+    let qrJson: { ok?: boolean; error?: string; data?: { qr: QrInfo } } | null = null;
+    try {
+      const qrRes = await apiFetch("/api/v1/codi/qr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stallId, saleId: sale.saleId, amount: codiAmount }),
+      });
+      qrJson = await qrRes.json().catch(() => null);
+    } catch {
+      qrJson = { ok: false, error: "No hay señal para generar el QR. Revisa tu conexión e intenta de nuevo." };
+    }
+    if (!qrJson?.ok || !qrJson.data?.qr) {
+      // Antes la pantalla caía en "Venta registrada" aunque no hubiera QR ni pago.
+      setQrPhase("failed");
+      setError(qrJson?.error ?? "No se pudo generar el QR CoDi. Intenta de nuevo o cobra en efectivo.");
+      track("charge_abandoned", { method: "CODI", error: true });
+      return;
+    }
+    setQr(qrJson.data.qr);
+    setQrPhase("waiting");
+
+    const startedAt = Date.now();
+    let failures = 0;
     pollRef.current = setInterval(async () => {
-      const s = await apiFetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then(readJson, networkFail);
-      if (s.ok && s.data.isPaid) {
+      if (Date.now() - startedAt > CODI_TIMEOUT_MS) {
         if (pollRef.current) clearInterval(pollRef.current);
+        setQrPhase("expired");
+        track("charge_expired", { method: "CODI" });
+        return;
+      }
+      const s = await apiFetch(`/api/v1/codi/status?saleId=${sale.saleId}`).then(readJson, networkFail);
+      if (!s.ok) {
+        failures += 1;
+        if (failures >= 4) setError("Sin conexión con el servidor; seguimos revisando el pago.");
+        return;
+      }
+      failures = 0;
+      setError("");
+      if (s.data.isPaid) {
+        if (pollRef.current) clearInterval(pollRef.current);
+        setQrPhase("paid");
+        setQr((q) => (q ? { ...q, status: "PAID" } : q));
+        setResult((r) => (r ? { ...r, status: "PAID" } : r));
         setReceipt(buildReceipt(sale, quick)); setTicketOpen(true);
-        track("charge_completed", { method: "CODI" });
+        track("charge_completed", { method: "CODI", seconds: Math.round((Date.now() - startedAt) / 1000) });
         notifyPaymentConfirmed({ amount: Number(sale.total), saleId: sale.saleId, saleNumber: sale.number, method: "CODI" });
+      } else if (s.data.isExpired) {
+        if (pollRef.current) clearInterval(pollRef.current);
+        setQrPhase("expired");
+        track("charge_expired", { method: "CODI" });
       }
     }, 3000);
   }
@@ -431,28 +478,47 @@ export default function CobrarPage() {
                 </Btn>
               )}
             </div>
-          ) : qr && !qr.status?.includes("PAID") ? (
-            <div className="p-6 text-center space-y-4">
-              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#FDF3DC] grid place-items-center">
-                <Clock3 size={26} className="text-[#D99D48]" />
+          ) : qr && qrPhase !== "paid" ? (
+            <div className="p-6 text-center space-y-4 animate-[fadeUp_.3s_ease-out]">
+              <div className={`mx-auto w-14 h-14 rounded-2xl grid place-items-center ${qrPhase === "failed" || qrPhase === "expired" ? "bg-[#FBEAEA]" : "bg-[#FDF3DC] motion-safe:animate-[softPulse_2s_ease-in-out_infinite]"}`}>
+                <Clock3 size={26} className={qrPhase === "failed" || qrPhase === "expired" ? "text-[#D94B4B]" : "text-[#D99D48]"} />
               </div>
               <div>
-                <p className="text-base font-semibold text-[#3D392F]">Esperando pago</p>
+                <p className="text-base font-semibold text-[#3D392F]" role="status">
+                  {qrPhase === "failed" ? "No se generó el QR" : qrPhase === "expired" ? "El QR venció" : qrPhase === "creating" ? "Generando QR…" : "Esperando pago"}
+                </p>
                 <p className="font-bold text-2xl text-[#302D24] tnum mt-1">{fmtMXN(qr.amount)}</p>
               </div>
-              {qr.qrString ? (
-                <div className="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border border-[#E4D8C3] shadow-sm">
+              {qrPhase === "waiting" && qr.qrString ? (
+                <div className="mx-auto w-56 h-56 bg-white p-3 rounded-2xl border border-[#E4D8C3] shadow-sm motion-safe:animate-[popIn_.35s_cubic-bezier(0.16,1,0.3,1)]">
                   <QRCode value={qr.qrString} size={200} />
                 </div>
-              ) : (
+              ) : qrPhase === "creating" || qrPhase === "waiting" ? (
                 <div className="mx-auto w-56 h-56 grid place-items-center">
                   <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#B75D29] border-t-transparent" />
                 </div>
+              ) : null}
+              {error && <p className="text-base text-[#D94B4B] bg-[#FBEAEA] rounded-xl px-3 py-2" role="alert">{error}</p>}
+              {qrPhase === "failed" || qrPhase === "expired" ? (
+                <div className="space-y-2">
+                  <p className="text-base text-[#3D392F]">
+                    La venta {result.number} sigue pendiente: no se marcó como pagada.
+                  </p>
+                  <Btn
+                    className="w-full"
+                    onClick={() => codiRef.current && void startCodi(codiRef.current.sale, codiRef.current.quick, codiRef.current.amount)}
+                  >
+                    Generar otro QR
+                  </Btn>
+                </div>
+              ) : (
+                <>
+                  <p className="text-base text-[#3D392F]">
+                    El cliente escanea con su app bancaria · Venta {result.number}
+                  </p>
+                  <p className="text-base text-[#6E675A]/70">Te avisaremos cuando se confirme el pago.</p>
+                </>
               )}
-              <p className="text-base text-[#3D392F]">
-                El cliente escanea con su app bancaria · Venta {result.number}
-              </p>
-              <p className="text-base text-[#6E675A]/70">Te avisaremos cuando se confirme el pago.</p>
             </div>
           ) : (
             <div className="relative bg-[#302D24] text-white p-6 sm:p-8 text-center">

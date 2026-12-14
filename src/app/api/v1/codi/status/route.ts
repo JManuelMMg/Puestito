@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   let sale = await prisma.sale.findUnique({
     where: { id: saleId },
-    include: { payments: true, peysQrs: true },
+    include: { payments: true, peysQrs: { orderBy: { createdAt: "desc" } } },
   });
   if (!sale || !canAccessStall(auth.principal, sale.stallId)) return fail("Venta no encontrada", 404);
 
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       if (oldest) lastPeyCheck.delete(oldest);
     }
     if ((await reconcileQr(qr.id)) === "paid") {
-      sale = await prisma.sale.findUnique({ where: { id: saleId }, include: { payments: true, peysQrs: true } });
+      sale = await prisma.sale.findUnique({ where: { id: saleId }, include: { payments: true, peysQrs: { orderBy: { createdAt: "desc" } } } });
       if (!sale) return fail("Venta no encontrada", 404);
     }
   }
@@ -49,6 +49,15 @@ export async function GET(req: NextRequest) {
   const codiPayment =
     sale.payments.find((p) => p.method === "CODI" && p.status === PaymentStatus.CONFIRMED) ??
     sale.payments.find((p) => p.method === "CODI");
+  const isPaid = codiPayment?.status === PaymentStatus.CONFIRMED;
+  // Antes `expiresAt` era la fecha de creación y nada marcaba el QR como vencido,
+  // así que la pantalla esperaba para siempre un QR que PEY ya no acepta.
+  const lastQr = sale.peysQrs[0];
+  const expiresAt =
+    lastQr && lastQr.expiration && lastQr.expiration > 0
+      ? new Date(lastQr.createdAt.getTime() + lastQr.expiration * 1000)
+      : null;
+  const qrTimedOut = !isPaid && expiresAt !== null && expiresAt.getTime() < now;
   return ok({
     saleId: sale.id,
     status: sale.status,
@@ -60,12 +69,13 @@ export async function GET(req: NextRequest) {
           codiQrId: sale.peysQrs[0].codiQrId,
           qrString: sale.peysQrs[0].qrString,
           amount: sale.peysQrs[0].amount?.toString(),
-          expiresAt: sale.peysQrs[0].createdAt,
+          expiresAt,
         }
       : null,
-    isPaid: codiPayment?.status === PaymentStatus.CONFIRMED,
+    isPaid,
     /** El cobro ya no se puede pagar (QR vencido, rechazado o venta cancelada). */
     isExpired:
+      qrTimedOut ||
       sale.status === "CANCELLED" ||
       codiPayment?.status === PaymentStatus.FAILED ||
       codiPayment?.status === PaymentStatus.EXPIRED ||

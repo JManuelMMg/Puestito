@@ -104,15 +104,16 @@ export const PeyClient = {
   createQr: (input: PeyQrCreateInput) =>
     request<PeyQrCreated>("POST", "/codi/qr", input),
 
+  /** POST /codi/pn — cobro CoDi por notificación al celular (docs: `phoneNumber`, 10 dígitos). */
   createPushNotification: (input: {
     amount: number;
     concept?: string;
-    phone: string;
+    phoneNumber: string;
     expiration?: number;
     numRef?: string;
     bankAccountId?: string;
     metadata?: Record<string, string | number | boolean | null>;
-  }) => request<{ id: string }>("POST", "/codi/pn", input),
+  }) => request<{ transactionId: string; codiId: string }>("POST", "/codi/pn", input),
 
   registerBankAccount: (input: PeyBankAccountInput) =>
     request<PeyBankAccount>("POST", "/bank-account", input),

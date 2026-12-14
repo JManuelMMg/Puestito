@@ -63,16 +63,21 @@ export async function POST(req: NextRequest) {
         status: "PROCESSING",
       },
     });
-  } catch {
+  } catch (createError) {
     // Ya existe → posible reintento de PEY; verificar si ya se procesó
     const existing = await prisma.webhookDelivery.findUnique({
       where: { provider_externalId: { provider: "pey", externalId } },
     });
-    if (existing?.status === "DONE") {
+    if (!existing) {
+      // No era un duplicado: falló la base de datos. 500 para que PEY reintente.
+      console.error("[pey-webhook] no se pudo guardar la entrega", createError);
+      return NextResponse.json({ ok: false, error: "No se pudo registrar el evento" }, { status: 500 });
+    }
+    if (existing.status === "DONE") {
       return NextResponse.json({ ok: true, duplicate: true });
     }
     await prisma.webhookDelivery.update({
-      where: { id: existing!.id },
+      where: { id: existing.id },
       data: { attempts: { increment: 1 } },
     });
   }
@@ -87,19 +92,25 @@ export async function POST(req: NextRequest) {
         ? await prisma.peyQr.findFirst({ where: { codiQrId: event.codiQrId } })
         : null;
 
+      // PEY puede mandar nuestra metadata plana o anidada en `externalMetadata`.
+      // Antes se sobrescribía la plana con undefined y el pago quedaba "sin stallId".
+      const meta = (event.metadata ?? {}) as Record<string, unknown> & {
+        externalMetadata?: Record<string, unknown>;
+      };
+      const pick = (k: string) => {
+        const v = meta.externalMetadata?.[k] ?? meta[k];
+        return typeof v === "string" && v ? v : undefined;
+      };
       await confirmPayment({
         externalId: event.transactionId,
         amount: event.amount,
         paidAt: event.datePaid ? new Date(event.datePaid * 1000) : undefined,
         providerRef: event.numRef,
         metadata: {
-          ...(event.metadata ?? {}),
-          saleId: (event.metadata as { externalMetadata?: { saleId?: string } })
-            ?.externalMetadata?.saleId,
-          stallId: (event.metadata as { externalMetadata?: { stallId?: string } })
-            ?.externalMetadata?.stallId,
-          marketId: (event.metadata as { externalMetadata?: { marketId?: string } })
-            ?.externalMetadata?.marketId,
+          ...meta,
+          saleId: pick("saleId"),
+          stallId: pick("stallId"),
+          marketId: pick("marketId"),
         },
         codiQrRecordId: qrRecord?.id,
       });

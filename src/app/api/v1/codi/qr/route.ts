@@ -34,8 +34,15 @@ export async function POST(req: NextRequest) {
   if (error) return error;
   if (!canAccessStall(auth.principal, data.stallId)) return fail("Sin acceso a ese puesto", 403);
   if (data.saleId) {
-    const sale = await prisma.sale.findUnique({ where: { id: data.saleId }, select: { stallId: true } });
+    const sale = await prisma.sale.findUnique({
+      where: { id: data.saleId },
+      select: { stallId: true, status: true, total: true },
+    });
     if (!sale || sale.stallId !== data.stallId) return fail("Venta no encontrada", 404);
+    // No generar QR de una venta ya pagada o cancelada (evita cobrar dos veces al reintentar).
+    if (sale.status !== "PENDING_PAYMENT") return fail("Esta venta ya no está pendiente de pago", 409);
+    // El monto del QR no puede superar el total de la venta (no se confía en el cliente).
+    if (data.amount > Number(sale.total) + 0.005) return fail("El monto excede el total de la venta", 400);
   }
 
   try {

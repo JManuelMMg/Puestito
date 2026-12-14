@@ -453,6 +453,21 @@ body {
   to { transform: scale(1) translateY(0); opacity: 1; }
 }
 
+@keyframes fadeUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Latido suave para "esperando pago": dice que la pantalla sigue viva. */
+@keyframes softPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[fadeUp"], [class*="animate-[popIn"] { animation: none !important; }
+}
+
 /* ─── Portada y login: mercado vivo ─────────────────────────────── */
 ::selection {
   background: #b75d29;
