@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { StallPanel, AuthField, authInputCls } from "@/components/puestito/auth/StallPanel";
+import SecondFactorStep from "@/components/puestito/auth/SecondFactorStep";
+import { decodeFactor, type FactorMessage } from "@/lib/factor-message";
 
 const ADMIN_ROLES = ["SUPER_ADMIN", "ORGANIZATION_ADMIN", "MARKET_ADMIN", "MARKET_SUPERVISOR", "ANALYST"];
 
@@ -17,6 +19,7 @@ export default function PuestitoLoginPage() {
   const [error, setError] = useState("");
   const [shake, setShake] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [factor, setFactor] = useState<FactorMessage | null>(null);
   const router = useRouter();
 
   async function onSubmit(e: React.FormEvent) {
@@ -24,12 +27,22 @@ export default function PuestitoLoginPage() {
     setLoading(true);
     setError("");
     const res = await signIn("puestito", { email, password, redirect: false });
+    const pending = decodeFactor(res?.error);
+    if (pending) {
+      setFactor(pending);
+      setLoading(false);
+      return;
+    }
     if (res?.error) {
       setError("Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo.");
       setShake((n) => n + 1);
       setLoading(false);
       return;
     }
+    await enter();
+  }
+
+  async function enter() {
     const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
     const roles: string[] = session?.puestito?.roles ?? [];
     router.push(roles.some((r) => ADMIN_ROLES.includes(r)) ? "/admin" : "/puesto");
@@ -51,13 +64,28 @@ export default function PuestitoLoginPage() {
       <main className="flex items-start justify-center px-5 py-10 lg:items-center lg:py-16">
         <div className="w-full max-w-[400px]">
           <h1 className="entra font-display text-[clamp(2rem,4vw,2.75rem)] font-extrabold leading-none tracking-[-0.035em] text-[#302D24]">
-            Entra a tu puesto
+            {factor ? "Confirma que eres tú" : "Entra a tu puesto"}
           </h1>
           <p className="entra mt-3 text-[#3D392F]" style={{ ["--d" as string]: "0.08s" }}>
             Vendedores y administradores de mercado.
           </p>
 
-          <form
+          {factor && (
+            <div className="mt-8">
+              <SecondFactorStep
+                email={email}
+                password={password}
+                first={factor}
+                onDone={() => void enter()}
+                onBack={() => {
+                  setFactor(null);
+                  setLoading(false);
+                }}
+              />
+            </div>
+          )}
+
+          {!factor && <form
             key={shake}
             onSubmit={onSubmit}
             className={`mt-8 space-y-5 ${shake ? "sacude" : "entra"}`}
@@ -120,7 +148,7 @@ export default function PuestitoLoginPage() {
               {loading ? "Abriendo tu puesto…" : "Entrar"}
               {!loading && <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" aria-hidden />}
             </button>
-          </form>
+          </form>}
 
           <div className="entra mt-8 border-t border-[#302D24]/10 pt-6" style={{ ["--d" as string]: "0.24s" }}>
             <p className="text-[15px] text-[#302D24]">

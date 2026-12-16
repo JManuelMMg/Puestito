@@ -9,6 +9,8 @@ import { PASSWORD_HASH_COST, weakPasswordReason } from "@/lib/login-guard";
 import { requireSameOrigin } from "@/lib/security";
 import { audit } from "@/lib/audit";
 import { distanceMeters, MAX_STALL_DISTANCE_M, polygonCenter, type LatLngPoint } from "@/lib/geo";
+import { codesEnabled, isVerified, requestCode, verifyCode } from "@/lib/second-factor";
+import { normalizeMxPhone } from "@/lib/phone";
 import { checkSellerSpace, SELLER_SPACE_LIMITS, spaceNumber } from "@/lib/stall-space";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,9 @@ const schema = z.object({
     .optional(),
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(100),
+  // Confirmación del celular: la primera petición manda el SMS; la segunda trae el código.
+  challengeId: z.string().max(40).optional(),
+  code: z.string().max(10).optional(),
 });
 
 /**
@@ -125,11 +130,35 @@ async function register(data: z.infer<typeof schema>, ip: string) {
     return fail("Ya existe una cuenta con ese correo. Inicia sesión.", 409);
   }
 
+  // Celular confirmado por SMS antes de crear nada. El número de puesto se revisa primero
+  // para no gastar un SMS en un registro que no va a pasar.
+  const subject = `signup:${email}`;
+  let securityPhone: string | null = null;
+  if (codesEnabled()) {
+    const phone = normalizeMxPhone(data.phone);
+    if (!phone) return fail("Escribe tu celular a 10 números para mandarte el código.", 422, { phoneInvalid: true });
+    const taken = await prisma.stall.count({ where: { marketId: market.id, number: data.stallNumber.toUpperCase() } });
+    if (taken) return fail("Ya hay un puesto con ese número en este mercado. Revisa el número.", 409);
+
+    if (!(data.challengeId && (await isVerified(subject, data.challengeId, phone)))) {
+      if (data.challengeId && data.code) {
+        const v = await verifyCode(subject, data.challengeId, data.code);
+        if (v.status !== "ok") return fail(v.message, 401, { codeRequired: true });
+        if (v.phone !== phone) return fail("Cambiaste tu celular. Pide un código nuevo.", 401, { codeRequired: true });
+      } else {
+        const sent = await requestCode(subject, phone, ip);
+        if (sent.status !== "sent") return fail(sent.message, 429, { codeRequired: true });
+        return fail("Te mandamos un código por SMS", 401, { codeRequired: true, challengeId: sent.challengeId, hint: sent.hint });
+      }
+    }
+    securityPhone = phone;
+  }
+
   const passwordHash = await bcrypt.hash(data.password, PASSWORD_HASH_COST);
   try {
     const created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { name: data.name, email, passwordHash, phone: data.phone?.replace(/\s/g, "") },
+        data: { name: data.name, email, passwordHash, phone: data.phone?.replace(/\s/g, ""), ...(securityPhone ? { securityPhone, securityPhoneVerifiedAt: new Date() } : {}) },
         select: { id: true },
       });
       const stall = await tx.stall.create({
@@ -150,6 +179,8 @@ async function register(data: z.infer<typeof schema>, ip: string) {
           data: { marketId: market.id, number: spaceNumber(data.stallNumber), polygon: newSpace.polygon, areaM2: newSpace.areaM2, drawnBy: "SELLER" },
         });
       }
+      // El reto confirmado pasa a la cuenta nueva: con él entra ahora mismo, sin un segundo SMS.
+      if (securityPhone && data.challengeId) await tx.authChallenge.updateMany({ where: { id: data.challengeId, subject }, data: { subject: user.id } });
       return { userId: user.id, stallId: stall.id };
     }, { maxWait: 10_000, timeout: 20_000 }); // Neon puede tardar en despertar: sin esto la transacción vence a los 5 s.
     await audit({ actorId: created.userId, marketId: market.id, organizationId: market.organizationId, action: "onboarding.stall_created", entityType: "Stall", entityId: created.stallId });

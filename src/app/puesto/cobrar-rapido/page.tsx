@@ -8,7 +8,7 @@ import { CanelitoSticker } from "@/components/puestito/canelito-sticker";
 import { apiFetch } from "@/lib/fetch";
 import { fmtMXN } from "@/components/puestito/ui";
 import { notifyPaymentConfirmed } from "@/lib/payment-alert";
-import DigitalReceipt, { useWhatsAppReceiptHref } from "@/components/puestito/digital-receipt";
+import DigitalReceipt, { useTelegramReceiptHref } from "@/components/puestito/digital-receipt";
 import OfflineStatus from "@/components/puestito/offline-status";
 import { cachedGet, isOffline, saveOfflineCashSale } from "@/lib/offline-sales-client";
 import { MAX_AMOUNT, getPresetAmounts, getRecentAmounts, pushRecentAmount } from "@/lib/quick-amounts";
@@ -73,7 +73,7 @@ export default function CobrarRapidoPage() {
   const amount = Number(input || "0");
   const valid = amount > 0 && amount <= MAX_AMOUNT;
   const paidSaleId = step.kind === "qr" && step.phase === "paid" ? step.saleId : step.kind === "cash" ? step.saleId : null;
-  const waHref = useWhatsAppReceiptHref(paidSaleId);
+  const tgHref = useTelegramReceiptHref(paidSaleId);
   useWakeLock(step.kind === "qr" && step.phase === "waiting");
 
   useEffect(() => {
@@ -292,7 +292,7 @@ export default function CobrarRapidoPage() {
               <button type="button" onClick={reset} className="min-h-16 rounded-2xl bg-white text-xl font-bold text-[#1E7A4C]">
                 Cobrar otro
               </button>
-              <ShareRow waHref={waHref} onTicket={() => setTicketFor(step.saleId)} dark />
+              <ShareRow tgHref={tgHref} onTicket={() => setTicketFor(step.saleId)} dark />
             </div>
           </main>
         ) : (
@@ -376,7 +376,7 @@ export default function CobrarRapidoPage() {
           <button type="button" onClick={reset} className="min-h-16 rounded-2xl bg-white text-xl font-bold text-[#1E7A4C]">
             Cobrar otro
           </button>
-          {step.saleId && <ShareRow waHref={waHref} onTicket={() => setTicketFor(step.saleId)} dark />}
+          {step.saleId && <ShareRow tgHref={tgHref} onTicket={() => setTicketFor(step.saleId)} dark />}
         </div>
         {ticketFor && <DigitalReceipt saleId={ticketFor} onClose={() => setTicketFor(null)} />}
       </div>
@@ -517,19 +517,19 @@ export default function CobrarRapidoPage() {
   );
 }
 
-function ShareRow({ waHref, onTicket, dark }: { waHref: string | null; onTicket: () => void; dark?: boolean }) {
+function ShareRow({ tgHref, onTicket, dark }: { tgHref: string | null; onTicket: () => void; dark?: boolean }) {
   const cls = dark ? "border-2 border-white text-white" : "border-2 border-black";
   return (
     <div className="grid grid-cols-2 gap-3">
       <a
-        href={waHref ?? undefined}
+        href={tgHref ?? undefined}
         target="_blank"
         rel="noopener noreferrer"
-        aria-disabled={!waHref}
-        onClick={(e) => !waHref && e.preventDefault()}
-        className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold ${cls} ${waHref ? "" : "opacity-50"}`}
+        aria-disabled={!tgHref}
+        onClick={(e) => !tgHref && e.preventDefault()}
+        className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold ${cls} ${tgHref ? "" : "opacity-50"}`}
       >
-        <Send size={20} aria-hidden /> WhatsApp
+        <Send size={20} aria-hidden /> Telegram
       </a>
       <button type="button" onClick={onTicket} className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold ${cls}`}>
         <ReceiptText size={20} aria-hidden /> Ver ticket

@@ -16,7 +16,6 @@ export default function AjustesPage() {
   const [cfg, setCfg] = useState({
     enabled: true, rate: 1, volume: 1, announceAmount: true, announceProduct: true,
   });
-  const [phone, setPhone] = useState("");
   const [saved, setSaved] = useState(false);
   const [tg, setTg] = useState<{ linked: boolean; configured: boolean; deepLink: string | null; code: string | null } | null>(null);
   const [tgBusy, setTgBusy] = useState(false);
@@ -162,46 +161,34 @@ export default function AjustesPage() {
         <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#B75D29]" /> Telegram</h2>
         {!tg?.configured ? (
           <p className="text-base text-[#3D392F]">
-            El bot de Telegram estará disponible cuando el servidor configure TELEGRAM_BOT_TOKEN.
-            Mientras tanto puedes usar los comandos del bot cuando se active.
+            Los avisos por Telegram todavía no están activados en Puestito.
           </p>
         ) : tg.linked ? (
           <div className="space-y-2">
             <p className="text-base text-emerald-700 font-medium">Telegram vinculado</p>
             <p className="text-base text-[#3D392F]">
-              Recibirás avisos de pagos y podrás consultar /ventas, /caja, /inventario, /ganancias, /reporte y más desde Telegram.
+              Te avisamos de cada pago CoDi y, si vendiste, cada noche te llega tu corte del día. También puedes consultar /ventas, /caja, /inventario, /ganancias, /reporte y más desde Telegram.
             </p>
             <Btn variant="ghost" disabled={tgBusy} onClick={unlinkTelegram}>Desvincular</Btn>
           </div>
         ) : (
           <div className="space-y-2">
             <p className="text-base text-[#3D392F]">
-              Vincula tu Telegram para recibir notificaciones de pago y consultar tu negocio con comandos.
+              Recibe en Telegram un aviso de cada pago CoDi y tu corte del día cada noche. También puedes preguntarle por tus ventas, caja e inventario.
             </p>
             {tg?.deepLink ? (
               <>
                 <a href={tg.deepLink} target="_blank" rel="noreferrer" className="inline-flex">
                   <Btn><Send size={16} /> Abrir Telegram para vincular</Btn>
                 </a>
-                <p className="text-base text-[#3D392F]">O envía /start {tg.code} a tu bot de Telegram.</p>
+                <p className="text-base text-[#3D392F]">Se abre el chat con el bot: toca «Iniciar» y listo. El enlace dura 10 minutos.</p>
+                <Btn variant="ghost" onClick={loadTelegram}>Ya lo vinculé</Btn>
               </>
             ) : (
-              <Btn onClick={linkTelegram} disabled={tgBusy}>{tgBusy ? "Generando…" : "Generar código de vinculación"}</Btn>
+              <Btn onClick={linkTelegram} disabled={tgBusy}>{tgBusy ? "Generando…" : "Vincular mi Telegram"}</Btn>
             )}
           </div>
         )}
-      </Card>
-
-      <Card className="p-5 space-y-3">
-        <h2 className="font-bold">Reporte por WhatsApp</h2>
-        <Field label="Tu número de WhatsApp">
-          <input className={inputCls} placeholder="+52 55 1234 5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </Field>
-        <p className="text-base text-[#3D392F]">
-          El reporte diario de corte de caja se enviará cuando la integración de WhatsApp
-          Business esté habilitada (requiere WHATSAPP_* en el servidor).
-        </p>
-        <Btn variant="ghost" disabled>Guardar (próximamente)</Btn>
       </Card>
 
       <Card className="p-5 space-y-3">

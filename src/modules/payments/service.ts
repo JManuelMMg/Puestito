@@ -160,7 +160,8 @@ export async function confirmPayment(input: {
   // Aviso por Telegram (fuera de la transacción; nunca bloquea el webhook)
   if (!result.duplicate && telegramChats.length) {
     const { sendTelegramMessage } = await import("@/modules/telegram/client");
-    const text = `💸 <b>Pago recibido</b>\n\n${formatMXN(input.amount)} confirmados por CoDi.\nRef: <code>${input.externalId}</code>`;
+    const { escapeHtml } = await import("@/lib/telegram-text");
+    const text = `💸 <b>Pago recibido</b>\n\n${formatMXN(input.amount)} confirmados por CoDi.\nRef: <code>${escapeHtml(input.externalId)}</code>`;
     await Promise.allSettled(telegramChats.map((c) => sendTelegramMessage(c, text)));
   }
 

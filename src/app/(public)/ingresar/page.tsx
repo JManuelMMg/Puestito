@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { StallPanel, AuthField, authInputCls } from "@/components/puestito/auth/StallPanel";
+import SecondFactorStep from "@/components/puestito/auth/SecondFactorStep";
+import { decodeFactor, type FactorMessage } from "@/lib/factor-message";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,6 +18,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [factor, setFactor] = useState<FactorMessage | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,11 +26,21 @@ export default function LoginPage() {
     setError(null);
     const res = await signIn("puestito", { email, password, redirect: false });
     setLoading(false);
+    const pending = decodeFactor(res?.error);
+    if (pending) {
+      setFactor(pending);
+      setLoading(false);
+      return;
+    }
     if (res?.error) {
       setError("Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo.");
       setShake((n) => n + 1);
       return;
     }
+    enter();
+  }
+
+  function enter() {
     router.push("/cuenta");
     router.refresh();
   }
@@ -47,13 +60,28 @@ export default function LoginPage() {
       <div className="flex justify-center bg-[#F3E9D7] px-5 py-10 lg:items-center lg:py-14">
         <div className="w-full max-w-[400px]">
           <h1 className="entra font-display text-[clamp(2rem,4vw,2.75rem)] font-extrabold leading-none tracking-[-0.035em] text-[#302D24]">
-            Inicia sesión
+            {factor ? "Confirma que eres tú" : "Inicia sesión"}
           </h1>
           <p className="entra mt-3 text-[#6E675A]" style={{ ["--d" as string]: "0.08s" }}>
             Accede a tus pedidos y direcciones.
           </p>
 
-          <form
+          {factor && (
+            <div className="mt-8">
+              <SecondFactorStep
+                email={email}
+                password={password}
+                first={factor}
+                onDone={enter}
+                onBack={() => {
+                  setFactor(null);
+                  setLoading(false);
+                }}
+              />
+            </div>
+          )}
+
+          {!factor && <form
             key={shake}
             onSubmit={submit}
             className={`mt-8 space-y-5 ${shake ? "sacude" : "entra"}`}
@@ -115,7 +143,7 @@ export default function LoginPage() {
               {loading ? "Entrando…" : "Entrar"}
               {!loading && <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" aria-hidden />}
             </button>
-          </form>
+          </form>}
 
           <div className="entra mt-8 border-t border-[#302D24]/10 pt-6" style={{ ["--d" as string]: "0.24s" }}>
             <p className="text-[15px] text-[#302D24]">

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { sendTelegramMessage } from "@/modules/telegram/client";
 import { fmtMXN } from "@/lib/format";
+import { escapeHtml } from "@/lib/telegram-text";
+import { startOfTodayMx } from "@/lib/mx-day";
 
 /**
  * Handler del bot de Telegram de Puestito.
@@ -11,7 +13,7 @@ import { fmtMXN } from "@/lib/format";
 interface TgMessage {
   message_id: number;
   text?: string;
-  chat: { id: number };
+  chat: { id: number; type?: string };
   from?: { id: number; username?: string; first_name?: string };
 }
 
@@ -43,15 +45,9 @@ async function stallIdsForUser(userId: string): Promise<string[]> {
   return [...ids];
 }
 
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
 async function cmdVentas(stallIds: string[]) {
   const sales = await prisma.sale.findMany({
-    where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfToday() } },
+    where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfTodayMx() } },
     select: { total: true, status: true },
   });
   const total = sales.reduce((a, s) => a + Number(s.total), 0);
@@ -68,10 +64,10 @@ async function cmdCaja(stallIds: string[]) {
   if (!sessions.length) return "💵 No tienes una caja abierta. Ábrela desde el panel de Puestito.";
   const s = sessions[0];
   const todayCash = await prisma.cashMovement.aggregate({
-    where: { cashSessionId: s.id, createdAt: { gte: startOfToday() } },
+    where: { cashSessionId: s.id, createdAt: { gte: startOfTodayMx() } },
     _sum: { amount: true },
   });
-  return `💵 <b>Caja abierta</b> — ${s.cashRegister.name}\n\nApertura: ${fmtMXN(s.openingFloat)}\nMovimientos hoy: ${fmtMXN(todayCash._sum.amount ?? 0)}`;
+  return `💵 <b>Caja abierta</b> — ${escapeHtml(s.cashRegister.name)}\n\nApertura: ${fmtMXN(s.openingFloat)}\nMovimientos hoy: ${fmtMXN(todayCash._sum.amount ?? 0)}`;
 }
 
 async function cmdInventario(stallIds: string[]) {
@@ -87,7 +83,7 @@ async function cmdInventario(stallIds: string[]) {
   if (!low.length) return "📦 Inventario en orden — ningún producto bajo mínimo.";
   const lines = low.slice(0, 10).map((p) => {
     const q = Number(p.inventory?.quantity ?? 0);
-    return `• ${p.name} (P${p.stall.number}) — <b>${q <= 0 ? "AGOTADO" : `quedan ${q}`}</b>`;
+    return `• ${escapeHtml(p.name)} (P${escapeHtml(p.stall.number)}) — <b>${q <= 0 ? "AGOTADO" : `quedan ${q}`}</b>`;
   });
   return `📦 <b>Inventario bajo</b> (${low.length})\n\n${lines.join("\n")}`;
 }
@@ -97,28 +93,28 @@ async function cmdProductos(stallIds: string[]) {
     prisma.product.count({ where: { stallId: { in: stallIds }, status: "ACTIVE" } }),
     prisma.saleItem.groupBy({
       by: ["name"],
-      where: { sale: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfToday() } } },
+      where: { sale: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfTodayMx() } } },
       _sum: { quantity: true },
       orderBy: { _sum: { quantity: "desc" } },
       take: 5,
     }),
   ]);
   const topText = top.length
-    ? "\n\n🏆 Más vendidos hoy:\n" + top.map((t, i) => `${i + 1}. ${t.name} (${Number(t._sum.quantity ?? 0)})`).join("\n")
+    ? "\n\n🏆 Más vendidos hoy:\n" + top.map((t, i) => `${i + 1}. ${escapeHtml(t.name)} (${Number(t._sum.quantity ?? 0)})`).join("\n")
     : "";
   return `🛍 <b>Catálogo</b>\n\nProductos activos: <b>${count}</b>${topText}`;
 }
 
 async function cmdGanancias(stallIds: string[]) {
   const today = await prisma.sale.aggregate({
-    where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfToday() } },
+    where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfTodayMx() } },
     _sum: { total: true },
   });
   const expenses = await prisma.cashMovement.aggregate({
     where: {
       cashSession: { stallId: { in: stallIds } },
       type: { in: ["CASH_OUT"] },
-      createdAt: { gte: startOfToday() },
+      createdAt: { gte: startOfTodayMx() },
     },
     _sum: { amount: true },
   });
@@ -130,15 +126,15 @@ async function cmdGanancias(stallIds: string[]) {
 async function cmdReporte(stallIds: string[]) {
   const [ventas, codi, efectivo] = await Promise.all([
     prisma.sale.aggregate({
-      where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfToday() } },
+      where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfTodayMx() } },
       _sum: { total: true }, _count: true,
     }),
     prisma.payment.aggregate({
-      where: { stallId: { in: stallIds }, method: "CODI", status: "CONFIRMED", createdAt: { gte: startOfToday() } },
+      where: { stallId: { in: stallIds }, method: "CODI", status: "CONFIRMED", createdAt: { gte: startOfTodayMx() } },
       _sum: { amount: true }, _count: true,
     }),
     prisma.payment.aggregate({
-      where: { stallId: { in: stallIds }, method: "CASH", status: "CONFIRMED", createdAt: { gte: startOfToday() } },
+      where: { stallId: { in: stallIds }, method: "CASH", status: "CONFIRMED", createdAt: { gte: startOfTodayMx() } },
       _sum: { amount: true }, _count: true,
     }),
   ]);
@@ -167,9 +163,29 @@ async function cmdPagos(stallIds: string[]) {
   const lines = payments.map((p) => {
     const when = p.paidAt ? p.paidAt.toLocaleString("es-MX", { timeZone: "America/Mexico_City" }) : "—";
     const method = p.method === "CODI" ? "CoDi" : p.method === "CASH" ? "Efectivo" : p.method;
-    return `• ${fmtMXN(p.amount)} · ${method} · P${p.stall.number} · ${when}`;
+    return `• ${fmtMXN(p.amount)} · ${method} · P${escapeHtml(p.stall.number)} · ${when}`;
   });
   return `💳 <b>Últimos pagos</b>\n\n${lines.join("\n")}`;
+}
+
+/** Corte del día para quien vinculó su Telegram y vendió algo hoy (lo llama el cron de la noche). */
+export async function sendDailyReports(): Promise<{ sent: number; failed: number; withoutSales: number }> {
+  const users = await prisma.user.findMany({ where: { telegramChatId: { not: null }, isActive: true }, select: { id: true, telegramChatId: true } });
+  const r = { sent: 0, failed: 0, withoutSales: 0 };
+  for (const u of users) {
+    try {
+      const stallIds = await stallIdsForUser(u.id);
+      const sales = stallIds.length
+        ? await prisma.sale.count({ where: { stallId: { in: stallIds }, status: "PAID", createdAt: { gte: startOfTodayMx() } } })
+        : 0;
+      if (!sales) r.withoutSales++;
+      else if (u.telegramChatId && (await sendTelegramMessage(u.telegramChatId, await cmdReporte(stallIds)))) r.sent++;
+      else r.failed++;
+    } catch {
+      r.failed++; // uno que falla no deja a los demás sin su corte
+    }
+  }
+  return r;
 }
 
 const COMMANDS: Record<string, (ids: string[]) => Promise<string>> = {
@@ -186,35 +202,44 @@ export async function handleTelegramUpdate(update: TgUpdate) {
   const msg = update.message;
   if (!msg?.text) return;
   const chatId = msg.chat.id;
+  // Solo chats privados: en un grupo, las ventas del puesto las vería todo el grupo.
+  if (msg.chat.type && msg.chat.type !== "private") {
+    await sendTelegramMessage(chatId, "Por seguridad solo respondo en chat privado. Escríbeme directo 🙂");
+    return;
+  }
   const text = msg.text.trim();
 
   // Vínculo de cuenta: /start <codigo>
   if (text.startsWith("/start")) {
     const code = text.split(/\s+/)[1];
     if (!code) {
-      await sendTelegramMessage(chatId, "Hola 👋 Soy el bot de Puestito. Para vincular tu cuenta, genera un código en Puestito → Ajustes → Telegram y envíamelo con /start <codigo>.");
+      await sendTelegramMessage(chatId, "Hola 👋 Soy el bot de Puestito. Para vincular tu cuenta, entra a Puestito → Ajustes → Telegram y toca «Abrir Telegram para vincular».");
       return;
     }
     const user = await prisma.user.findFirst({
-      where: { telegramLinkCode: code, telegramLinkExpires: { gt: new Date() } },
+      where: { telegramLinkCode: code, telegramLinkExpires: { gt: new Date() }, isActive: true },
     });
     if (!user) {
       await sendTelegramMessage(chatId, "❌ Código inválido o expirado. Genera uno nuevo en Puestito → Ajustes → Telegram.");
       return;
     }
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { telegramChatId: String(chatId), telegramLinkCode: null, telegramLinkExpires: null },
-    });
-    await sendTelegramMessage(chatId, `✅ Cuenta vinculada, ${user.name}. Ya puedes usar los comandos. Escribe /ayuda para verlos.`);
+    await prisma.$transaction([
+      // Un chat sigue a una sola cuenta: si estaba con otra, se cambia a esta.
+      prisma.user.updateMany({ where: { telegramChatId: String(chatId), id: { not: user.id } }, data: { telegramChatId: null } }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { telegramChatId: String(chatId), telegramLinkCode: null, telegramLinkExpires: null },
+      }),
+    ]);
+    await sendTelegramMessage(chatId, `✅ Cuenta vinculada, ${escapeHtml(user.name)}. Aquí te avisaré de tus pagos CoDi y cada noche te mandaré tu corte. Ya puedes usar los comandos. Escribe /ayuda para verlos.`);
     return;
   }
 
   // Resto de comandos requieren usuario vinculado
   const command = text.split(/\s+/)[0].split("@")[0].toLowerCase();
-  const user = await prisma.user.findFirst({ where: { telegramChatId: String(chatId) } });
+  const user = await prisma.user.findFirst({ where: { telegramChatId: String(chatId), isActive: true } });
   if (!user) {
-    await sendTelegramMessage(chatId, "Primero vincula tu cuenta: genera un código en Puestito → Ajustes → Telegram y usa /start <codigo>.");
+    await sendTelegramMessage(chatId, "Primero vincula tu cuenta: entra a Puestito → Ajustes → Telegram y toca «Abrir Telegram para vincular».");
     return;
   }
 

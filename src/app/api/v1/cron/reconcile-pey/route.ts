@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
-import crypto from "crypto";
-import { ok, fail } from "@/lib/api";
+import { ok } from "@/lib/api";
+import { cronAuthError } from "@/lib/cron-auth";
 import { reconcilePending } from "@/modules/payments/pey/reconcile";
 import { purgeRateLimits } from "@/lib/rate-limit";
+import { purgeChallenges } from "@/lib/second-factor";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -12,14 +13,11 @@ export const maxDuration = 60;
  * Lo llama Vercel Cron con `Authorization: Bearer <CRON_SECRET>`. Sin CRON_SECRET configurado no corre.
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return fail("CRON_SECRET no configurado", 503);
-  const given = req.headers.get("authorization") ?? "";
-  const expected = `Bearer ${secret}`;
-  const same = given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!same) return fail("No autorizado", 401);
+  const denied = cronAuthError(req);
+  if (denied) return denied;
   // Limpieza de contadores de límite de peticiones de más de un día.
   const rateLimitsPurged = await purgeRateLimits().catch(() => 0);
+  await purgeChallenges().catch(() => 0);
   if (!process.env.PEY_API_KEY) return ok({ skipped: "PEY_API_KEY no configurada", rateLimitsPurged });
 
   const result = await reconcilePending();

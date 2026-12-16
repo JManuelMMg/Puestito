@@ -82,7 +82,7 @@ export default function ClientesPage() {
         <Card className="p-4">
           <form onSubmit={create} className="grid sm:grid-cols-3 gap-3">
             <Field label="Nombre"><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
-            <Field label="Teléfono / WhatsApp"><input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+            <Field label="Teléfono / Telegram"><input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
             <Field label="Notas"><input className={inputCls} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
             {error && <p className="sm:col-span-3 text-base text-red-600">{error}</p>}
             <div className="sm:col-span-3"><Btn type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar cliente"}</Btn></div>
@@ -101,7 +101,7 @@ export default function ClientesPage() {
       </div>
 
       {loading ? <Spinner /> : customers.length === 0 ? (
-        <CanelitoTip title="Aún no guardas clientes" sticker="gracias-2">Es opcional. Si un cliente te compra seguido, guárdalo al cobrar para mandarle su ticket por WhatsApp.</CanelitoTip>
+        <CanelitoTip title="Aún no guardas clientes" sticker="gracias-2">Es opcional. Si un cliente te compra seguido, guárdalo al cobrar para mandarle su ticket por Telegram.</CanelitoTip>
       ) : (
         <Card className="divide-y divide-[#EFE3C9]">
           {customers.map((c) => (

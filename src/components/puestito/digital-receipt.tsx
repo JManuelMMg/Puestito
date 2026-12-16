@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { QRCode } from "react-qr-code";
-import { Copy, Printer, Send, Share2, X } from "lucide-react";
+import { Copy, Printer, Send, X } from "lucide-react";
 import { apiFetch, readJson, networkFail } from "@/lib/fetch";
 import { fmtMXN } from "@/components/puestito/ui";
 import { BrandLogo } from "@/components/puestito/BrandLogo";
 import { formatQty } from "@/lib/units";
+import { telegramShareHref } from "@/lib/telegram-text";
 
 export interface ReceiptData {
   saleId: string;
@@ -42,8 +43,8 @@ export function receiptText(r: ReceiptData, verifyUrl: string | null): string {
   ].join("\n");
 }
 
-/** Enlace de WhatsApp con el ticket listo, para mandarlo en un solo toque al terminar de cobrar. */
-export function useWhatsAppReceiptHref(saleId: string | null): string | null {
+/** Enlace de Telegram con el ticket listo, para mandarlo en un solo toque al terminar de cobrar. */
+export function useTelegramReceiptHref(saleId: string | null): string | null {
   const [href, setHref] = useState<string | null>(null);
   useEffect(() => {
     if (!saleId) return;
@@ -53,7 +54,7 @@ export function useWhatsAppReceiptHref(saleId: string | null): string | null {
       .then((j: { ok: boolean; data?: { receipt: ReceiptData; verifyPath: string | null } }) => {
         if (!alive || !j.ok || !j.data) return;
         const url = j.data.verifyPath ? `${window.location.origin}${j.data.verifyPath}` : null;
-        setHref(`https://wa.me/?text=${encodeURIComponent(receiptText(j.data.receipt, url))}`);
+        setHref(telegramShareHref(url ?? window.location.origin, receiptText(j.data.receipt, null)));
       })
       .catch(() => {});
     return () => {
@@ -180,22 +181,13 @@ export default function DigitalReceipt({
   const actions = r && (
     <div className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 gap-2 print:hidden">
       <a
-        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Compartir ticket por WhatsApp"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E7A4C] px-3 text-base font-bold text-white hover:bg-[#17603C]"
-      >
-        <Share2 size={17} aria-hidden /> WhatsApp
-      </a>
-      <a
-        href={`https://t.me/share/url?url=${encodeURIComponent(verifyUrl ?? "")}&text=${encodeURIComponent(text)}`}
+        href={telegramShareHref(verifyUrl ?? window.location.origin, receiptText(r, null))}
         target="_blank"
         rel="noreferrer"
         aria-label="Compartir ticket por Telegram"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1F6FA8] px-3 text-base font-bold text-white hover:bg-[#185A89]"
+        className="col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1F6FA8] px-3 text-base font-bold text-white hover:bg-[#185A89]"
       >
-        <Send size={17} aria-hidden /> Telegram
+        <Send size={17} aria-hidden /> Mandar por Telegram
       </a>
       <button
         type="button"

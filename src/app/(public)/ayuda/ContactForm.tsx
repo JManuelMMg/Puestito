@@ -57,7 +57,7 @@ export default function ContactForm() {
         <input name="email" type="email" required autoComplete="email" inputMode="email" className={field} />
       </label>
       <label className="block text-sm font-semibold text-[#302D24] sm:col-span-2">
-        Teléfono o WhatsApp <span className="font-normal text-[#6B6457]">(opcional)</span>
+        Teléfono o Telegram <span className="font-normal text-[#6B6457]">(opcional)</span>
         <input name="contact" maxLength={40} autoComplete="tel" inputMode="tel" className={field} />
       </label>
       <label className="block text-sm font-semibold text-[#302D24] sm:col-span-2">

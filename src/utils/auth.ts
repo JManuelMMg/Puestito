@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { primaryRole } from "@/lib/authz";
 import { checkLoginAttempts, recordFailedAttempt, recordSuccessfulAttempt } from "@/lib/rate-limit";
+import { secondFactor } from "@/lib/second-factor";
+import { encodeFactor } from "@/lib/factor-message";
 import { loginBlockedFor, loginFailed, loginSucceeded, passwordMatches } from "@/lib/login-guard";
 
 export const authOptions: NextAuthOptions = {
@@ -32,6 +34,10 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Contraseña", type: "password" },
+        // Segundo paso (administradores y vendedores): código por SMS.
+        code: { label: "Código", type: "text" },
+        challengeId: { label: "Reto", type: "text" },
+        phone: { label: "Celular", type: "tel" },
       },
       authorize: async (credentials, req): Promise<User | null> => {
         if (!credentials?.email || !credentials?.password) {
@@ -62,6 +68,15 @@ export const authOptions: NextAuthOptions = {
           await loginFailed(identifier, ip);
           throw new Error("Credenciales inválidas.");
         }
+        // La contraseña ya es correcta: falta el código. El aviso viaja como mensaje de error de NextAuth.
+        const short = (v: string | undefined) => v?.slice(0, 40) || undefined;
+        const factor = await secondFactor(
+          found.id,
+          { code: short(credentials.code), challengeId: short(credentials.challengeId), phone: short(credentials.phone) },
+          ip,
+        );
+        if (factor.status !== "ok") throw new Error(encodeFactor(factor));
+
         const user = await prisma.user.findUniqueOrThrow({
           where: { id: found.id },
           include: {

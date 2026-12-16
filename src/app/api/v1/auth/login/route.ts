@@ -6,10 +6,15 @@ import { clientIp } from "@/lib/rate-limit";
 import { loginBlockedFor, loginFailed, loginSucceeded, passwordMatches } from "@/lib/login-guard";
 import { createMobileAccessToken, createMobileRefreshToken, getMobilePrincipal } from "@/lib/jwt";
 import { permissionsForRoles } from "@/lib/authz";
+import { secondFactor } from "@/lib/second-factor";
 
 const schema = z.object({
   email: z.string().email().max(255),
   password: z.string().min(8).max(100),
+  // Segundo paso (administradores y vendedores): código por SMS.
+  code: z.string().max(10).optional(),
+  challengeId: z.string().max(40).optional(),
+  phone: z.string().max(20).optional(),
 });
 
 /** POST /api/v1/auth/login — Login móvil, devuelve accessToken (JWT) + refreshToken (opaco) */
@@ -38,6 +43,14 @@ export async function POST(req: NextRequest) {
     await loginFailed(email, ip);
     return fail("Credenciales inválidas", 401);
   }
+
+  // Contraseña correcta: falta el código. La app repite la petición con challengeId + code (o phone si no hay uno registrado).
+  const factor = await secondFactor(user.id, data, ip);
+  if (factor.status === "sent") {
+    return fail("Te mandamos un código por SMS", 401, { codeRequired: true, challengeId: factor.challengeId, hint: factor.hint });
+  }
+  if (factor.status === "phone") return fail(factor.message ?? "Registra tu celular para recibir el código", 401, { phoneRequired: true });
+  if (factor.status === "error") return fail(factor.message, 401, { codeRequired: true });
 
   await loginSucceeded(email);
 

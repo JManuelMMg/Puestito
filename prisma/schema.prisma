@@ -140,6 +140,9 @@ model User {
   name          String
   passwordHash  String
   phone         String?
+  /// Celular confirmado por SMS (+52…). Ahí llega el código al entrar; editar `phone` no lo cambia.
+  securityPhone           String?
+  securityPhoneVerifiedAt DateTime?
   isActive      Boolean  @default(true)
   emailVerified DateTime?
   telegramChatId       String?   // chat de Telegram vinculado (bot)
@@ -1096,4 +1099,19 @@ model RateLimit {
   updatedAt   DateTime @default(now()) @updatedAt
 
   @@index([updatedAt])
+}
+
+/// Código por SMS pedido al crear cuenta o al entrar. El código en sí nunca se guarda aquí.
+model AuthChallenge {
+  id         String    @id @default(cuid())
+  subject    String    // id del usuario, o "signup:<correo>" mientras la cuenta no existe
+  phone      String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  consumedAt DateTime? // ya abrió una sesión: no sirve dos veces
+  createdAt  DateTime  @default(now())
+
+  @@index([subject, createdAt])
+  @@index([createdAt])
 }

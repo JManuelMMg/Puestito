@@ -12,10 +12,15 @@ async function tg<T = unknown>(method: string, body: Record<string, unknown>): P
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
     });
-    const json = (await res.json()) as { ok: boolean; result?: T };
-    return json.ok ? (json.result ?? null) : null;
-  } catch {
+    const json = (await res.json()) as { ok: boolean; result?: T; description?: string };
+    if (json.ok) return json.result ?? null;
+    console.error(`[telegram] ${method} rechazado:`, res.status, json.description ?? "");
+    return null;
+  } catch (e) {
+    // Nunca el error completo: la URL lleva el token del bot.
+    console.error(`[telegram] ${method} sin respuesta:`, e instanceof Error ? e.name : "error");
     return null;
   }
 }

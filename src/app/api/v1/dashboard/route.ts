@@ -2,17 +2,11 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ok, fail, requirePrincipalFromRequest, canAccessStall } from "@/lib/api";
 import { principalCan } from "@/lib/authz";
+import { startOfTodayMx } from "@/lib/mx-day";
 import { Prisma, SaleStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-function startOfTodayMx() {
-  // America/Mexico_City ≈ UTC-6 (sin DST desde 2022)
-  const now = new Date();
-  const mx = new Date(now.getTime() - 6 * 3600_000);
-  mx.setUTCHours(0, 0, 0, 0);
-  return new Date(mx.getTime() + 6 * 3600_000);
-}
 function startOfTomorrowMx() {
   return new Date(startOfTodayMx().getTime() + 24 * 3600_000);
 }

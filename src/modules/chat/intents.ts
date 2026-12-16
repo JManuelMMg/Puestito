@@ -137,7 +137,7 @@ async function storefrontSearch(message: string, normalized: string, marketId?: 
     ? "\n\nAlgunos puestos tienen promociones activas hoy."
     : "";
   return {
-    reply: `Esto encontré para **${term}**:\n\n${lines.join("\n")}${promoNote}\n\nPrecios en MXN. Recoge en el puesto o pide por WhatsApp.`,
+    reply: `Esto encontré para **${term}**:\n\n${lines.join("\n")}${promoNote}\n\nPrecios en MXN. Recoge en el puesto o haz tu pedido en línea.`,
     suggestions: ["¿Hay algo más barato?", "¿Qué promociones hay?", "¿Cómo llego?"],
     actions: productActions(products, products[0]?.stall.market.id),
   };
