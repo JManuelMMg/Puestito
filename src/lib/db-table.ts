@@ -16,6 +16,6 @@ function schemaName(): string {
 
 const SCHEMA = schemaName();
 
-export function table(name: "Sale" | "SaleItem" | "Payment" | "Product" | "Stall"): Prisma.Sql {
+export function table(name: "Sale" | "SaleItem" | "Payment" | "Product" | "Stall" | "User"): Prisma.Sql {
   return Prisma.raw(`"${SCHEMA}"."${name}"`);
 }

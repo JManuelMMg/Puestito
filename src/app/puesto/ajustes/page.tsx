@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Btn, inputCls, Field } from "@/components/puestito/ui";
 import { configureVoice, phrases, speak } from "@/modules/voice/client";
-import { Send, TicketPercent } from "lucide-react";
+import { TicketPercent } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
+import TelegramCard from "@/components/puestito/TelegramCard";
 import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
 import PaymentAlertSettings from "@/components/puestito/seller/PaymentAlertSettings";
 import PinSettings from "@/components/puestito/seller/PinSettings";
@@ -17,8 +18,6 @@ export default function AjustesPage() {
     enabled: true, rate: 1, volume: 1, announceAmount: true, announceProduct: true,
   });
   const [saved, setSaved] = useState(false);
-  const [tg, setTg] = useState<{ linked: boolean; configured: boolean; deepLink: string | null; code: string | null } | null>(null);
-  const [tgBusy, setTgBusy] = useState(false);
   const [stallId, setStallId] = useState("");
   const [stallNumber, setStallNumber] = useState("");
   const [promotion, setPromotion] = useState("");
@@ -37,8 +36,6 @@ export default function AjustesPage() {
     }
   }, []);
 
-  useEffect(() => { loadTelegram(); loadStall(); }, []);
-
   async function loadStall() {
     const r = await apiFetch("/api/v1/dashboard");
     const j = await r.json();
@@ -49,6 +46,9 @@ export default function AjustesPage() {
       setPromotion(s.promotion ?? "");
     }
   }
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+  useEffect(() => { loadStall(); }, []);
 
   async function savePromotion() {
     if (!stallId) return;
@@ -72,27 +72,6 @@ export default function AjustesPage() {
 
   function test() {
     speak(phrases.paymentReceived(85), { ...cfg });
-  }
-
-  async function loadTelegram() {
-    const r = await apiFetch("/api/v1/telegram");
-    const j = await r.json();
-    if (j.ok) setTg({ linked: j.data.linked, configured: j.data.configured, deepLink: null, code: null });
-  }
-
-  async function linkTelegram() {
-    setTgBusy(true);
-    const r = await apiFetch("/api/v1/telegram", { method: "POST" });
-    const j = await r.json();
-    setTgBusy(false);
-    if (j.ok) setTg((t) => t ? { ...t, deepLink: j.data.deepLink, code: j.data.code } : t);
-  }
-
-  async function unlinkTelegram() {
-    setTgBusy(true);
-    await apiFetch("/api/v1/telegram", { method: "DELETE" });
-    setTgBusy(false);
-    loadTelegram();
   }
 
   return (
@@ -157,39 +136,7 @@ export default function AjustesPage() {
 
       {stallId && <StallLocationCard stallId={stallId} />}
 
-      <Card className="p-5 space-y-3">
-        <h2 className="font-bold flex items-center gap-2"><Send size={18} className="text-[#B75D29]" /> Telegram</h2>
-        {!tg?.configured ? (
-          <p className="text-base text-[#3D392F]">
-            Los avisos por Telegram todavía no están activados en Puestito.
-          </p>
-        ) : tg.linked ? (
-          <div className="space-y-2">
-            <p className="text-base text-emerald-700 font-medium">Telegram vinculado</p>
-            <p className="text-base text-[#3D392F]">
-              Te avisamos de cada pago CoDi y, si vendiste, cada noche te llega tu corte del día. También puedes consultar /ventas, /caja, /inventario, /ganancias, /reporte y más desde Telegram.
-            </p>
-            <Btn variant="ghost" disabled={tgBusy} onClick={unlinkTelegram}>Desvincular</Btn>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <p className="text-base text-[#3D392F]">
-              Recibe en Telegram un aviso de cada pago CoDi y tu corte del día cada noche. También puedes preguntarle por tus ventas, caja e inventario.
-            </p>
-            {tg?.deepLink ? (
-              <>
-                <a href={tg.deepLink} target="_blank" rel="noreferrer" className="inline-flex">
-                  <Btn><Send size={16} /> Abrir Telegram para vincular</Btn>
-                </a>
-                <p className="text-base text-[#3D392F]">Se abre el chat con el bot: toca «Iniciar» y listo. El enlace dura 10 minutos.</p>
-                <Btn variant="ghost" onClick={loadTelegram}>Ya lo vinculé</Btn>
-              </>
-            ) : (
-              <Btn onClick={linkTelegram} disabled={tgBusy}>{tgBusy ? "Generando…" : "Vincular mi Telegram"}</Btn>
-            )}
-          </div>
-        )}
-      </Card>
+      <TelegramCard />
 
       <Card className="p-5 space-y-3">
         <h2 className="font-bold">Cuenta bancaria CoDi</h2>

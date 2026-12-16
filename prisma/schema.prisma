@@ -141,8 +141,12 @@ model User {
   passwordHash  String
   phone         String?
   /// Celular confirmado por SMS (+52…). Ahí llega el código al entrar; editar `phone` no lo cambia.
-  securityPhone           String?
-  securityPhoneVerifiedAt DateTime?
+  securityPhone           String?   // sin uso (era el código por SMS); se puede borrar en una migración posterior
+  securityPhoneVerifiedAt DateTime? // sin uso, igual que el anterior
+  totpSecret      String?   // clave de la app de códigos, cifrada con NEXTAUTH_SECRET
+  totpEnabledAt   DateTime?
+  totpLastStep    Int?      // último periodo usado: un código no sirve dos veces
+  totpBackupCodes String[]  @default([]) // sha256 de los códigos de respaldo que quedan
   isActive      Boolean  @default(true)
   emailVerified DateTime?
   telegramChatId       String?   // chat de Telegram vinculado (bot)
@@ -1102,6 +1106,7 @@ model RateLimit {
 }
 
 /// Código por SMS pedido al crear cuenta o al entrar. El código en sí nunca se guarda aquí.
+/// Sin uso: eran los códigos por SMS. Se puede borrar en una migración posterior.
 model AuthChallenge {
   id         String    @id @default(cuid())
   subject    String    // id del usuario, o "signup:<correo>" mientras la cuenta no existe

@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { sendTelegramMessage } from "@/modules/telegram/client";
 import { fmtMXN } from "@/lib/format";
-import { escapeHtml } from "@/lib/telegram-text";
+import { commandFor, escapeHtml } from "@/lib/telegram-text";
+import { principalFromUser, scopeFromPrincipal, scopeWhere } from "@/lib/authz";
 import { startOfTodayMx } from "@/lib/mx-day";
 
 /**
@@ -33,17 +34,28 @@ const HELP = [
   "/reporte — resumen diario completo",
   "/pagos — últimos pagos recibidos",
   "/ayuda — esta ayuda",
+  "",
+  "También puedes escribirlo normal: «ventas», «¿cómo va la caja?»",
 ].join("\n");
 
+/** Puestos que la persona puede ver: los suyos, o los de sus mercados si es administrador (mismo alcance que la web). */
 async function stallIdsForUser(userId: string): Promise<string[]> {
-  const [memberships, merchant] = await Promise.all([
-    prisma.stallMember.findMany({ where: { userId }, select: { stallId: true } }),
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { roles: true, memberships: true, marketMemberships: true, stallMemberships: true },
+  });
+  if (!user?.isActive) return [];
+  const [stalls, merchant] = await Promise.all([
+    prisma.stall.findMany({ where: scopeWhere(scopeFromPrincipal(principalFromUser(user)), {}, { stall: "id" }), select: { id: true } }),
     prisma.merchant.findUnique({ where: { userId }, select: { stallId: true } }),
   ]);
-  const ids = new Set(memberships.map((m) => m.stallId));
+  const ids = new Set(stalls.map((s) => s.id));
   if (merchant) ids.add(merchant.stallId);
   return [...ids];
 }
+
+const HOW_TO_LINK =
+  "Para vincular tu cuenta entra a Puestito y toca «Vincular mi Telegram»: vendedores en Ajustes, administradores en el Panel.";
 
 async function cmdVentas(stallIds: string[]) {
   const sales = await prisma.sale.findMany({
@@ -210,17 +222,13 @@ export async function handleTelegramUpdate(update: TgUpdate) {
   const text = msg.text.trim();
 
   // Vínculo de cuenta: /start <codigo>
-  if (text.startsWith("/start")) {
-    const code = text.split(/\s+/)[1];
-    if (!code) {
-      await sendTelegramMessage(chatId, "Hola 👋 Soy el bot de Puestito. Para vincular tu cuenta, entra a Puestito → Ajustes → Telegram y toca «Abrir Telegram para vincular».");
-      return;
-    }
+  const code = /^\/start\s+(\S+)/.exec(text)?.[1];
+  if (code) {
     const user = await prisma.user.findFirst({
       where: { telegramLinkCode: code, telegramLinkExpires: { gt: new Date() }, isActive: true },
     });
     if (!user) {
-      await sendTelegramMessage(chatId, "❌ Código inválido o expirado. Genera uno nuevo en Puestito → Ajustes → Telegram.");
+      await sendTelegramMessage(chatId, `❌ Ese enlace ya venció o ya se usó. ${HOW_TO_LINK}`);
       return;
     }
     await prisma.$transaction([
@@ -231,39 +239,40 @@ export async function handleTelegramUpdate(update: TgUpdate) {
         data: { telegramChatId: String(chatId), telegramLinkCode: null, telegramLinkExpires: null },
       }),
     ]);
-    await sendTelegramMessage(chatId, `✅ Cuenta vinculada, ${escapeHtml(user.name)}. Aquí te avisaré de tus pagos CoDi y cada noche te mandaré tu corte. Ya puedes usar los comandos. Escribe /ayuda para verlos.`);
+    await sendTelegramMessage(chatId, `✅ Cuenta vinculada, ${escapeHtml(user.name)}. Prueba escribiendo «ventas», o /ayuda para ver todo lo que puedo hacer.`);
     return;
   }
 
   // Resto de comandos requieren usuario vinculado
-  const command = text.split(/\s+/)[0].split("@")[0].toLowerCase();
+  const command = commandFor(text);
   const user = await prisma.user.findFirst({ where: { telegramChatId: String(chatId), isActive: true } });
   if (!user) {
-    await sendTelegramMessage(chatId, "Primero vincula tu cuenta: entra a Puestito → Ajustes → Telegram y toca «Abrir Telegram para vincular».");
+    await sendTelegramMessage(chatId, `Hola 👋 Todavía no sé quién eres. ${HOW_TO_LINK}`);
     return;
   }
 
-  if (command === "/ayuda" || command === "/help" || command === "/start") {
+  if (command === "/ayuda") {
     await sendTelegramMessage(chatId, HELP);
     return;
   }
 
   const handler = COMMANDS[command];
   if (!handler) {
-    await sendTelegramMessage(chatId, `Comando no reconocido.\n\n${HELP}`);
+    await sendTelegramMessage(chatId, `No te entendí 🙈\n\n${HELP}`);
     return;
   }
 
   const stallIds = await stallIdsForUser(user.id);
   if (!stallIds.length) {
-    await sendTelegramMessage(chatId, "Tu cuenta no tiene puestos asignados. Contacta a tu administrador.");
+    await sendTelegramMessage(chatId, "Tu cuenta no tiene puestos ni mercados asignados. Contacta a tu administrador.");
     return;
   }
 
   try {
     const reply = await handler(stallIds);
     await sendTelegramMessage(chatId, reply);
-  } catch {
+  } catch (e) {
+    console.error("[telegram] falló", command, e instanceof Error ? e.message : e);
     await sendTelegramMessage(chatId, "⚠️ No pude consultar esa información. Intenta de nuevo.");
   }
 }

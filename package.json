@@ -15,7 +15,7 @@
     "db:seed": "node prisma/seed.mjs",
     "db:studio": "prisma studio",
     "telegram:setup": "node --env-file=.env.local scripts/telegram-setup.mjs",
-    "auth:reset-phone": "node scripts/reset-security-phone.mjs",
+    "auth:reset-2fa": "node --env-file=.env.local scripts/reset-2fa.mjs",
     "package-version": "npx npm-check-updates",
     "vercel-build": "prisma generate && prisma migrate deploy && next build"
   },

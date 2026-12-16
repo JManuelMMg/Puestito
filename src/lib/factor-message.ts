@@ -1,13 +1,13 @@
 /**
  * NextAuth solo deja regresar un texto cuando el login no se completa: aquí viaja el
- * segundo paso ("te mandamos un código", "registra tu celular"). Sin imports: lo usan servidor y navegador.
+ * segundo paso ("registra tu app", "escribe tu código"). Sin imports: lo usan servidor y navegador.
  */
 export type FactorMessage =
-  | { status: "sent"; challengeId: string; hint: string }
-  | { status: "phone"; message?: string }
-  | { status: "error"; message: string; retryable?: boolean };
+  | { status: "setup"; secret: string; uri: string; backupCodes: string[]; setupToken: string; message?: string }
+  | { status: "code" }
+  | { status: "error"; message: string };
 
-const PREFIX = "SMS:";
+const PREFIX = "2FA:";
 
 export const encodeFactor = (f: FactorMessage): string => PREFIX + JSON.stringify(f);
 

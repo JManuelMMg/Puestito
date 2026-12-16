@@ -1,4 +1,4 @@
-/** Celular mexicano a +52XXXXXXXXXX; null si no lo es. Solo México: evita fraude con SMS caros al extranjero. */
+/** Celular mexicano a +52XXXXXXXXXX; null si no lo es. */
 export function normalizeMxPhone(raw: string | null | undefined): string | null {
   let d = (raw ?? "").replace(/[\s().-]/g, "");
   if (d.startsWith("+")) {

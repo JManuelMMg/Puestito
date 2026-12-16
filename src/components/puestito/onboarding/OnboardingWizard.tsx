@@ -7,7 +7,8 @@ import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { track } from "@/lib/analytics";
-import SmsCodeForm from "@/components/puestito/auth/SmsCodeForm";
+import SecondFactorStep from "@/components/puestito/auth/SecondFactorStep";
+import { decodeFactor, type FactorMessage } from "@/lib/factor-message";
 import { normalizeMxPhone } from "@/lib/phone";
 import LocationStep, { decodePoint, decodeShape, encodePoint } from "./LocationStep";
 
@@ -31,7 +32,7 @@ const STEPS: StepDef[] = [
   { field: "marketId", question: "¿En qué mercado estás?", hint: "Toca tu mercado.", validate: (v) => (v ? null : "Elige tu mercado") },
   { field: "stallNumber", question: "¿Qué número es tu puesto?", hint: "El que está en tu local o tu credencial del mercado.", input: "text", validate: (v) => (/^[\p{L}\p{N} -]{1,12}$/u.test(v.trim()) ? null : "Escribe el número de tu puesto") },
   { field: "location", question: "¿Dónde está tu puesto?", hint: "Así los clientes llegan directo a ti. Te pediremos permiso de ubicación.", optional: true, validate: () => null },
-  { field: "phone", question: "¿Tu celular?", hint: "Con él protegemos tu cuenta y te avisamos de pedidos.", input: "tel", autoComplete: "tel", validate: (v) => (normalizeMxPhone(v) ? null : "Escribe tu celular a 10 números") },
+  { field: "phone", question: "¿Tu celular?", hint: "Para que tu mercado pueda contactarte.", input: "tel", autoComplete: "tel", validate: (v) => (normalizeMxPhone(v) ? null : "Escribe tu celular a 10 números") },
   { field: "email", question: "¿Tu correo?", hint: "Con él entras a tu cuenta.", input: "email", autoComplete: "email", validate: (v) => (/^\S+@\S+\.\S+$/.test(v.trim()) ? null : "Revisa tu correo") },
   { field: "password", question: "Crea tu contraseña", hint: "Mínimo 8 letras o números. Luego puedes poner un PIN para abrir más rápido.", input: "password", autoComplete: "new-password", validate: (v) => (v.length >= 8 ? null : "Usa al menos 8 caracteres") },
 ];
@@ -69,8 +70,8 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  // Código por SMS que confirma el celular antes de crear la cuenta.
-  const [sms, setSms] = useState<{ challengeId: string; hint: string } | null>(null);
+  // La cuenta ya se creó: falta registrar la app de códigos para entrar.
+  const [factor, setFactor] = useState<FactorMessage | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const step = STEPS[i];
   const firstName = values.name.trim().split(/\s+/)[0];
@@ -131,7 +132,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
     await submit();
   }
 
-  async function submit(code?: string, resend = false) {
+  async function submit() {
     setBusy(true);
     setError("");
     const body = {
@@ -144,7 +145,6 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       phone: normalizeMxPhone(values.phone) ?? undefined,
       email: values.email.trim(),
       password: values.password,
-      ...(sms && !resend ? { challengeId: sms.challengeId, code } : {}),
     };
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       setBusy(false);
@@ -163,16 +163,9 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
     } finally {
       clearTimeout(timer);
     }
-    const json: { ok?: boolean; error?: string; codeRequired?: boolean; challengeId?: string; hint?: string; phoneInvalid?: boolean } | null = res ? await res.json().catch(() => null) : null;
+    const json: { ok?: boolean; error?: string } | null = res ? await res.json().catch(() => null) : null;
     if (!res || !json?.ok) {
       setBusy(false);
-      if (json?.codeRequired && json.challengeId && json.hint) {
-        setSms({ challengeId: json.challengeId, hint: json.hint });
-        return;
-      }
-      // Un dato por corregir (no el código): se vuelve a las preguntas.
-      if (res && json && !json.codeRequired && res.status < 500) setSms(null);
-      if (json?.phoneInvalid) setI(STEPS.findIndex((s) => s.field === "phone"));
       const msg =
         json?.error ??
         (failure === "timeout"
@@ -188,7 +181,13 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       return;
     }
     clearDraft(); // la cuenta ya existe: el borrador ya no sirve
-    const login = await signIn("puestito", { email: body.email, password: body.password, ...(sms ? { challengeId: sms.challengeId } : {}), redirect: false }).catch(() => null);
+    const login = await signIn("puestito", { email: body.email, password: body.password, redirect: false }).catch(() => null);
+    const pending = decodeFactor(login?.error);
+    if (pending) {
+      setBusy(false);
+      setFactor(pending);
+      return;
+    }
     if (!login?.ok) {
       // La cuenta sí quedó creada; solo falló entrar automáticamente.
       setBusy(false);
@@ -196,6 +195,10 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       setTimeout(() => router.push("/puesto/login"), 2500);
       return;
     }
+    enter();
+  }
+
+  function enter() {
     track("onboarding_completed");
     router.push("/puesto/primer-cobro");
     router.refresh();
@@ -207,8 +210,10 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
     <div className="flex min-h-[100dvh] flex-col bg-[#F7F0E4] text-[#302D24]">
       <header className="px-5 pt-4" style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}>
         <div className="flex items-center justify-between gap-3">
-          {i > 0 ? (
-            <button type="button" onClick={() => (sms ? (setSms(null), setError("")) : setI(i - 1))} className="inline-flex min-h-12 items-center gap-1 rounded-full px-2 text-lg font-semibold" aria-label="Paso anterior">
+          {factor ? (
+            <span className="min-h-12" />
+          ) : i > 0 ? (
+            <button type="button" onClick={() => setI(i - 1)} className="inline-flex min-h-12 items-center gap-1 rounded-full px-2 text-lg font-semibold" aria-label="Paso anterior">
               <ArrowLeft size={22} aria-hidden /> Atrás
             </button>
           ) : (
@@ -226,7 +231,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-6">
-        {resumed && (
+        {resumed && !factor && (
           <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E4D3B3] bg-white px-4 py-3 text-base font-semibold text-[#302D24]">
             <span>Seguimos donde te quedaste. Tus datos estaban guardados en este teléfono.</span>
             <button type="button" onClick={startOver} className="puestito-focus min-h-12 rounded-xl px-2 font-bold text-[#8A4219] underline underline-offset-4">
@@ -241,29 +246,16 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
         )}
         <h1 className="mt-6 text-3xl font-extrabold leading-tight">
           {step.field === "stallName" && firstName ? `Mucho gusto, ${firstName}. ` : ""}
-          {sms ? "Confirma tu celular" : step.question}
+          {factor ? "Tu puesto ya está creado. Protege tu cuenta" : step.question}
         </h1>
-        {!sms && <p className="mt-2 text-lg text-[#3D392F]">{step.hint}</p>}
-        {sms && (
+        {!factor && <p className="mt-2 text-lg text-[#3D392F]">{step.hint}</p>}
+        {factor && (
           <div className="mt-6">
-            <SmsCodeForm
-              hint={sms.hint}
-              busy={busy}
-              error={error}
-              submitLabel="Abrir mi puesto"
-              backLabel="Cambiar mi celular"
-              onCode={(code) => void submit(code)}
-              onResend={() => void submit(undefined, true)}
-              onBack={() => {
-                setSms(null);
-                setError("");
-                setI(STEPS.findIndex((s) => s.field === "phone"));
-              }}
-            />
+            <SecondFactorStep email={values.email.trim()} password={values.password} first={factor} onDone={enter} onBack={() => router.push("/puesto/login")} backLabel="Hacerlo después" />
           </div>
         )}
 
-        {!sms && <form
+        {!factor && <form
           className="mt-6 flex flex-1 flex-col"
           onSubmit={(e) => {
             e.preventDefault();
