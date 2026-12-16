@@ -1,17 +1,45 @@
+import 'package:dio/dio.dart';
+
 import '../../../core/api/offline_cache.dart';
 import '../../../core/api/puestito_api.dart';
 import 'merchant_models.dart';
+
+/// La contraseña es correcta, pero la cuenta activó la verificación en dos
+/// pasos: hay que repetir el login con el código de su app.
+class MerchantCodeRequiredException extends PuestitoApiException {
+  const MerchantCodeRequiredException(super.message);
+}
 
 /// Repositorio del módulo "Puesto" (vendedor): dashboard, POS, inventario,
 /// caja, pedidos y ventas. Todas las llamadas van a /api/v1 de Puestito.
 class MerchantRepository {
   // ── Auth ─────────────────────────────────────────────────────────
 
-  Future<PuestitoUser> login(String email, String password) async {
-    final data = await PuestitoApi.publicPost<dynamic>(
-      '/api/v1/auth/login',
-      data: {'email': email, 'password': password},
-    );
+  Future<PuestitoUser> login(
+    String email,
+    String password, {
+    String? code,
+  }) async {
+    final dynamic data;
+    try {
+      data = await PuestitoApi.publicPost<dynamic>(
+        '/api/v1/auth/login',
+        data: {
+          'email': email,
+          'password': password,
+          if (code != null && code.isNotEmpty) 'code': code,
+        },
+      );
+    } on DioException catch (e) {
+      // Dio lanza en 401/429: el motivo viene en el cuerpo de la respuesta.
+      final body = e.response?.data;
+      if (body is! Map || body['error'] is! String) rethrow;
+      final message = body['error'] as String;
+      if (body['codeRequired'] == true) {
+        throw MerchantCodeRequiredException(message);
+      }
+      throw PuestitoApiException(message);
+    }
     final map = data as Map<String, dynamic>;
     final userJson = map['user'] as Map<String, dynamic>;
     await PuestitoApi.saveSession(

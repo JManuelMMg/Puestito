@@ -10,9 +10,17 @@ import 'package:puestito/features/merchant/presentation/merchant_login_page.dart
 class _FakeRepository extends MerchantRepository {
   String? errorToThrow;
   PuestitoUser? userToReturn;
+  String? requiredCode;
 
   @override
-  Future<PuestitoUser> login(String email, String password) async {
+  Future<PuestitoUser> login(
+    String email,
+    String password, {
+    String? code,
+  }) async {
+    if (requiredCode != null && code != requiredCode) {
+      throw const MerchantCodeRequiredException('Escribe el código de tu app');
+    }
     if (errorToThrow != null) throw PuestitoApiException(errorToThrow!);
     return userToReturn ??
         PuestitoUser.fromJson({
@@ -65,6 +73,30 @@ void main() {
     await tester.pumpWidget(buildPage(cubit));
     await tester.enterText(find.byType(TextFormField).first, 'vendedor@puesto.mx');
     await tester.enterText(find.byType(TextFormField).last, 'password123');
+    await tester.tap(find.text('Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(cubit.state, isA<MerchantAuthAuthenticated>());
+  });
+
+  testWidgets('con verificación en dos pasos pide el código y luego entra', (tester) async {
+    final repo = _FakeRepository()..requiredCode = '123456';
+    final cubit = MerchantAuthCubit(repository: repo);
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(buildPage(cubit));
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    await tester.enterText(find.byType(TextFormField).first, 'vendedor@puesto.mx');
+    await tester.enterText(find.byType(TextFormField).last, 'password123');
+    await tester.ensureVisible(find.text('Entrar'));
+    await tester.tap(find.text('Entrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextFormField), findsNWidgets(3));
+    expect(cubit.state, isNot(isA<MerchantAuthAuthenticated>()));
+
+    await tester.enterText(find.byType(TextFormField).last, '123456');
+    await tester.ensureVisible(find.text('Entrar'));
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
 

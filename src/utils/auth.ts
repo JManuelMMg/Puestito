@@ -34,9 +34,8 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Contraseña", type: "password" },
-        // Segundo paso (administradores y vendedores): código de su app.
+        // Segundo paso, solo si la cuenta lo activó: código de su app.
         code: { label: "Código", type: "text" },
-        setupToken: { label: "Alta de la app", type: "text" },
       },
       authorize: async (credentials, req): Promise<User | null> => {
         if (!credentials?.email || !credentials?.password) {
@@ -68,7 +67,7 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Credenciales inválidas.");
         }
         // La contraseña ya es correcta: falta el código. El aviso viaja como mensaje de error de NextAuth.
-        const factor = await secondFactor(found.id, { code: credentials.code?.slice(0, 20), setupToken: credentials.setupToken?.slice(0, 1000) }, ip);
+        const factor = await secondFactor(found.id, credentials.code?.slice(0, 20), ip);
         if (factor.status !== "ok") throw new Error(encodeFactor(factor));
 
         const user = await prisma.user.findUniqueOrThrow({

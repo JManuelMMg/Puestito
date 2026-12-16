@@ -11,7 +11,7 @@ import { secondFactor } from "@/lib/second-factor";
 const schema = z.object({
   email: z.string().email().max(255),
   password: z.string().min(8).max(100),
-  // Segundo paso (administradores y vendedores): código de su app.
+  // Segundo paso, solo si la cuenta lo activó: código de su app.
   code: z.string().max(20).optional(),
 });
 
@@ -42,9 +42,8 @@ export async function POST(req: NextRequest) {
     return fail("Credenciales inválidas", 401);
   }
 
-  // Contraseña correcta: falta el código. La app repite la petición con `code`. El alta de la app de códigos se hace en la web.
-  const factor = await secondFactor(user.id, { code: data.code }, ip);
-  if (factor.status === "setup") return fail("Primero entra a Puestito desde el navegador para activar tu app de códigos.", 401, { setupRequired: true });
+  // Contraseña correcta. Si la cuenta activó la verificación, la app repite la petición con `code`.
+  const factor = await secondFactor(user.id, data.code, ip);
   if (factor.status !== "ok") return fail(factor.status === "error" ? factor.message : "Escribe el código de tu app de códigos", 401, { codeRequired: true });
 
   await loginSucceeded(email);

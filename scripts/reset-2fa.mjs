@@ -1,7 +1,7 @@
 /**
  * Recuperación: alguien perdió su celular y también sus códigos de respaldo.
  *   npm run auth:reset-2fa -- correo@ejemplo.com
- * La próxima vez que entre registrará su app de nuevo. Antes, confirma en persona que es esa persona.
+ * Quita la verificación en dos pasos: entrará solo con su contraseña y podrá activarla de nuevo. Antes, confirma en persona que es esa persona.
  */
 import { PrismaClient } from "@prisma/client";
 
@@ -18,7 +18,7 @@ try {
     prisma.user.update({ where: { id: user.id }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpBackupCodes: [] } }),
     prisma.auditLog.create({ data: { actorId: null, action: "auth.2fa_reset", entityType: "User", entityId: user.id, metadata: { via: "script" } } }),
   ]);
-  console.log("Listo: registrará su app de códigos la próxima vez que entre.");
+  console.log("Listo: ya puede entrar solo con su contraseña y activarla de nuevo en su cuenta.");
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exitCode = 1;

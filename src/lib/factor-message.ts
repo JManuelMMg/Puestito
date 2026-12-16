@@ -1,9 +1,8 @@
 /**
  * NextAuth solo deja regresar un texto cuando el login no se completa: aquí viaja el
- * segundo paso ("registra tu app", "escribe tu código"). Sin imports: lo usan servidor y navegador.
+ * segundo paso ("escribe tu código"). Sin imports: lo usan servidor y navegador.
  */
 export type FactorMessage =
-  | { status: "setup"; secret: string; uri: string; backupCodes: string[]; setupToken: string; message?: string }
   | { status: "code" }
   | { status: "error"; message: string };
 

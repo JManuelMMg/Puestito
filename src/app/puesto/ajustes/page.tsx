@@ -6,6 +6,7 @@ import { configureVoice, phrases, speak } from "@/modules/voice/client";
 import { TicketPercent } from "lucide-react";
 import { apiFetch } from "@/lib/fetch";
 import TelegramCard from "@/components/puestito/TelegramCard";
+import TwoFactorCard from "@/components/puestito/TwoFactorCard";
 import StallLocationCard from "@/components/puestito/seller/StallLocationCard";
 import PaymentAlertSettings from "@/components/puestito/seller/PaymentAlertSettings";
 import PinSettings from "@/components/puestito/seller/PinSettings";
@@ -80,6 +81,7 @@ export default function AjustesPage() {
 
       <PaymentAlertSettings />
       <PinSettings />
+      <TwoFactorCard />
       <TextSizeSetting />
       <HelperModeCard />
 

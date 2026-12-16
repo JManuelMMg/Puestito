@@ -60,12 +60,25 @@ class MerchantAuthCubit extends Cubit<MerchantAuthState> {
     emit(MerchantAuthAuthenticated(user));
   }
 
-  Future<String?> login(String email, String password) async {
+  /// La cuenta usa verificación en dos pasos: el login debe pedir el código.
+  bool codeRequired = false;
+
+  /// Devuelve null si entró, o el mensaje de error para mostrar.
+  Future<String?> login(String email, String password, {String? code}) async {
     try {
-      final user = await _repository.login(email.trim(), password);
+      final user = await _repository.login(
+        email.trim(),
+        password,
+        code: code?.trim(),
+      );
+      codeRequired = false;
       emit(MerchantAuthAuthenticated(user));
       return null;
+    } on MerchantCodeRequiredException catch (e) {
+      codeRequired = true;
+      return e.message;
     } on PuestitoApiException catch (e) {
+      codeRequired = false;
       return e.message;
     } catch (e) {
       return 'Error de conexión. Verifica tu internet.';

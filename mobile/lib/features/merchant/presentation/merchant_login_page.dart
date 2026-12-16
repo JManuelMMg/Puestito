@@ -21,7 +21,9 @@ class MerchantLoginPage extends StatefulWidget {
 class _MerchantLoginPageState extends State<MerchantLoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _codeController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _needsCode = false;
   bool _loading = false;
   bool _obscurePassword = true;
   String? _error;
@@ -30,6 +32,7 @@ class _MerchantLoginPageState extends State<MerchantLoginPage> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -43,10 +46,13 @@ class _MerchantLoginPageState extends State<MerchantLoginPage> {
     final error = await cubit.login(
       _emailController.text,
       _passwordController.text,
+      code: _needsCode ? _codeController.text : null,
     );
     if (!mounted) return;
     setState(() {
       _loading = false;
+      _needsCode = cubit.codeRequired;
+      _codeController.clear();
       _error = error;
     });
   }
@@ -115,6 +121,19 @@ class _MerchantLoginPageState extends State<MerchantLoginPage> {
                         ? 'Mínimo 8 caracteres'
                         : null,
                   ),
+                  if (_needsCode) ...[
+                    const SizedBox(height: 16),
+                    PuestitoFormField(
+                      label: 'Código de tu app (o uno de respaldo)',
+                      hintText: '123456',
+                      controller: _codeController,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
+                      validator: (v) => (v == null || v.trim().length < 6)
+                          ? 'Escribe el código'
+                          : null,
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Center(
                     child: GestureDetector(

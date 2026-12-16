@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, PageHeader, Stat, Spinner, EmptyState, Badge, fmtMXN } from "@/components/puestito/ui";
 import { readJson, networkFail } from "@/lib/fetch";
 import TelegramCard from "@/components/puestito/TelegramCard";
+import TwoFactorCard from "@/components/puestito/TwoFactorCard";
 
 export default function AdminDashboard() {
   const [orgs, setOrgs] = useState<{ id: string; name: string; slug: string; _count: { markets: number } }[]>([]);
@@ -85,7 +86,10 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <TelegramCard admin />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <TwoFactorCard />
+        <TelegramCard admin />
+      </div>
     </div>
   );
 }

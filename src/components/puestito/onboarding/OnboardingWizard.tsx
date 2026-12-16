@@ -7,8 +7,6 @@ import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { CanelitoTip } from "@/components/puestito/canelito-tip";
 import { track } from "@/lib/analytics";
-import SecondFactorStep from "@/components/puestito/auth/SecondFactorStep";
-import { decodeFactor, type FactorMessage } from "@/lib/factor-message";
 import { normalizeMxPhone } from "@/lib/phone";
 import LocationStep, { decodePoint, decodeShape, encodePoint } from "./LocationStep";
 
@@ -70,8 +68,6 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  // La cuenta ya se creó: falta registrar la app de códigos para entrar.
-  const [factor, setFactor] = useState<FactorMessage | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const step = STEPS[i];
   const firstName = values.name.trim().split(/\s+/)[0];
@@ -182,12 +178,6 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
     }
     clearDraft(); // la cuenta ya existe: el borrador ya no sirve
     const login = await signIn("puestito", { email: body.email, password: body.password, redirect: false }).catch(() => null);
-    const pending = decodeFactor(login?.error);
-    if (pending) {
-      setBusy(false);
-      setFactor(pending);
-      return;
-    }
     if (!login?.ok) {
       // La cuenta sí quedó creada; solo falló entrar automáticamente.
       setBusy(false);
@@ -195,10 +185,6 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       setTimeout(() => router.push("/puesto/login"), 2500);
       return;
     }
-    enter();
-  }
-
-  function enter() {
     track("onboarding_completed");
     router.push("/puesto/primer-cobro");
     router.refresh();
@@ -210,9 +196,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
     <div className="flex min-h-[100dvh] flex-col bg-[#F7F0E4] text-[#302D24]">
       <header className="px-5 pt-4" style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}>
         <div className="flex items-center justify-between gap-3">
-          {factor ? (
-            <span className="min-h-12" />
-          ) : i > 0 ? (
+          {i > 0 ? (
             <button type="button" onClick={() => setI(i - 1)} className="inline-flex min-h-12 items-center gap-1 rounded-full px-2 text-lg font-semibold" aria-label="Paso anterior">
               <ArrowLeft size={22} aria-hidden /> Atrás
             </button>
@@ -231,7 +215,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-6">
-        {resumed && !factor && (
+        {resumed && (
           <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E4D3B3] bg-white px-4 py-3 text-base font-semibold text-[#302D24]">
             <span>Seguimos donde te quedaste. Tus datos estaban guardados en este teléfono.</span>
             <button type="button" onClick={startOver} className="puestito-focus min-h-12 rounded-xl px-2 font-bold text-[#8A4219] underline underline-offset-4">
@@ -246,16 +230,10 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
         )}
         <h1 className="mt-6 text-3xl font-extrabold leading-tight">
           {step.field === "stallName" && firstName ? `Mucho gusto, ${firstName}. ` : ""}
-          {factor ? "Tu puesto ya está creado. Protege tu cuenta" : step.question}
+          {step.question}
         </h1>
-        {!factor && <p className="mt-2 text-lg text-[#3D392F]">{step.hint}</p>}
-        {factor && (
-          <div className="mt-6">
-            <SecondFactorStep email={values.email.trim()} password={values.password} first={factor} onDone={enter} onBack={() => router.push("/puesto/login")} backLabel="Hacerlo después" />
-          </div>
-        )}
-
-        {!factor && <form
+        <p className="mt-2 text-lg text-[#3D392F]">{step.hint}</p>
+        <form
           className="mt-6 flex flex-1 flex-col"
           onSubmit={(e) => {
             e.preventDefault();
@@ -349,7 +327,7 @@ export default function OnboardingWizard({ markets }: { markets: Market[] }) {
               </button>
             )}
           </div>
-        </form>}
+        </form>
       </main>
     </div>
   );
